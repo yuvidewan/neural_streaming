@@ -140,6 +140,11 @@ def cmd_bench(args) -> int:
 def cmd_train(args) -> int:
     import p1_pframe as p1
     chunks_mod = p1._load_script("train_vimeo_qat_combined")
+    hold = Path(args.out).parent / "HOLD"
+    if hold.is_file():   # the user pauses the chain before training by creating this file
+        print(f"training held: {hold} exists (delete it and rerun the chain to start)",
+              flush=True)
+        return 3
     schedule = load_schedule()
     chunks = args.chunks or schedule["chunks"]
     slots = {p["chunk_slot"] for p in schedule["phases"]}
