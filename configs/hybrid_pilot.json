@@ -1,0 +1,18 @@
+{
+  "_comment": "docs/PLAN_hybrid_pilot.md amendment 1: filter widths from the MAC budget alone; schedule from measured speed on random data. Fixed before any training.",
+  "unshuffle": 4,
+  "channels": 48,
+  "body": 6,
+  "tail_init_std": 0.001,
+  "data": {"sets": ["davis", "vimeo4", "vimeo5"]},
+  "train": {
+    "hours": 8,
+    "decay_after_hours": 6,
+    "batch": 32,
+    "crop": 256,
+    "lr": 0.0005,
+    "lr_final_factor": 0.1,
+    "seed": 0,
+    "checkpoint_minutes": 30
+  }
+}

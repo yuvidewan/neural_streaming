@@ -1,0 +1,170 @@
+"""Training pairs for the post-filter (docs/PLAN_hybrid_pilot.md, "Training").
+
+A pair is an x264-decoded frame and its 4:2:0 source. Each training clip is converted to 8-bit
+4:2:0 BT.709 limited range, encoded with the fair protocol's exact x264 low-delay arm
+(`fair.ARMS["x264_lowdelay"]`) at one or more CRFs, and decoded back.
+
+Storage: one flat uint8 file per set (`<name>.bin`) and an index (`<name>.json`). A record is a
+clip: its source frames, then its decoded frames at each of its CRFs, all flat 4:2:0:
+
+    [source f0 .. fN-1][crf0 f0 .. fN-1][crf1 f0 .. fN-1] ...
+
+The files go outside OneDrive (the default is C:/hybrid_scratch/pairs).
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+from typing import Any, Iterable
+
+import numpy as np
+
+from nvc.evaluation import fair
+from nvc.hybrid.filter import crf_level
+
+ARM = fair.ARMS["x264_lowdelay"]
+
+
+def encode_decode(raw: np.ndarray, width: int, height: int, crf: int, fps: float = 30.0,
+                  threads: int = 2) -> tuple[np.ndarray, int]:
+    """x264 low-delay at `crf` on flat 4:2:0 frames, decoded back. Returns (decoded flat
+    uint8, stream bytes). Same arguments as fair.encode_anchor, through pipes."""
+    frames = raw.size // (width * height * 3 // 2)
+    stream = fair._pipe(["-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{width}x{height}",
+                         "-r", f"{fps:g}", "-i", "-", "-frames:v", str(frames),
+                         *ARM.arguments(crf), "-threads", str(threads), "-pix_fmt", "yuv420p",
+                         "-f", ARM.muxer, "-"], raw.tobytes())
+    decoded = np.frombuffer(fair._pipe(["-f", ARM.muxer, "-i", "-", "-f", "rawvideo",
+                                        "-pix_fmt", "yuv420p", "-"], stream), dtype=np.uint8)
+    if decoded.size != raw.size:
+        raise RuntimeError(f"crf {crf}: decoded {decoded.size} bytes, source {raw.size}")
+    return decoded, len(stream)
+
+
+class PairWriter:
+    """Appends records to <root>/<name>.bin and writes the index when closed. A set that was
+    not closed (no "complete": true) is rebuilt from scratch by the next writer."""
+
+    def __init__(self, root: Path, name: str, meta: dict[str, Any] | None = None) -> None:
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.name = name
+        self.bin_path = self.root / f"{name}.bin"
+        self.index_path = self.root / f"{name}.json"
+        self.records: list[dict[str, Any]] = []
+        self.meta = dict(meta or {})
+        self.handle = open(self.bin_path, "wb")
+        self.offset = 0
+
+    def add(self, source: np.ndarray, decoded: list[np.ndarray], width: int, height: int,
+            crfs: list[int], info: dict[str, Any] | None = None) -> None:
+        frame = width * height * 3 // 2
+        if source.size % frame or any(d.size != source.size for d in decoded):
+            raise ValueError("source and decoded versions must be whole, equal-length clips")
+        if len(decoded) != len(crfs):
+            raise ValueError("one CRF per decoded version")
+        self.records.append({"offset": self.offset, "width": width, "height": height,
+                             "frames": source.size // frame, "crfs": [int(c) for c in crfs],
+                             **(info or {})})
+        for part in (source, *decoded):
+            self.handle.write(np.ascontiguousarray(part, dtype=np.uint8).tobytes())
+            self.offset += part.size
+
+    def close(self) -> None:
+        self.handle.close()
+        tmp = self.index_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"complete": True, "bytes": self.offset, "meta": self.meta,
+                                   "records": self.records}), encoding="utf-8")
+        tmp.replace(self.index_path)
+
+
+HOLDOUT_MODULUS = 20     # 1 clip in 20 (about 5%) is held out of training
+
+
+def is_holdout(set_name: str, record: dict[str, Any]) -> bool:
+    """Whole clips held out of training to watch for overfitting (amendment 1): fixed by a
+    hash of the set and clip name, so the split never depends on any result."""
+    import zlib
+    key = f"{set_name}/{record.get('clip', record['offset'])}".encode()
+    return zlib.crc32(key) % HOLDOUT_MODULUS == 0
+
+
+def is_complete(root: Path, name: str) -> bool:
+    path = Path(root) / f"{name}.json"
+    if not path.is_file() or not (Path(root) / f"{name}.bin").is_file():
+        return False
+    return bool(json.loads(path.read_text(encoding="utf-8")).get("complete"))
+
+
+class PairDataset:
+    """Random aligned crops of (decoded, source) frames from finished pair sets.
+
+    One item = one frame of one decoded version, uniformly over every frame of every version.
+    The crop's corner is a multiple of `align` luma pixels (16: the macroblock grid, so the
+    filter always sees H.264's block edges at the same phase as at evaluation, where frames
+    start at 0), with a random horizontal flip. Returns (luma uint8 [2, c, c] = source,
+    decoded; chroma uint8 [4, c/2, c/2] = source U, V, decoded U, V; level int)."""
+
+    def __init__(self, root: Path, names: Iterable[str], crop: int = 256, align: int = 16,
+                 holdout: str | None = None) -> None:
+        """`holdout`: None = every clip, "exclude" = training clips only, "only" = the
+        held-out clips only (see `is_holdout`)."""
+        if holdout not in (None, "exclude", "only"):
+            raise ValueError(f"holdout must be None, 'exclude' or 'only', got {holdout!r}")
+        self.root, self.names, self.crop, self.align = Path(root), list(names), crop, align
+        self.items: list[tuple[int, int, dict[str, Any]]] = []     # (set, version, record)
+        counts = []
+        for s, name in enumerate(self.names):
+            if not is_complete(self.root, name):
+                raise FileNotFoundError(f"pair set {name} in {self.root} is not complete")
+            index = json.loads((self.root / f"{name}.json").read_text(encoding="utf-8"))
+            for record in index["records"]:
+                if record["width"] < crop or record["height"] < crop:
+                    continue
+                if holdout is not None and is_holdout(name, record) != (holdout == "only"):
+                    continue
+                for version in range(len(record["crfs"])):
+                    self.items.append((s, version, record))
+                    counts.append(record["frames"])
+        if not self.items:
+            raise ValueError("no record is large enough for the crop")
+        self.cumulative = np.cumsum(counts)
+        self._maps: dict[int, np.memmap] = {}
+
+    def __len__(self) -> int:
+        return int(self.cumulative[-1])
+
+    def _map(self, s: int) -> np.memmap:
+        if s not in self._maps:      # opened lazily, so each DataLoader worker has its own
+            self._maps[s] = np.memmap(self.root / f"{self.names[s]}.bin", dtype=np.uint8, mode="r")
+        return self._maps[s]
+
+    def __getitem__(self, index: int):
+        import torch
+        item = int(np.searchsorted(self.cumulative, index, side="right"))
+        f = index - (int(self.cumulative[item - 1]) if item else 0)
+        s, version, record = self.items[item]
+        w, h, n = record["width"], record["height"], record["frames"]
+        frame = w * h * 3 // 2
+        data = self._map(s)
+        src = data[record["offset"] + f * frame: record["offset"] + (f + 1) * frame]
+        start = record["offset"] + ((1 + version) * n + f) * frame
+        dec = data[start:start + frame]
+        c, a = self.crop, self.align
+        y0 = random.randint(0, (h - c) // a) * a
+        x0 = random.randint(0, (w - c) // a) * a
+        flip = random.random() < 0.5
+
+        def cut(flat):
+            yp, up, vp = fair.split_planes(np.asarray(flat), w, h)
+            out = [yp[0, y0:y0 + c, x0:x0 + c], up[0, y0 // 2:(y0 + c) // 2, x0 // 2:(x0 + c) // 2],
+                   vp[0, y0 // 2:(y0 + c) // 2, x0 // 2:(x0 + c) // 2]]
+            return [p[:, ::-1] if flip else p for p in out]
+
+        ys, us, vs = cut(src)
+        yd, ud, vd = cut(dec)
+        luma = torch.from_numpy(np.ascontiguousarray(np.stack([ys, yd])))
+        chroma = torch.from_numpy(np.ascontiguousarray(np.stack([us, vs, ud, vd])))
+        return luma, chroma, crf_level(record["crfs"][version])

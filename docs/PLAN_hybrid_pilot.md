@@ -122,3 +122,60 @@ margin with a temporal input added. The verdict counts only if the budget test p
 5. Evaluate and give the verdict. A few hours.
 
 About three days in all.
+
+## Amendment 1 (2026-12-09, after the code and before any training run or result on the development videos)
+
+The code is written and tested (`src/nvc/hybrid/`, `scripts/hybrid_pilot.py`,
+`tests/test_hybrid_filter.py`). These choices were left open by the plan and are fixed here.
+
+**Filter widths, from the budget alone** (`configs/hybrid_pilot.json`). The filter works at 1/4
+of the luma resolution (luma unshuffled by 4, chroma by 2: 24 planes), because there it runs on
+1/16 of the pixels and is fastest on a GPU. The rule: at least 3 residual blocks (6 body
+convolutions), and the widest multiple of 8 channels under 10,000 MAC per pixel. That is 48
+channels: **9,072 MAC per luma pixel** at 1920x1080 for the receiver (56 channels would be
+12,096), 136,080 for the sender's 15 levels, 151,272 parameters. The level picks a scale and
+shift per channel after the head and after the first convolution of each block.
+
+**The starting point and learning rate, from held-out training clips.** A first 3,000-step
+trial on the DAVIS pairs learned almost nothing (+0.004 dB), and the filter could not even fit
+one fixed batch of 32 crops. The cause was the zero start of the last layer (the plan said the
+untrained filter returns its input): with a small random start the same filter fitted that
+batch. Four settings were then trained for 6,000 steps on the DAVIS training clips and scored
+on the held-out DAVIS clips (below); no development video was used:
+
+| Last layer start | Learning rate | Held-out gain | Training gain |
+|---|---|---|---|
+| normal, std 0.001 | 5e-4 | **+0.013 dB** | +0.063 dB |
+| normal, std 0.001 | 1e-3 | +0.011 dB | +0.054 dB |
+| normal, std 0.01 | 5e-4 | +0.000 dB (stuck) | −0.007 dB |
+| zero | 1e-4 | +0.005 dB | +0.061 dB |
+
+So the last layer starts as normal noise with std 0.001 and the learning rate is 5e-4 (Adam),
+cut to 5e-5 after 6 hours. Written down before the run: these early gains are small, and the
+gap between training and held-out clips shows that DAVIS alone (69 training sequences) is too
+little data; the Vimeo chunks add about 18,000 clips.
+
+**Guard against overfitting** (added at the user's request). One clip in 20, picked by a hash
+of its set and name (`pairs.is_holdout`), is never trained on. Every 30 minutes the filter is
+scored on 1,024 fixed crops of those clips (PSNR gain with the score's 6:1:1 weights, output
+rounded to 8 bits), and the best checkpoint so far is saved as `best.pt`. **`best.pt` is the
+checkpoint that is evaluated**, so a filter that starts to memorise its training clips is not
+the one judged. The training and held-out gains are both reported.
+
+**Data.** DAVIS: the 72 sequences of our train split, checked disjoint from our val and test
+splits, at 854x480 and 24 frames/s, each at 3 CRFs drawn at random (seed 1234): 14,478 frame
+versions, 11.15 GiB. Vimeo-90K chunks 4 and 5: one CRF per septuplet (seed = the chunk number),
+30 frames/s. All pairs are in `C:/hybrid_scratch/pairs`; they are deleted after the pilot, with
+the user's OK.
+
+**Schedule**, from measured speed on random data: batch 32 runs at 150,900 steps per hour
+(1,341 crops per second), and the data loader gives 1,733 crops per second with 6 workers.
+Training is **8 GPU hours** (about 1.2 million steps, roughly 300 random crops per training
+frame), crop 256, bf16, gradient clipping at 1.0. That is under the 24-hour cap; the rest is not
+used, because more passes over the same clips add little and the project must be delivered by
+the end of March 2027. No extension after seeing a result.
+
+**Evaluation details.** The base streams must decode to exactly the frames the budget pilot
+scored (their SHA-256 is checked). In the sender's choice, ties go to "off", then to the lower
+level. Speed is measured in fp16 at 1080p on the RTX 5060, for one level (receiver) and all 15
+(sender).
