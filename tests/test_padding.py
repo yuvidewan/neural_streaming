@@ -82,3 +82,24 @@ def test_odd_sizes_round_trip_exactly(coders, tmp_path, width, height, count):
     assert torch.equal(decoded.cpu(), encoded["reconstructions"])
     mse = torch.mean((decoded.cpu().clamp(0, 1) - frames) ** 2)
     assert 10 * torch.log10(1 / mse) > 25           # it actually codes the picture
+
+
+@needs_codec
+def test_channels_last_input_decodes_exactly(coders, tmp_path):
+    """Frames from an HWC array permuted to CHW are channels-last in memory. The encoder must
+    code them to the same stream as contiguous frames, or the decoder desyncs (2026-12-08:
+    every `fair_eval.py ours` stream decoded to ~7 dB this way)."""
+    bs, c = coders
+    frames = smooth_frames(3, 96, 128)
+    channels_last = frames.permute(0, 2, 3, 1).contiguous().permute(0, 3, 1, 2)
+    assert not channels_last.is_contiguous()
+    streams = []
+    for name, clip in (("plain", frames), ("channels_last", channels_last)):
+        path = tmp_path / f"{name}.nvct"
+        encoded = pg.encode_sequence(bs.mc, bs.m21, c.intra, c.icoder, c.pcoder, clip, path,
+                                     c.rig, c.tables, gop=30, block_size=c.args.block_size,
+                                     search_range=c.args.search_range, identity=c.identity,
+                                     motion_lambda=0.25)
+        assert torch.equal(c.decode(path).cpu(), encoded["reconstructions"])
+        streams.append(path.read_bytes())
+    assert streams[0] == streams[1]

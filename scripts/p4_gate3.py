@@ -222,7 +222,11 @@ def encode_sequence(mc, m21, intra, icoder, pcoder, frames, path, rig, tables, *
     device = next(pcoder.parameters()).device
     count = frames.shape[0]
     original_h, original_w = frames.shape[2], frames.shape[3]
-    frames = pad_frames(frames, block_size)
+    # The decoder builds its tensors in the default (contiguous) layout. A caller's tensor in
+    # another layout (e.g. channels-last from a permute) makes cuDNN pick other kernels on the
+    # encoder side, the two sides' entropy parameters drift and the stream does not decode
+    # (found 2026-12-08 in fair_eval.py ours). For a contiguous input this is a no-op.
+    frames = pad_frames(frames, block_size).contiguous()
     types = mc.gop_frame_types(count, gop)
     intra_params = rig["intra_params"]
     # Wide I-frames never read the old intra quantizer, so its two blocks (1,024 B) are not
@@ -332,6 +336,7 @@ def encode_sequence_b(mc, intra, icoder, pcoder, bcoder, frames, path, rig, tabl
     `bcoder` from a two-sided block prediction. Wide I-frames and motion_pred only."""
     if padded_size(frames.shape[2], frames.shape[3], block_size) != tuple(frames.shape[2:]):
         raise ValueError("B-frame coding does not pad: frame sides must divide by 16")
+    frames = frames.contiguous()        # see encode_sequence: the layout must match the decoder's
     device = next(pcoder.parameters()).device
     count = frames.shape[0]
     order = bf.coding_order(count, gop, bframes)

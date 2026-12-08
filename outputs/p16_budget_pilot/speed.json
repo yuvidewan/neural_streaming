@@ -1,0 +1,9 @@
+{
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "size": [
+  1920,
+  1088
+ ],
+ "precision": "fp16",
+ "decoder_networks_fps": 148.66059774105577
+}

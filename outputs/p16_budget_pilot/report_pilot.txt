@@ -1,0 +1,20 @@
+x264_default             full: mean  +260.5% median  +156.7% wins 1/4   band: mean  +239.1% wins 1/4   coverage ok: True
+    CityAlley       +731.6%  (linear  +738.6%)  band  +717.0%
+    FlowerKids      +234.7%  (linear  +236.5%)  band  +186.3%
+    RaceNight        +78.8%  (linear   +79.9%)  band   +62.4%
+    SunBath           -2.9%  (linear    -2.5%)  band    -9.1%
+x264_lowdelay            full: mean  +104.5% median   +90.2% wins 1/4   band: mean   +90.9% wins 1/4   coverage ok: True
+    CityAlley       +242.7%  (linear  +245.8%)  band  +238.6%
+    FlowerKids      +132.9%  (linear  +134.2%)  band  +100.1%
+    RaceNight        +47.5%  (linear   +48.5%)  band   +35.8%
+    SunBath           -5.1%  (linear    -4.7%)  band   -10.8%
+x265_default             full: mean  +466.9% median  +249.4% wins 0/4   band: mean  +464.2% wins 0/4   coverage ok: True
+    CityAlley      +1334.7%  (linear +1347.4%)  band +1397.0%
+    FlowerKids      +349.5%  (linear  +352.1%)  band  +302.5%
+    RaceNight       +149.3%  (linear  +151.1%)  band  +129.6%
+    SunBath          +34.0%  (linear   +34.6%)  band   +27.8%
+x265_lowdelay            full: mean  +178.9% median  +148.2% wins 0/4   band: mean  +165.2% wins 0/4   coverage ok: True
+    CityAlley       +393.1%  (linear  +397.8%)  band  +396.2%
+    FlowerKids      +208.0%  (linear  +209.6%)  band  +171.1%
+    RaceNight        +88.4%  (linear   +89.7%)  band   +73.8%
+    SunBath          +25.9%  (linear   +26.5%)  band   +19.9%

@@ -1,0 +1,407 @@
+{
+ "metric": "psnr_yuv",
+ "arms": {
+  "x264_default": {
+   "videos": {
+    "CityAlley": {
+     "bd_rate": 808.1231052997014,
+     "linear": 822.8946720405238,
+     "method_gap_flag": true,
+     "overlap": [
+      36.93642859896133,
+      46.19423554609605
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 819.5048562362374,
+     "streaming_band": [
+      36.93642859896133,
+      44.29509110813284
+     ]
+    },
+    "FlowerKids": {
+     "bd_rate": 149.02606248542622,
+     "linear": 148.40910474182297,
+     "method_gap_flag": false,
+     "overlap": [
+      35.71460382641011,
+      45.56556705236981
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 122.84620712731939,
+     "streaming_band": [
+      35.71460382641011,
+      41.72132974656604
+     ]
+    },
+    "RaceNight": {
+     "bd_rate": 81.9812310851513,
+     "linear": 84.65405959571164,
+     "method_gap_flag": false,
+     "overlap": [
+      36.267354426317986,
+      44.25987945990038
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 75.66886810360529,
+     "streaming_band": [
+      36.267354426317986,
+      41.34749387769526
+     ]
+    },
+    "SunBath": {
+     "bd_rate": 20.802170982985114,
+     "linear": 19.446056373587982,
+     "method_gap_flag": false,
+     "overlap": [
+      38.825480702366455,
+      47.93689009027523
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 9.414076784740711,
+     "streaming_band": [
+      38.825480702366455,
+      44.15100776373164
+     ]
+    }
+   },
+   "full_range": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 264.983142463316,
+    "median": 115.50364678528877,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "streaming_band": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 256.85850206297573,
+    "median": 99.25753761546234,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "coverage_ok": true,
+   "method_flags": [
+    "CityAlley"
+   ]
+  },
+  "x264_lowdelay": {
+   "videos": {
+    "CityAlley": {
+     "bd_rate": 280.53241777123765,
+     "linear": 286.9455981282978,
+     "method_gap_flag": true,
+     "overlap": [
+      36.93642859896133,
+      46.19423554609605
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 280.4739113252375,
+     "streaming_band": [
+      36.93642859896133,
+      44.29509110813284
+     ]
+    },
+    "FlowerKids": {
+     "bd_rate": 71.27417707012071,
+     "linear": 70.92010015976268,
+     "method_gap_flag": false,
+     "overlap": [
+      35.71460382641011,
+      45.56556705236981
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 53.04606433658308,
+     "streaming_band": [
+      35.71460382641011,
+      41.72132974656604
+     ]
+    },
+    "RaceNight": {
+     "bd_rate": 47.33476523167673,
+     "linear": 49.52482012779491,
+     "method_gap_flag": false,
+     "overlap": [
+      36.267354426317986,
+      44.25987945990038
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 44.54301612710834,
+     "streaming_band": [
+      36.267354426317986,
+      41.34749387769526
+     ]
+    },
+    "SunBath": {
+     "bd_rate": 17.114409987891467,
+     "linear": 15.80250114104751,
+     "method_gap_flag": false,
+     "overlap": [
+      38.825480702366455,
+      47.93689009027523
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 6.7463943904863655,
+     "streaming_band": [
+      38.825480702366455,
+      44.15100776373164
+     ]
+    }
+   },
+   "full_range": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 104.06394251523163,
+    "median": 59.30447115089872,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "streaming_band": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 96.20234654485382,
+    "median": 48.79454023184571,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "coverage_ok": true,
+   "method_flags": [
+    "CityAlley"
+   ]
+  },
+  "x265_default": {
+   "videos": {
+    "CityAlley": {
+     "bd_rate": 1628.0726803894688,
+     "linear": 1655.971470718157,
+     "method_gap_flag": true,
+     "overlap": [
+      36.93642859896133,
+      46.19423554609605
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 1571.5525984705657,
+     "streaming_band": [
+      36.93642859896133,
+      44.29509110813284
+     ]
+    },
+    "FlowerKids": {
+     "bd_rate": 204.4572532377902,
+     "linear": 203.93121093619538,
+     "method_gap_flag": false,
+     "overlap": [
+      35.71460382641011,
+      45.56556705236981
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 179.17483090647585,
+     "streaming_band": [
+      35.71460382641011,
+      41.72132974656604
+     ]
+    },
+    "RaceNight": {
+     "bd_rate": 146.3594027676507,
+     "linear": 150.0089712080333,
+     "method_gap_flag": true,
+     "overlap": [
+      36.267354426317986,
+      44.25987945990038
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 142.4808163678682,
+     "streaming_band": [
+      36.267354426317986,
+      41.34749387769526
+     ]
+    },
+    "SunBath": {
+     "bd_rate": 59.65558375974973,
+     "linear": 57.92293056351399,
+     "method_gap_flag": false,
+     "overlap": [
+      38.825480702366455,
+      47.93689009027523
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 46.97154345097954,
+     "streaming_band": [
+      38.825480702366455,
+      44.15100776373164
+     ]
+    }
+   },
+   "full_range": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 509.63623003866485,
+    "median": 175.40832800272045,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "streaming_band": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 485.04494729897226,
+    "median": 160.827823637172,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "coverage_ok": true,
+   "method_flags": [
+    "CityAlley",
+    "RaceNight"
+   ]
+  },
+  "x265_lowdelay": {
+   "videos": {
+    "CityAlley": {
+     "bd_rate": 480.8314361328259,
+     "linear": 490.53322250729934,
+     "method_gap_flag": true,
+     "overlap": [
+      36.93642859896133,
+      46.19423554609605
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 460.6697148173389,
+     "streaming_band": [
+      36.93642859896133,
+      44.29509110813284
+     ]
+    },
+    "FlowerKids": {
+     "bd_rate": 115.22586354825472,
+     "linear": 114.79808599309042,
+     "method_gap_flag": false,
+     "overlap": [
+      35.71460382641011,
+      45.56556705236981
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 96.2619372629492,
+     "streaming_band": [
+      35.71460382641011,
+      41.72132974656604
+     ]
+    },
+    "RaceNight": {
+     "bd_rate": 86.34469922819208,
+     "linear": 89.09300769971036,
+     "method_gap_flag": false,
+     "overlap": [
+      36.267354426317986,
+      44.25987945990038
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 85.24867255984489,
+     "streaming_band": [
+      36.267354426317986,
+      41.34749387769526
+     ]
+    },
+    "SunBath": {
+     "bd_rate": 51.14547468283479,
+     "linear": 49.496419452274324,
+     "method_gap_flag": false,
+     "overlap": [
+      38.825480702366455,
+      47.93689009027523
+     ],
+     "coverage": {
+      "top": true,
+      "bottom": true
+     },
+     "monotone": true,
+     "band_bd_rate": 39.16351138343144,
+     "streaming_band": [
+      38.825480702366455,
+      44.15100776373164
+     ]
+    }
+   },
+   "full_range": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 183.38686839802688,
+    "median": 100.78528138822341,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "streaming_band": {
+    "videos": 4,
+    "scored": 4,
+    "mean": 170.3359590058911,
+    "median": 90.75530491139705,
+    "wins": 0,
+    "robust_wins": 0
+   },
+   "coverage_ok": true,
+   "method_flags": [
+    "CityAlley"
+   ]
+  }
+ },
+ "test": "outputs\\p16_budget_pilot\\ours.json"
+}

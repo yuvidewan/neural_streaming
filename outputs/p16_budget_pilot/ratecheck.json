@@ -1,0 +1,19 @@
+{
+ "video": "CityAlley",
+ "levels": {
+  "18": {
+   "ideal_bits": 3418427.986328125,
+   "real_bytes": 429054,
+   "ratio": 1.0040966238656726,
+   "decode_exact": true
+  },
+  "45": {
+   "ideal_bits": 14098563.5859375,
+   "real_bytes": 1764649,
+   "ratio": 1.001321298723019,
+   "decode_exact": true
+  }
+ },
+ "within_1_percent": true,
+ "scale_factor": 1.0
+}

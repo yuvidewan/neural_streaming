@@ -1,0 +1,14 @@
+{
+ "x264_default": {
+  "bytes": 79852349,
+  "identical_to_source": true,
+  "decoded_sha256": "dc5d52edb3697bd3dec6b9c928d36fa25d3e7ce0e7339b23005f18ab3d57e615"
+ },
+ "x265_default": {
+  "bytes": 78453081,
+  "identical_to_source": true,
+  "decoded_sha256": "dc5d52edb3697bd3dec6b9c928d36fa25d3e7ce0e7339b23005f18ab3d57e615"
+ },
+ "source_sha256": "dc5d52edb3697bd3dec6b9c928d36fa25d3e7ce0e7339b23005f18ab3d57e615",
+ "pass": true
+}

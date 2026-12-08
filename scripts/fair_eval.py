@@ -252,7 +252,8 @@ class OurCodec:
 
 def rgb_tensor(rgb: np.ndarray):
     import torch
-    return torch.from_numpy(np.ascontiguousarray(rgb)).permute(0, 3, 1, 2).float() / 255.0
+    # .contiguous(): the permute leaves a channels-last layout (see p4_gate3.encode_sequence).
+    return (torch.from_numpy(np.array(rgb)).permute(0, 3, 1, 2).float() / 255.0).contiguous()
 
 
 def rgb_uint8(frames) -> np.ndarray:
