@@ -65,6 +65,38 @@ def write_json(path: Path, data: Any) -> None:
     tmp.replace(path)
 
 
+def on_charger() -> bool:
+    """True when the laptop runs on mains power (Windows GetSystemPowerStatus; True elsewhere
+    or if unknown)."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    class Status(ctypes.Structure):
+        _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                    ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                    ("BatteryLifeTime", ctypes.c_ulong), ("BatteryFullLifeTime", ctypes.c_ulong)]
+    status = Status()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+        return True
+    return status.ACLineStatus != 0          # 0 = battery, 1 = mains, 255 = unknown
+
+
+def wait_for_charger(before_wait=None) -> bool:
+    """The user's rule: GPU jobs run only on the charger. On battery, call `before_wait` (e.g.
+    save a checkpoint) once, then wait until mains power is back. Returns True if it waited."""
+    if on_charger():
+        return False
+    print(f"[power] on battery at {time.strftime('%H:%M')}: paused until the charger is back",
+          flush=True)
+    if before_wait is not None:
+        before_wait()
+    while not on_charger():
+        time.sleep(30)
+    print(f"[power] charger back at {time.strftime('%H:%M')}: resuming", flush=True)
+    return True
+
+
 def load_schedule(path: Path = CONFIG_PATH) -> dict[str, Any]:
     schedule = json.loads(Path(path).read_text(encoding="utf-8"))["train"]
     if schedule["hours"] > CAP_HOURS:
@@ -372,6 +404,8 @@ def cmd_train(args) -> int:
                 print(f"  step {state['step']:8d}  loss {entry['loss']:.3e}  gain "
                       f"{entry['gain_db']:+.3f} dB  {entry['hours']:.2f} h", flush=True)
                 window = {}
+            if state["step"] % 200 == 0 and wait_for_charger(checkpoint):
+                last_save = tick = time.time()      # paused time is not training time
             if now - last_save > schedule["checkpoint_minutes"] * 60:
                 validate()
                 checkpoint()
@@ -441,6 +475,7 @@ def cmd_eval(args) -> int:
         for crf in EVAL_CRFS:
             if crf in done:
                 continue
+            wait_for_charger()
             stream = Path(args.streams) / video.name / f"{BASE_ARM}_crf{crf}.264"
             decoded = fair.decode_stream(stream)
             base = base_points[crf]
@@ -527,6 +562,7 @@ def cmd_verdict(args) -> int:
 def cmd_speed(args) -> int:
     device = torch.device("cuda")
     torch.backends.cudnn.benchmark = True
+    wait_for_charger()                      # speed on battery would not be the real number
     model = load_model(args.checkpoint, device).half()
     h, w = 1080, 1920
     out = {"gpu": torch.cuda.get_device_name(0), "size": [w, h], "precision": "fp16"}
