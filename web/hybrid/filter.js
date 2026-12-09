@@ -41,26 +41,37 @@ function convShader(inWords, outCh, mode, uniformWeights = false) {
     }
   }
   const store = [];
+  store.push(`let L = dims.levels;
+  let lvl = select(0u, dims.level, L > 1u);`);
   for (let p = 0; p < PX; p++) {
-    store.push(`{ let gx = wg.x * ${TW}u + qx * ${PX}u + ${p}u;
-    if (gx < dims.lw && gy < dims.lh) {
-      let pos = gy * dims.lw + gx;`);
-    for (let j = 0; j < CW; j++) {
-      const o = (b) => `g * ${CG}u + ${4 * j + b}u`;
-      const word = `pos * ${OW}u + g * ${CW}u + ${j}u`;
+    store.push(`let gx${p} = wg.x * ${TW}u + qx * ${PX}u + ${p}u;
+  let ok${p} = gx${p} < dims.lw && gy < dims.lh;
+  let pos${p} = gy * dims.lw + gx${p};`);
+  }
+  for (let j = 0; j < CW; j++) {
+    store.push(`{ let o = g * ${CG}u + ${4 * j}u;
+    let qi = lvl * OC + o;
+    let m = vec4<i32>(qp[qi], qp[qi + 1u], qp[qi + 2u], qp[qi + 3u]);
+    let ki = L * OC + qi;
+    let k = vec4<i32>(qp[ki], qp[ki + 1u], qp[ki + 2u], qp[ki + 3u]);
+    let ci = 2u * L * OC + qi;
+    let c = vec4<i32>(qp[ci], qp[ci + 1u], qp[ci + 2u], qp[ci + 3u]);`);
+    for (let p = 0; p < PX; p++) {
+      const acc = [0, 1, 2, 3].map((b) => `a${p}_${4 * j + b}`);
+      const v = `vec4<i32>(mulshift(${acc[0]}, m.x, k.x), mulshift(${acc[1]}, m.y, k.y), mulshift(${acc[2]}, m.z, k.z), mulshift(${acc[3]}, m.w, k.w)) + c`;
+      const word = `pos${p} * ${OW}u + g * ${CW}u + ${j}u`;
       if (mode === "tail") {
-        for (let b = 0; b < 4; b++) store.push(`dst[pos * ${outCh}u + ${o(b)}] = requant(a${p}_${4 * j + b}, ${o(b)});`);
+        store.push(`if (ok${p}) { let v = ${v}; let b = pos${p} * ${outCh}u + o; dst[b] = v.x; dst[b + 1u] = v.y; dst[b + 2u] = v.z; dst[b + 3u] = v.w; }`);
       } else if (mode === "add") {
-        store.push(`{ let old = unpack4xI8(hres[${word}]);
-        let nv = clamp(old + vec4<i32>(${[0, 1, 2, 3].map((b) => `requant(a${p}_${4 * j + b}, ${o(b)}) >> ${FRAC}u`).join(", ")}), vec4<i32>(-128), vec4<i32>(127));
-        hres[${word}] = pack4xI8(nv);
-        dst[${word}] = pack4xI8(max(nv, vec4<i32>(0))); }`);
+        store.push(`if (ok${p}) { let nv = clamp(unpack4xI8(hres[${word}]) + ((${v}) >> vec4<u32>(${FRAC}u)), vec4<i32>(-128), vec4<i32>(127));
+      hres[${word}] = pack4xI8(nv);
+      dst[${word}] = pack4xI8(max(nv, vec4<i32>(0))); }`);
       } else {
-        store.push(`{ let nv = clamp(vec4<i32>(${[0, 1, 2, 3].map((b) => `requant(a${p}_${4 * j + b}, ${o(b)}) >> ${FRAC}u`).join(", ")}), vec4<i32>(0), vec4<i32>(127));
-        dst[${word}] = pack4xI8(nv);${mode === "head" ? ` hres[${word}] = pack4xI8(nv);` : ""} }`);
+        store.push(`if (ok${p}) { let nv = clamp((${v}) >> vec4<u32>(${FRAC}u), vec4<i32>(0), vec4<i32>(127));
+      dst[${word}] = pack4xI8(nv);${mode === "head" ? ` hres[${word}] = pack4xI8(nv);` : ""} }`);
       }
     }
-    store.push("} }");
+    store.push("}");
   }
   return /* wgsl */ `
 requires packed_4x8_integer_dot_product;
@@ -82,27 +93,20 @@ fn mulshift(a: i32, m: i32, k: i32) -> i32 {
   return (hi << u32(16 - k)) + (lo >> u32(k));
 }
 
-fn requant(acc: i32, o: u32) -> i32 {
-  let L = dims.levels;
-  let lvl = select(0u, dims.level, L > 1u);
-  let i = lvl * OC + o;
-  return mulshift(acc, qp[i], qp[L * OC + i]) + qp[2u * L * OC + i];
-}
-
 @compute @workgroup_size(${THREADS})
 fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
   let x0 = i32(wg.x * ${TW}u) - 1;
   let y0 = i32(wg.y * ${TH}u) - 1;
-  for (var i = li; i < ${TCOLS * (TH + 2)}u * IW; i += ${THREADS}u) {
-    let p = i / IW;
-    let w = i % IW;
-    let ty = i32(p / ${TCOLS}u) + y0;
-    let tx = i32(p % ${TCOLS}u) + x0;
-    var v = ${mode === "head" ? "0x80808080u" : "0u"};   // head: pixel 0 (-128) outside the frame
+  for (var e = li; e < ${TCOLS * (TH + 2)}u; e += ${THREADS}u) {
+    let ty = i32(e / ${TCOLS}u) + y0;
+    let tx = i32(e % ${TCOLS}u) + x0;
     if (ty >= 0 && tx >= 0 && ty < i32(dims.lh) && tx < i32(dims.lw)) {
-      v = src[(u32(ty) * dims.lw + u32(tx)) * IW + w];
+      let s = (u32(ty) * dims.lw + u32(tx)) * IW;
+      for (var w = 0u; w < IW; w++) { tile[e * IW + w] = src[s + w]; }
+    } else {
+      // outside the frame: the head sees pixel 0 (-128), other layers 0
+      for (var w = 0u; w < IW; w++) { tile[e * IW + w] = ${mode === "head" ? "0x80808080u" : "0u"}; }
     }
-    tile[i] = v;
   }
   workgroupBarrier();
   let g = li / ${PER}u;
