@@ -51,16 +51,20 @@ ladders go down to about 0.4 Mbps at lower resolutions (R3).
 
 ## Requirements
 
+From 2026-12-09 the codec being built is the hybrid: H.264 plus a learned filter of at most
+10,000 multiply-adds per pixel (`docs/PLAN_hybrid.md`, which maps every row below to a gate). The
+statuses below describe the old fully learned codec, except where a row says "hybrid".
+
 | # | Requirement | How it is measured | Status today | Covered by |
 |---|---|---|---|---|
-| R1 | Beats H.264 on PSNR on every test video, over the full range and in the streaming band | `docs/PLAN_fair_eval.md` protocol: original YUV to the anchors, YUV PSNR, x264 medium `-tune psnr`, per-video BD-rate | **fails**: fair RGB check vs x264 4:4:4 is +37% (UVG), +62% (MCL-JCV), +64% (DAVIS) per video; YUV protocol not yet run | fair eval, then v2 gates 2, 3, 6 |
+| R1 | Beats H.264 on PSNR on every test video, over the full range and in the streaming band | `docs/PLAN_fair_eval.md` protocol: original YUV to the anchors, YUV PSNR, x264 medium `-tune psnr`, per-video BD-rate | **fails**: fair RGB check vs x264 4:4:4 is +37% (UVG), +62% (MCL-JCV), +64% (DAVIS) per video; YUV protocol not yet run. **Hybrid pilot (2026-12-09):** −8.28% against plain x264 low-delay on the 4 UVG development videos, 4 of 4 won; development only, not a claim; +39.2% against x264 default, which the hybrid has not been built on yet | `docs/PLAN_hybrid.md` gates H1, H4 and the final test |
 | R2 | Beats H.264 on what viewers see: VMAF per video, against x264 with its default visual tuning | VMAF (and MS-SSIM) per video, same protocol | **untested** | fair eval amendment 1, check A |
 | R3 | Codes and wins at every rung of a live-streaming ladder (typical, at 30 frames/s): 1080p 3–8 Mbps, 720p 1.5–4, 480p 0.8–1.5, 360p 0.4–0.8 | per-rung BD-rate in the bitrate window | **fails / untested**: only 1080p tested; lowest point 2.4–3.3 Mbps; 720p, 480p, 360p never coded | fair eval (1080p band) and amendment 1, check B (720p, 480p, 360p); v2 |
 | R4 | Any frame size: 360p to 4K, landscape and portrait, sizes not divisible by 16 | encode and decode exact at each size; memory fits the target device | **fails**: crashes when a side does not divide by 16; a 4K frame needs 10.8 GiB (8 GiB card), 34 s per frame | fair eval adds padding (amendment 1 check B codes 854×480); v2 needs tiling or a lighter model |
 | R5 | Frame rates 24 to 60 (and 120) | coded and scored at real frame rate | **partial**: 24–120 coded at 1080p; rate control missing (R11) | |
 | R6 | Content: camera video, screen sharing and text, animation and games, each with its own test set | per-category BD-rate and win counts on sets fixed before use | **fails / untested**: camera only, in training and testing | fair eval amendment 1, check C (4 animated films, 4 generated screen clips); games still to choose; v2 training data |
-| R7 | Decodes in real time on any PC with a GPU, integrated graphics included: decoder at most 10,000 multiply-adds per pixel; 1080p30 on an Iris Xe-class iGPU, 720p30 on weaker iGPUs | exact multiply-add count; frames/s at 720p on this laptop's UHD Graphics (DirectML); 1080p on an Iris Xe or Radeon iGPU machine before any final claim | **fails**: decoder about 400,000 multiply-adds per pixel, 2 frames/s at 1080p on the RTX 5060, about 0.1 frames/s on the CPU | budget pilot (`docs/PLAN_budget_pilot.md`), then v2 amendment 2 (design re-sized) |
-| R8 | Encodes in real time on the streamer's PC (assumed: a PC with a consumer NVIDIA GPU such as an RTX 3060), with under 2 s of delay | encode frames/s and delay at 1080p | **fails**: 0.8 frames/s at 1080p | v2 gate 4 |
+| R7 | Decodes in real time on any PC with a GPU, integrated graphics included: decoder at most 10,000 multiply-adds per pixel; 1080p30 on an Iris Xe-class iGPU, 720p30 on weaker iGPUs | exact multiply-add count; frames/s at 720p on this laptop's UHD Graphics (DirectML); 1080p on an Iris Xe or Radeon iGPU machine before any final claim | **fails**: decoder about 400,000 multiply-adds per pixel, 2 frames/s at 1080p on the RTX 5060, about 0.1 frames/s on the CPU. **Hybrid:** filter 9,072 multiply-adds per pixel, 207 frames/s at 1080p on the RTX 5060 (fp16, PyTorch); integrated GPUs untested | `docs/PLAN_hybrid.md` gates H2, H3 |
+| R8 | Encodes in real time on the streamer's PC (assumed: a PC with a consumer NVIDIA GPU such as an RTX 3060), with under 2 s of delay | encode frames/s and delay at 1080p | **fails**: 0.8 frames/s at 1080p. **Hybrid:** the sender's 15-level search runs at 10 frames/s at 1080p on the RTX 5060 | `docs/PLAN_hybrid.md` gates H1, H6 |
 | R9 | Decodes to identical frames on every device and software version, NVIDIA, Intel and AMD GPUs included | bit-identical decode on a second machine, on the CPU and on an integrated GPU | **fails**: same GPU only (CPU 0 of 10) | v2 amendment 1; the integer arithmetic has to give the same result through DirectML on Intel and AMD as through CUDA |
 | R10 | Handles scene cuts | the cut clips of the fair eval; an I-frame (or equivalent) at cuts | **fails**: fixed I-frame every 30 frames, never measured | fair eval measures; v2 |
 | R11 | Rate control: holds a target bitrate with a buffer limit (CBR or capped VBR) | bitrate error and buffer use on streaming clips | **fails**: five fixed quality points | v2 |
@@ -88,4 +92,7 @@ ladders go down to about 0.4 Mbps at lower resolutions (R3).
   viewer's screen (playback, timing, damaged streams, a shared GPU, model versions).
 - 2026-11-26: R7 widened from CPU-only to any GPU, integrated included, with a 10,000
   multiply-add per pixel decoder budget (C1).
+- 2026-12-09: the hybrid pilot passed (GO); the hybrid becomes the codec being built
+  (`docs/PLAN_hybrid.md`). Its proposed R1 comparison rule (hybrid on base X against plain X)
+  needs the user's approval before it is used.
 - Any requirement that turns out wrong or missing is fixed here first, with the date.
