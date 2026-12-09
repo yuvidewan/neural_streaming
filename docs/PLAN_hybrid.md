@@ -254,3 +254,12 @@ phase 2.
 - The Intel GPU is tested in the Claude app's browser (Chromium 156), which offers only the Intel
   GPU on this laptop (`gen-12lp`, with `packed_4x8_integer_dot_product` and `shader-f16`). The
   RTX 5060 at 1080p is tested in Chrome. The GPU names are recorded with each result.
+
+**Addendum to amendment 1a (2026-12-09, before the official gate-H3 run).** "Its display time"
+was not defined. It is now: the player shows each frame a fixed 100 ms (3 frame times at 30
+frames/s) after it arrives, and works on up to 2 frames at once (the next frame is copied in
+while the GPU filters the current one). A frame is dropped if its filtered picture is not ready
+within those 100 ms. This is how a player pipelines its work; the delay is fixed, not tuned,
+and adds 100 ms to the stream's end-to-end delay, inside R8's 2 s. Found while building the test:
+one frame at a time, with no overlap, the copy and the filter run one after the other and every
+frame takes longer than one frame time even when the average speed is close to 30 frames/s.

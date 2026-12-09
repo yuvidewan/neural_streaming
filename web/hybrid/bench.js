@@ -110,7 +110,14 @@ async function speed() {
   ctx.configure({ device, format, alphaMode: "opaque" });
   results.size = [W, H];
   results.format = first.format;
-  const run = async (frame) => {
+  // A player overlaps work: while the GPU filters one frame, the next is copied in. Frames are
+  // shown with a fixed delay of `delay` frame times after they arrive; a frame is dropped if
+  // its filtered picture is not ready by then. `inflight` frames may be on the GPU at once.
+  const delay = Number(q.get("delay") || 3);
+  const inflightMax = Number(q.get("inflight") || 2);
+  results.delay_frames = delay;
+  results.inflight = inflightMax;
+  const submit = async (frame) => {
     const { buf, planes } = await readFrame(frame);
     filter.setFrame(W, H, frameLayout(frame, planes, buf.byteLength));
     if (!draw) { draw = filter.drawer(ctx, format); filter.setLevel(level); }
@@ -120,24 +127,33 @@ async function speed() {
     filter.encode(enc);
     draw(enc);
     device.queue.submit([enc.finish()]);
-    await device.queue.onSubmittedWorkDone();
+    // wrapped so that awaiting submit() waits for the copy and submission, not the GPU
+    return { done: device.queue.onSubmittedWorkDone().then(() => performance.now()) };
   };
-  await run(first);
-  for (let i = 0; i < 10; i++) await run(await waitFrame());
+  await (await submit(first)).done;
+  for (let i = 0; i < 10; i++) await (await submit(await waitFrame())).done;
+  await device.queue.onSubmittedWorkDone();
   status(`${paced ? "paced" : "unpaced"} run: ${W}x${H} for ${seconds} s on ${gpu.vendor} ${gpu.architecture}`);
+  const period = 1000 / fps;
   const t0 = performance.now();
   const total = Math.round(seconds * fps);
+  const inflight = [];
+  const settle = async () => {
+    const x = inflight.shift();
+    const done = await x.done;
+    results.latency_ms.push(done - x.start);
+    results.frames++;
+    if (paced && done > x.slot + delay * period) results.dropped++;
+  };
   for (let i = 0; i < total; i++) {
-    const slot = t0 + i * 1000 / fps;
+    const slot = t0 + i * period;
     if (paced) { const wait = slot - performance.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); }
     const start = performance.now();
-    await run(await waitFrame());
-    const done = performance.now();
-    results.latency_ms.push(done - start);
-    results.frames++;
-    if (paced && done > slot + 1000 / fps) results.dropped++;
-    if (!paced && done - t0 > seconds * 1000) break;
+    inflight.push({ slot, start, done: (await submit(await waitFrame())).done });
+    while (inflight.length >= inflightMax) await settle();
+    if (!paced && performance.now() - t0 > seconds * 1000) break;
   }
+  while (inflight.length) await settle();
   const elapsed = (performance.now() - t0) / 1000;
   const lat = [...results.latency_ms].sort((a, b) => a - b);
   results.elapsed_s = elapsed;
