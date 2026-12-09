@@ -345,7 +345,7 @@ def cmd_calib_int(args) -> int:
         scales = qi.calibrate(qat, batches, quantile=q)
         gain = crops_gain(int_runner(qi.export_int(qat), device), val, device)
         report["quantiles"][str(q)] = {"int_gain_db": gain, **scales}
-        print(f"quantile {q}: integer {gain:+.4f} dB  s_h {scales['s_h']:.5f}", flush=True)
+        print(f"quantile {q}: integer {gain:+.4f} dB  mean s_h {float(np.mean(scales['s_h'])):.5f}", flush=True)
     best = max(report["quantiles"], key=lambda k: report["quantiles"][k]["int_gain_db"])
     report["chosen_quantile"] = float(best)
     write_json(args.out, report)
@@ -385,7 +385,7 @@ def cmd_train_int(args) -> int:
         if better:
             state["best"] = gain
             torch.save({"model": qat.base.state_dict(), "config": qat.config,
-                        "s_h": float(qat.s_h), "s_r": qat.s_r.tolist(), "step": state["step"],
+                        "s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "step": state["step"],
                         "int_gain_db": gain}, out / "int_best.pt")
             save_tables(out / "int_tables.npz", tables)
         print(f"  [held-out, integer] step {state['step']}: {gain:+.4f} dB"
