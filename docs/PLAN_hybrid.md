@@ -196,3 +196,61 @@ this before any work is spent.
 Plans and amendments are committed before their runs; bars never move; failures are reported;
 heavy jobs run one at a time; downloads and deletions are asked for first; Vimeo chunks are
 deleted after use; training runs on the RTX 5060; commits carry no Co-Authored-By trailer.
+
+## Amendment 1a (2026-12-09, after gate H0 and before any phase-1 code or run)
+
+**Gate H0 passed** (`docs/RESEARCH_hybrid_novelty_2026-12.md`): nothing found meets the whole bar.
+Every part of the idea exists somewhere, so the paper claims the measured combination, not the
+idea. The closest work (Hu et al., ICIP 2024: a 516 MAC/pixel wrapper that also codes at a lower
+resolution) is a required baseline. Adding a resolution mode of our own is put to the user; this
+amendment does not add it.
+
+Amendment 1 is split. This part (1a) fixes what phase 1 needs. Part 1b (widths of the v2 and
+temporal filters, data lists, development clips, screen and game sets, SEI syntax) comes before
+phase 2.
+
+**Gate H1, the sender's level rule.**
+- A frame's QP is the mean over its slices of 26 + `pic_init_qp_minus26` + `slice_qp_delta`,
+  read by our own H.264 header parser, so the rule works for any encoder.
+- The QP-to-level map is fitted on 13 clips that are neither development nor test video and
+  that the filter never trained on: the 4 held-out DAVIS training clips (bus, horsejump-high,
+  libby, rollerblade) and the 9 DAVIS val sequences (bmx-trees, car-roundabout, dogs-scale,
+  drift-straight, mallard-water, pigs, skate-park, stunt, upside-down), at 854x480, coded with the
+  x264 low-delay arm at CRF 18 to 46 in steps of 2. For every frame the 15-level search's winner
+  is recorded (frames where "off" wins are left out). For each integer QP the map gives the median
+  winning level; a QP with no frames takes the level of the nearest QP that has some; the map is
+  then made non-decreasing. It is written to `configs/hybrid_sender.json` and committed before
+  the development run.
+- Candidates per frame: the mapped level and its two neighbours (clipped to 0..14, duplicates
+  dropped) and "off". Ties go to "off", then to the lower level, as before.
+- Measured on the same 52 development streams. The run stores all 16 scores of every frame, so
+  the full search and the rule are compared without a second run. Bar unchanged: a mean BD-rate
+  of −7.78% or better (at most 0.5 points worse than −8.28%). Also reported: how often the rule
+  picks the same level as the full search, and the sender's frames/s at 1080p with 4 filter runs.
+
+**Gate H2, the integer filter.**
+- Weights int8, symmetric, one scale per output channel. Convolution inputs int8: the pixel
+  planes as value − 128, and ReLU outputs as 0..127. Sums and biases int32.
+- The per-level scale and shift is folded into each layer's rescaling, so for a given level a
+  layer is: int32 sum, then an integer multiply and a rounded right shift, then a clamp. Every
+  step is defined in 32-bit integer arithmetic (a product that could overflow is split), so
+  NumPy and WebGPU compute the same numbers. The output is an integer correction added to the
+  decoded pixel and clamped to 0..255.
+- Training starts from the pilot's `best.pt`, with fake quantisation and straight-through
+  rounding, on the pilot's pairs, for at most 2 GPU hours. The checkpoint is chosen on the
+  held-out crops scored by the exact integer reference. Format details left open here (the
+  width of the residual path, how scales are rounded) are chosen on held-out training crops,
+  never on development video.
+- Bit-exactness: the WebGPU output is compared with the NumPy reference on all 4,992 frames of
+  the 52 development points.
+
+**Gate H3, the speed test.**
+- A test page served from this laptop. The four development videos are scaled to 1280x720,
+  coded with the x264 low-delay arm at CRF 30, and played back to back in a loop for 60 s.
+- Each frame: WebCodecs decode (hardware preferred), its Y, U and V planes copied to the GPU,
+  the integer filter in WebGPU, conversion to RGB and display on a canvas.
+- Frames are shown at 30 frames/s. A frame counts as dropped if its filtered picture is not
+  ready by its display time. Throughput without pacing is reported too.
+- The Intel GPU is tested in the Claude app's browser (Chromium 156), which offers only the Intel
+  GPU on this laptop (`gen-12lp`, with `packed_4x8_integer_dot_product` and `shader-f16`). The
+  RTX 5060 at 1080p is tested in Chrome. The GPU names are recorded with each result.
