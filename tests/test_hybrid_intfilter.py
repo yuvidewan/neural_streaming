@@ -83,24 +83,46 @@ def test_integer_network_follows_the_fake_quantised_one():
         assert diff.max() <= 3
 
 
-def test_centred_head_keeps_the_float_model_inside_the_frame():
+def test_centred_head_matches_the_float_model_everywhere():
+    """The head sees (pixel - 128) / 255 padded with pixel 0, so with its bias shifted it
+    computes exactly what the float filter's head computes, border included."""
     torch.manual_seed(0)
     base = PostFilter({"unshuffle": 4, "channels": 8, "body": 2, "tail_init_std": 0.01})
     ref = PostFilter(base.config)
     ref.load_state_dict(base.state_dict())
     qat = qi.QATFilter(base)
-    y, u, v = (t.float() / 255 for t in frames(1, 64, 64))
-    level = torch.tensor([3])
+    y, u, v = (t.float() / 255 for t in frames(2, 64, 96))
+    level = torch.tensor([3, 9])
     with torch.no_grad():
-        want = ref(y, u, v, level)[0]
         xc, _, _ = qat._planes(y, u, v)
-        got = base(y, u, v, level)                          # head now expects centred input
-        del got
-        h_ref = torch.nn.functional.conv2d(xc + qi.CENTER, ref.head.weight, ref.head.bias,
-                                           padding=1)
-        h_new = torch.nn.functional.conv2d(xc, base.head.weight, base.head.bias, padding=1)
-    assert torch.allclose(h_ref[..., 1:-1, 1:-1], h_new[..., 1:-1, 1:-1], atol=1e-5)
-    assert want.shape == y.shape
+        want = torch.nn.functional.conv2d(xc + qi.CENTER, ref.head.weight, ref.head.bias,
+                                          padding=1)
+        got = torch.nn.functional.conv2d(qi.pad_head(xc), base.head.weight, base.head.bias)
+        assert torch.allclose(want, got, atol=1e-5)
+        st = qat.stats(y, u, v, level)
+        film = ref.film(level).view(2, ref.film_layers, 2, 8, 1, 1)
+        h = torch.relu(ref._modulate(want, film, 0))
+        assert torch.allclose(st["h"][0], h, atol=1e-5)
+
+
+def test_unrounded_graph_is_the_float_filter():
+    """With rounding switched off, QATFilter must compute exactly what PostFilter computes
+    (same graph, same border handling), so fine-tuning starts from the real pilot filter."""
+    torch.manual_seed(1)
+    base = PostFilter({"unshuffle": 4, "channels": 8, "body": 4, "tail_init_std": 0.05})
+    with torch.no_grad():
+        base.film.weight.normal_(0, 0.2)
+        for conv in [base.head, *base.body, base.tail]:
+            conv.bias.normal_(0, 0.05)
+    ref = PostFilter(base.config)
+    ref.load_state_dict(base.state_dict())
+    qat = qi.QATFilter(base)
+    qat.quantize = False
+    y, u, v = (t.float() / 255 for t in frames(2, 38, 70, seed=4))
+    level = torch.tensor([0, 12])
+    with torch.no_grad():
+        for a, b in zip(ref(y, u, v, level), qat(y, u, v, level)):
+            assert torch.allclose(a, b, atol=1e-5)
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")

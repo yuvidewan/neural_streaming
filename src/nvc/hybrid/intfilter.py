@@ -1,8 +1,12 @@
 """The integer post-filter (docs/PLAN_hybrid.md, gate H2, amendment 1a).
 
 Same network as `PostFilter`, computed in integers so every GPU gives the same picture (R9):
-- convolution inputs are int8: the pixel planes as value - 128, ReLU outputs as 0..127, and
-  the residual stream between blocks as -128..127 (one scale for the whole stream);
+- convolution inputs are int8: the pixel planes as value - 128 (padded with -128 at the frame
+  border, i.e. black, exactly like the float filter's zero padding), the residual stream h as
+  -128..127 (each block's first convolution reads h itself, as in `PostFilter`), and ReLU
+  outputs as 0..127 (a block's middle, and relu(h) for the tail). Every activation channel has
+  its own scale: a layer's input scales are folded into its int8 weights and its output scales
+  into its (M, k, C), so per-channel scales cost nothing at run time;
 - weights are int8 with one scale per output channel; sums are int32;
 - after each convolution: v = mulshift(sum, M, k) + C, in units of 1/256 of an output step,
   then a right shift by 8 (rounding is folded into C), then a clamp. The per-level scale and
@@ -52,8 +56,26 @@ def fq_weight(w: torch.Tensor) -> torch.Tensor:
     return round_ste(w / scale).clamp(-127, 127) * scale
 
 
+def fq_weight_in(w: torch.Tensor, s_in: torch.Tensor | None) -> torch.Tensor:
+    """int8 weights of a layer whose input channel c has scale s_in[c]: the integer weights
+    are those of w * s_in (per output channel), as `export_int` makes them."""
+    if s_in is None:
+        return fq_weight(w)
+    s = s_in.view(1, -1, 1, 1)
+    return fq_weight(w * s) / s
+
+
 def fq_act(x: torch.Tensor, scale: torch.Tensor, lo: float, hi: float) -> torch.Tensor:
+    """Fake int8 activations; `scale` is a scalar or one value per channel."""
+    if scale.dim() == 1:
+        scale = scale.view(1, -1, 1, 1)
     return round_ste(x / scale).clamp(lo, hi) * scale
+
+
+def pad_head(xc: torch.Tensor) -> torch.Tensor:
+    """The float filter zero-pads its input in [0, 1]; on the centred planes that is -CENTER
+    (pixel 0), which the integer head receives as -128."""
+    return F.pad(xc, (1, 1, 1, 1), value=-CENTER)
 
 
 class QATFilter(nn.Module):
@@ -68,8 +90,10 @@ class QATFilter(nn.Module):
         if centre_head:
             with torch.no_grad():
                 base.head.bias += CENTER * base.head.weight.sum((1, 2, 3))
-        self.register_buffer("s_h", torch.tensor(1.0))
-        self.register_buffer("s_r", torch.ones(len(base.body) // 2))
+        self.quantize = True                       # False: the same graph with no rounding
+        c = base.config["channels"]
+        self.register_buffer("s_h", torch.ones(c))                       # per channel
+        self.register_buffer("s_r", torch.ones(len(base.body) // 2, c))  # per block, per channel
 
     @property
     def config(self) -> dict[str, Any]:
@@ -107,10 +131,10 @@ class QATFilter(nn.Module):
         b = self.base
         xc, _, _ = self._planes(y, u, v)
         film = self._film(level, xc.shape[0])
-        h = F.relu(b._modulate(b.head(xc), film, 0))
+        h = F.relu(b._modulate(F.conv2d(pad_head(xc), b.head.weight, b.head.bias), film, 0))
         out = {"h": [h], "r": []}
         for i in range(0, len(b.body), 2):
-            r = F.relu(b._modulate(b.body[i](F.relu(h)), film, 1 + i // 2))
+            r = F.relu(b._modulate(b.body[i](h), film, 1 + i // 2))
             out["r"].append(r)
             h = h + b.body[i + 1](r)
             out["h"].append(h)
@@ -120,52 +144,67 @@ class QATFilter(nn.Module):
         b = self.base
         xc, height, width = self._planes(y, u, v)
         film = self._film(level, xc.shape[0])
-        z = F.conv2d(xc, fq_weight(b.head.weight), b.head.bias, padding=1)
-        h = fq_act(F.relu(b._modulate(z, film, 0)), self.s_h, 0, ACT_MAX)
+        q = self.quantize
+        fw = fq_weight_in if q else (lambda w, s: w)
+        sh = self.s_h.view(1, -1, 1, 1)
+        z = F.conv2d(pad_head(xc), fw(b.head.weight, None), b.head.bias)
+        h = F.relu(b._modulate(z, film, 0))
+        if q:
+            h = fq_act(h, self.s_h, 0, ACT_MAX)
         for i in range(0, len(b.body), 2):
             conv1, conv2 = b.body[i], b.body[i + 1]
-            z = F.conv2d(F.relu(h), fq_weight(conv1.weight), conv1.bias, padding=1)
-            r = fq_act(F.relu(b._modulate(z, film, 1 + i // 2)), self.s_r[i // 2], 0, ACT_MAX)
-            d = F.conv2d(r, fq_weight(conv2.weight), conv2.bias, padding=1)
-            h = h + round_ste(d / self.s_h) * self.s_h
-            h = torch.maximum(torch.minimum(h, ACT_MAX * self.s_h), -128 * self.s_h)
-        t = F.conv2d(F.relu(h), fq_weight(b.tail.weight), b.tail.bias, padding=1)
-        step = 255.0 * (1 << FRAC)
-        corr = round_ste(t * step) / step
-        return self._unplanes(xc + CENTER + corr, height, width)
+            sr = self.s_r[i // 2]
+            z = F.conv2d(h, fw(conv1.weight, self.s_h), conv1.bias, padding=1)
+            r = F.relu(b._modulate(z, film, 1 + i // 2))
+            if q:
+                r = fq_act(r, sr, 0, ACT_MAX)
+            d = F.conv2d(r, fw(conv2.weight, sr), conv2.bias, padding=1)
+            if q:
+                h = h + round_ste(d / sh) * sh
+                h = torch.maximum(torch.minimum(h, ACT_MAX * sh), -128 * sh)
+            else:
+                h = h + d
+        t = F.conv2d(F.relu(h), fw(b.tail.weight, self.s_h), b.tail.bias, padding=1)
+        if q:
+            step = 255.0 * (1 << FRAC)
+            t = round_ste(t * step) / step
+        return self._unplanes(xc + CENTER + t, height, width)
 
 
 @torch.no_grad()
 def calibrate(qat: QATFilter, batches, quantile: float = 0.9999,
-              sample: int = 2_000_000) -> dict[str, Any]:
-    """Fix the activation scales from the float model: scale = quantile(|activation|) / 127,
-    pooled over `batches` of (y, u, v, level). Large pools are subsampled (fixed seed)."""
+              per_channel: int = 200_000, floor: float = 1e-4) -> dict[str, Any]:
+    """Fix the activation scales from the float model, one per channel: scale =
+    quantile(|activation|) / 127 over `batches` of (y, u, v, level), the residual stream's
+    channels pooled over every block. At most `per_channel` values per channel are kept (fixed
+    seed); a channel that is (nearly) always zero gets the floor."""
     gen = torch.Generator().manual_seed(0)
+    c = qat.s_h.numel()
     hs: list[torch.Tensor] = []
-    rs: list[list[torch.Tensor]] = [[] for _ in range(len(qat.s_r))]
+    rs: list[list[torch.Tensor]] = [[] for _ in range(qat.s_r.shape[0])]
 
-    def take(t):
-        t = t.abs().flatten().float().cpu()
-        if t.numel() > sample:
-            t = t[torch.randperm(t.numel(), generator=gen)[:sample]]
+    def chans(t):                                   # [N, C, H, W] -> [C, k] |values|
+        t = t.abs().transpose(0, 1).reshape(c, -1).float().cpu()
+        if t.shape[1] > per_channel:
+            t = t[:, torch.randperm(t.shape[1], generator=gen)[:per_channel]]
         return t
 
     for y, u, v, level in batches:
         st = qat.stats(y, u, v, level)
-        hs.append(take(torch.cat([t.flatten() for t in st["h"]])))
+        hs.append(torch.cat([chans(t) for t in st["h"]], 1))
         for i, t in enumerate(st["r"]):
-            rs[i].append(take(t))
+            rs[i].append(chans(t))
 
     def q(parts):
-        t = torch.cat(parts)
-        if t.numel() > 8_000_000:
-            t = t[torch.randperm(t.numel(), generator=gen)[:8_000_000]]
-        return float(torch.quantile(t, quantile))
+        t = torch.cat(parts, 1)
+        if t.shape[1] > 4 * per_channel:
+            t = t[:, torch.randperm(t.shape[1], generator=gen)[:4 * per_channel]]
+        return (torch.quantile(t, quantile, dim=1) / ACT_MAX).clamp_min(floor)
 
-    qat.s_h.fill_(q(hs) / ACT_MAX)
+    qat.s_h.copy_(q(hs).to(qat.s_h.device))
     for i, parts in enumerate(rs):
-        qat.s_r[i] = q(parts) / ACT_MAX
-    return {"s_h": float(qat.s_h), "s_r": [float(s) for s in qat.s_r], "quantile": quantile}
+        qat.s_r[i] = q(parts).to(qat.s_r.device)
+    return {"s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "quantile": quantile}
 
 
 # --------------------------------------------------------------------------------------------
@@ -197,21 +236,24 @@ def export_int(qat: QATFilter) -> dict[str, Any]:
     b = qat.base
     c = b.config["channels"]
     film = b.film.weight.detach().double().cpu().numpy().reshape(LEVELS, b.film_layers, 2, c)
-    s_h = float(qat.s_h)
-    s_r = [float(s) for s in qat.s_r]
+    s_h = qat.s_h.detach().double().cpu().numpy()
+    s_r = qat.s_r.detach().double().cpu().numpy()
     one = 1 << FRAC
 
     def layer(conv, s_in, s_out, film_layer=None, add_half=True):
+        """s_in: scalar or [I]; s_out: scalar or [O]."""
         w = conv.weight.detach().double().cpu().numpy()
-        sw = np.maximum(np.abs(w).max(axis=(1, 2, 3)), 1e-8) / 127.0
+        w = w * np.broadcast_to(np.asarray(s_in, dtype=np.float64), (w.shape[1],))[None, :, None, None]
+        sw = np.maximum(np.abs(w).max(axis=(1, 2, 3)), 1e-12) / 127.0
         wi = np.clip(np.round(w / sw[:, None, None, None]), -127, 127).astype(np.int8)
         bias = conv.bias.detach().double().cpu().numpy()
+        so = np.broadcast_to(np.asarray(s_out, dtype=np.float64), (len(sw),))[None, :]
         if film_layer is None:
             g, sh = np.ones((1, len(sw))), np.zeros((1, len(sw)))
         else:
             g, sh = 1.0 + film[:, film_layer, 0], film[:, film_layer, 1]
-        m, k = _mk(s_in * sw[None, :] * g / s_out * one)
-        const = (bias[None, :] * g + sh) / s_out * one + (one / 2 if add_half else 0)
+        m, k = _mk(sw[None, :] * g / so * one)
+        const = (bias[None, :] * g + sh) / so * one + (one / 2 if add_half else 0)
         cc = np.round(const).astype(np.int32)
         if film_layer is None:
             m, k, cc = m[0], k[0], cc[0]
@@ -224,7 +266,7 @@ def export_int(qat: QATFilter) -> dict[str, Any]:
         layers[f"body{i + 1}"] = layer(b.body[i + 1], s_r[blk], s_h)
     layers["tail"] = layer(b.tail, s_h, 1.0 / 255.0, add_half=False)
     return {"config": dict(b.config), "frac": FRAC, "blocks": len(b.body) // 2, "layers": layers,
-            "scales": {"s_h": s_h, "s_r": s_r}}
+            "scales": {"s_h": s_h.tolist(), "s_r": s_r.tolist()}}
 
 
 # --------------------------------------------------------------------------------------------
@@ -267,10 +309,10 @@ def _shuffle_np(x: np.ndarray, s: int) -> np.ndarray:
     return x.reshape(s, s, h, w).transpose(2, 0, 3, 1).reshape(h * s, w * s)
 
 
-def _conv_np(x: np.ndarray, w: np.ndarray) -> np.ndarray:
+def _conv_np(x: np.ndarray, w: np.ndarray, pad: int = 0) -> np.ndarray:
     """Exact 3x3 convolution with zero padding: x [I, H, W] int64, w [O, I, 3, 3]."""
     i, h, wd = x.shape
-    xp = np.zeros((i, h + 2, wd + 2), dtype=np.int64)
+    xp = np.full((i, h + 2, wd + 2), pad, dtype=np.int64)
     xp[:, 1:-1, 1:-1] = x
     out = np.zeros((w.shape[0], h * wd), dtype=np.int64)
     wl = w.astype(np.int64)
@@ -303,9 +345,9 @@ def int_forward_numpy(tables: dict[str, Any], y: np.ndarray, u: np.ndarray, v: n
     planes = np.concatenate([_unshuffle_np(yp, s), _unshuffle_np(up, cs),
                              _unshuffle_np(vp, cs)]).astype(np.int64)
     L = tables["layers"]
-    h = _requant_np(_conv_np(planes - 128, L["head"]["w"]), L["head"], level, 0, ACT_MAX)
+    h = _requant_np(_conv_np(planes - 128, L["head"]["w"], pad=-128), L["head"], level, 0, ACT_MAX)
     for i in range(0, 2 * tables["blocks"], 2):
-        r = _requant_np(_conv_np(np.maximum(h, 0), L[f"body{i}"]["w"]), L[f"body{i}"], level,
+        r = _requant_np(_conv_np(h, L[f"body{i}"]["w"]), L[f"body{i}"], level,
                         0, ACT_MAX)
         d = _requant_np(_conv_np(r, L[f"body{i + 1}"]["w"]), L[f"body{i + 1}"], level)
         h = np.clip(h + d, -128, ACT_MAX)
@@ -327,18 +369,19 @@ def tables_to_torch(tables: dict[str, Any], device) -> dict[str, Any]:
     return out
 
 
-def _conv_t(x: torch.Tensor, w: torch.Tensor, fp32: bool = False) -> torch.Tensor:
+def _conv_t(x: torch.Tensor, w: torch.Tensor, fp32: bool = False, pad: int = 0) -> torch.Tensor:
     """Exact integer convolution. float64: all sums are far below 2^53. fp32 (much faster on a
     GPU): every product and partial sum is an integer below 2^24 (at most 432 * 128 * 127), so
     plain fp32 multiply-adds are exact in any order; cuDNN (which may use Winograd or FFT) and
     TF32 are switched off so only such multiply-adds are used."""
+    x = F.pad(x, (1, 1, 1, 1), value=pad)
     if not fp32:
-        return torch.round(F.conv2d(x.double(), w, padding=1)).long()
+        return torch.round(F.conv2d(x.double(), w)).long()
     tf32 = torch.backends.cuda.matmul.allow_tf32
     try:
         torch.backends.cuda.matmul.allow_tf32 = False
         with torch.backends.cudnn.flags(enabled=False, allow_tf32=False):
-            out = F.conv2d(x.float(), w.float(), padding=1)
+            out = F.conv2d(x.float(), w.float())
     finally:
         torch.backends.cuda.matmul.allow_tf32 = tf32
     return torch.round(out).long()
@@ -374,9 +417,9 @@ def int_forward_torch(tt: dict[str, Any], y: torch.Tensor, u: torch.Tensor, v: t
     planes = torch.cat([F.pixel_unshuffle(y, s), F.pixel_unshuffle(u, cs),
                         F.pixel_unshuffle(v, cs)], 1).long()
     L = tt["layers"]
-    h = _requant_t(_conv_t(planes - 128, L["head"]["w"], fp32), L["head"], level, 0, ACT_MAX)
+    h = _requant_t(_conv_t(planes - 128, L["head"]["w"], fp32, pad=-128), L["head"], level, 0, ACT_MAX)
     for i in range(0, 2 * tt["blocks"], 2):
-        r = _requant_t(_conv_t(h.clamp(min=0), L[f"body{i}"]["w"], fp32), L[f"body{i}"], level, 0,
+        r = _requant_t(_conv_t(h, L[f"body{i}"]["w"], fp32), L[f"body{i}"], level, 0,
                        ACT_MAX)
         d = _requant_t(_conv_t(r, L[f"body{i + 1}"]["w"], fp32), L[f"body{i + 1}"], level)
         h = (h + d).clamp(-128, ACT_MAX)

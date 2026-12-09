@@ -1,0 +1,396 @@
+// The integer post-filter in WebGPU (docs/PLAN_hybrid.md, gates H2 and H3).
+//
+// Same arithmetic as src/nvc/hybrid/intfilter.py (int_forward_numpy): int8 activations packed
+// four to a u32, dot4I8Packed sums, mulshift(sum, M, k) + C with 32-bit wrapping, an arithmetic
+// shift by 8, clamps. The output must match the NumPy reference bit for bit.
+//
+// Input: one 8-bit 4:2:0 frame as bytes (I420, or NV12 with interleaved chroma).
+// Output: the filtered I420 frame in a storage buffer (and optionally drawn to a canvas).
+
+const FRAC = 8;
+
+// Blocked convolution: a workgroup covers TW x TH low-resolution positions; each thread
+// computes PX horizontally adjacent positions x CG output channels, so every input word read
+// from the shared tile is used CG times and every weight vector PX times.
+let PX = 4, CG48 = 16;
+let TW = 32, TH = 8;                 // tile; set by IntFilter options
+export function setTile(w, h, px = 4, cg = 16) { TW = w; TH = h; PX = px; CG48 = cg; }
+
+function blockSize(outCh) { return outCh === 48 ? CG48 : 8; }   // channels per thread
+
+function convShader(inWords, outCh, mode, uniformWeights = false) {
+  // mode: "head" (ReLU output, also the residual stream), "relu" (ReLU output), "add"
+  // (residual add: updates the stream, writes its ReLU), "tail" (i32 corrections)
+  const CG = blockSize(outCh), NG = outCh / CG, QW = TW / PX, PER = QW * TH, THREADS = PER * NG;
+  const CW = CG / 4, OW = outCh / 4, TCOLS = TW + 2;
+  const lines = [];
+  for (let p = 0; p < PX; p++) for (let c = 0; c < CG; c++) lines.push(`var a${p}_${c}: i32 = 0;`);
+  const decl = lines.join(" ");
+  // inner loop over input words; the 3 x (PX + 2) input words of a word index are read once
+  // and reused by all 9 taps
+  const body = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < PX + 2; c++) {
+    body.push(`let i${r}_${c} = tile[((qy + ${r}u) * ${TCOLS}u + qx * ${PX}u + ${c}u) * IW + w];`);
+  }
+  const comp = ["x", "y", "z", "w"];
+  for (let tap = 0; tap < 9; tap++) {
+    const r = Math.floor(tap / 3), c = tap % 3;
+    for (let j = 0; j < CW; j++) body.push(`let w${tap}_${j} = wts[(${tap}u * IW + w) * ${OW}u + g * ${CW}u + ${j}u];`);
+    for (let p = 0; p < PX; p++) for (let j = 0; j < CW; j++) for (let b = 0; b < 4; b++) {
+      body.push(`a${p}_${4 * j + b} += dot4I8Packed(i${r}_${c + p}, w${tap}_${j}.${comp[b]});`);
+    }
+  }
+  const store = [];
+  for (let p = 0; p < PX; p++) {
+    store.push(`{ let gx = wg.x * ${TW}u + qx * ${PX}u + ${p}u;
+    if (gx < dims.lw && gy < dims.lh) {
+      let pos = gy * dims.lw + gx;`);
+    for (let j = 0; j < CW; j++) {
+      const o = (b) => `g * ${CG}u + ${4 * j + b}u`;
+      const word = `pos * ${OW}u + g * ${CW}u + ${j}u`;
+      if (mode === "tail") {
+        for (let b = 0; b < 4; b++) store.push(`dst[pos * ${outCh}u + ${o(b)}] = requant(a${p}_${4 * j + b}, ${o(b)});`);
+      } else if (mode === "add") {
+        store.push(`{ let old = unpack4xI8(hres[${word}]);
+        let nv = clamp(old + vec4<i32>(${[0, 1, 2, 3].map((b) => `requant(a${p}_${4 * j + b}, ${o(b)}) >> ${FRAC}u`).join(", ")}), vec4<i32>(-128), vec4<i32>(127));
+        hres[${word}] = pack4xI8(nv);
+        dst[${word}] = pack4xI8(max(nv, vec4<i32>(0))); }`);
+      } else {
+        store.push(`{ let nv = clamp(vec4<i32>(${[0, 1, 2, 3].map((b) => `requant(a${p}_${4 * j + b}, ${o(b)}) >> ${FRAC}u`).join(", ")}), vec4<i32>(0), vec4<i32>(127));
+        dst[${word}] = pack4xI8(nv);${mode === "head" ? ` hres[${word}] = pack4xI8(nv);` : ""} }`);
+      }
+    }
+    store.push("} }");
+  }
+  return /* wgsl */ `
+requires packed_4x8_integer_dot_product;
+struct Dims { lw: u32, lh: u32, level: u32, levels: u32 }
+@group(0) @binding(0) var<storage, read> src: array<u32>;
+${uniformWeights ? `@group(0) @binding(1) var<uniform> wts: array<vec4<u32>, ${9 * inWords * outCh / 4}>;` : "@group(0) @binding(1) var<storage, read> wts: array<vec4<u32>>;"}
+@group(0) @binding(2) var<storage, read> qp: array<i32>;
+@group(0) @binding(3) var<storage, read_write> dst: array<${mode === "tail" ? "i32" : "u32"}>;
+@group(0) @binding(4) var<uniform> dims: Dims;
+${mode === "head" || mode === "add" ? "@group(0) @binding(5) var<storage, read_write> hres: array<u32>;" : ""}
+const IW: u32 = ${inWords}u;
+const OC: u32 = ${outCh}u;
+var<workgroup> tile: array<u32, ${TCOLS * (TH + 2) * inWords}>;
+
+fn mulshift(a: i32, m: i32, k: i32) -> i32 {
+  let hi = (a >> 16u) * m;
+  let lo = (a & 0xFFFF) * m;
+  if (k >= 16) { return (hi + (lo >> 16u)) >> u32(k - 16); }
+  return (hi << u32(16 - k)) + (lo >> u32(k));
+}
+
+fn requant(acc: i32, o: u32) -> i32 {
+  let L = dims.levels;
+  let lvl = select(0u, dims.level, L > 1u);
+  let i = lvl * OC + o;
+  return mulshift(acc, qp[i], qp[L * OC + i]) + qp[2u * L * OC + i];
+}
+
+@compute @workgroup_size(${THREADS})
+fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+  let x0 = i32(wg.x * ${TW}u) - 1;
+  let y0 = i32(wg.y * ${TH}u) - 1;
+  for (var i = li; i < ${TCOLS * (TH + 2)}u * IW; i += ${THREADS}u) {
+    let p = i / IW;
+    let w = i % IW;
+    let ty = i32(p / ${TCOLS}u) + y0;
+    let tx = i32(p % ${TCOLS}u) + x0;
+    var v = ${mode === "head" ? "0x80808080u" : "0u"};   // head: pixel 0 (-128) outside the frame
+    if (ty >= 0 && tx >= 0 && ty < i32(dims.lh) && tx < i32(dims.lw)) {
+      v = src[(u32(ty) * dims.lw + u32(tx)) * IW + w];
+    }
+    tile[i] = v;
+  }
+  workgroupBarrier();
+  let g = li / ${PER}u;
+  let q = li % ${PER}u;
+  let qx = q % ${QW}u;
+  let qy = q / ${QW}u;
+  let gy = wg.y * ${TH}u + qy;
+  ${decl}
+  for (var w = 0u; w < IW; w++) {
+    ${body.join("\n    ")}
+  }
+  ${store.join("\n  ")}
+}`;
+}
+
+// weights [o][tap][word] (as exported) -> [tap][word][o] so a vec4 load gives 4 output channels
+function reorderWeights(words, outCh, inWords) {
+  const out = new Uint32Array(words.length);
+  for (let o = 0; o < outCh; o++) for (let t = 0; t < 9; t++) for (let w = 0; w < inWords; w++) {
+    out[(t * inWords + w) * outCh + o] = words[(o * 9 + t) * inWords + w];
+  }
+  return out;
+}
+
+// pixels -> packed int8 planes at 1/4 resolution (24 channels, 6 words per position)
+const PACK_SHADER = /* wgsl */ `
+requires packed_4x8_integer_dot_product;
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32 }
+@group(0) @binding(0) var<storage, read> pix: array<u32>;
+@group(0) @binding(1) var<storage, read_write> dst: array<u32>;
+@group(0) @binding(2) var<uniform> f: Frame;
+
+fn byteAt(i: u32) -> i32 { return i32((pix[i >> 2u] >> ((i & 3u) * 8u)) & 0xFFu); }
+fn lumaAt(y: u32, x: u32) -> i32 { return byteAt(min(y, f.h - 1u) * f.ystride + min(x, f.w - 1u)); }
+fn chromaAt(plane: u32, y: u32, x: u32) -> i32 {
+  let cy = min(y, f.h / 2u - 1u);
+  let cx = min(x, f.w / 2u - 1u);
+  if (f.nv12 == 1u) { return byteAt(f.coff + cy * f.cstride + cx * 2u + plane); }
+  return byteAt(select(f.coff, f.voff, plane == 1u) + cy * f.cstride + cx);
+}
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  if (gid.x >= f.lw || gid.y >= f.lh) { return; }
+  var c: array<i32, 24>;
+  for (var i = 0u; i < 4u; i++) {
+    for (var j = 0u; j < 4u; j++) { c[i * 4u + j] = lumaAt(gid.y * 4u + i, gid.x * 4u + j) - 128; }
+  }
+  for (var i = 0u; i < 2u; i++) {
+    for (var j = 0u; j < 2u; j++) {
+      c[16u + i * 2u + j] = chromaAt(0u, gid.y * 2u + i, gid.x * 2u + j) - 128;
+      c[20u + i * 2u + j] = chromaAt(1u, gid.y * 2u + i, gid.x * 2u + j) - 128;
+    }
+  }
+  let pos = gid.y * f.lw + gid.x;
+  for (var g = 0u; g < 6u; g++) {
+    dst[pos * 6u + g] = pack4xI8(vec4<i32>(c[g * 4u], c[g * 4u + 1u], c[g * 4u + 2u], c[g * 4u + 3u]));
+  }
+}`;
+
+// corrections + decoded pixels -> filtered I420 bytes, one thread per output u32 word
+const COMPOSE_SHADER = /* wgsl */ `
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32 }
+@group(0) @binding(0) var<storage, read> pix: array<u32>;
+@group(0) @binding(1) var<storage, read> corr: array<i32>;
+@group(0) @binding(2) var<storage, read_write> outp: array<u32>;
+@group(0) @binding(3) var<uniform> f: Frame;
+
+fn byteAt(i: u32) -> i32 { return i32((pix[i >> 2u] >> ((i & 3u) * 8u)) & 0xFFu); }
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let yWords = f.w * f.h / 4u;
+  let cWords = (f.w / 2u) * (f.h / 2u) / 4u;
+  let i = gid.x;
+  if (i >= yWords + 2u * cWords) { return; }
+  var word = 0u;
+  for (var b = 0u; b < 4u; b++) {
+    var p: i32;
+    var ch: u32;
+    var pos: u32;
+    if (i < yWords) {
+      let e = i * 4u + b;
+      let y = e / f.w;
+      let x = e % f.w;
+      p = byteAt(y * f.ystride + x);
+      ch = (y % 4u) * 4u + (x % 4u);
+      pos = (y / 4u) * f.lw + x / 4u;
+    } else {
+      let plane = (i - yWords) / cWords;
+      let e = ((i - yWords) % cWords) * 4u + b;
+      let cw = f.w / 2u;
+      let y = e / cw;
+      let x = e % cw;
+      if (f.nv12 == 1u) { p = byteAt(f.coff + y * f.cstride + x * 2u + plane); }
+      else { p = byteAt(select(f.coff, f.voff, plane == 1u) + y * f.cstride + x); }
+      ch = 16u + plane * 4u + (y % 2u) * 2u + (x % 2u);
+      pos = (y / 2u) * f.lw + x / 2u;
+    }
+    let v = clamp(((p << ${FRAC}u) + corr[pos * 24u + ch] + ${1 << (FRAC - 1)}) >> ${FRAC}u, 0, 255);
+    word |= u32(v) << (b * 8u);
+  }
+  outp[i] = word;
+}`;
+
+// filtered I420 in a storage buffer -> RGB on a canvas (BT.709, limited range)
+const DRAW_SHADER = /* wgsl */ `
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32 }
+@group(0) @binding(0) var<storage, read> img: array<u32>;
+@group(0) @binding(1) var<uniform> f: Frame;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+  let p = array(vec2<f32>(-1.0, -3.0), vec2<f32>(-1.0, 1.0), vec2<f32>(3.0, 1.0));
+  return vec4<f32>(p[i], 0.0, 1.0);
+}
+fn byteAt(i: u32) -> f32 { return f32((img[i >> 2u] >> ((i & 3u) * 8u)) & 0xFFu); }
+@fragment fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let x = u32(pos.x);
+  let y = u32(pos.y);
+  let cw = f.w / 2u;
+  let ysz = f.w * f.h;
+  let csz = cw * (f.h / 2u);
+  let Y = (byteAt(y * f.w + x) - 16.0) / 219.0;
+  let U = (byteAt(ysz + (y / 2u) * cw + x / 2u) - 128.0) / 224.0;
+  let V = (byteAt(ysz + csz + (y / 2u) * cw + x / 2u) - 128.0) / 224.0;
+  let r = Y + 1.5748 * V;
+  let g = Y - 0.1873 * U - 0.4681 * V;
+  let b = Y + 1.8556 * U;
+  return vec4<f32>(clamp(vec3<f32>(r, g, b), vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
+}`;
+
+export class IntFilter {
+  static async create(device, modelUrl, options = {}) {
+    const meta = await (await fetch(`${modelUrl}/filter.json`)).json();
+    const bin = await (await fetch(`${modelUrl}/filter.bin`)).arrayBuffer();
+    return new IntFilter(device, meta, bin, options);
+  }
+
+  constructor(device, meta, bin, options = {}) {
+    this.device = device;
+    this.uniformWeights = options.uniformWeights ?? true;
+    if (options.tile) setTile(...options.tile);
+    this.tile = [TW, TH];
+    this.meta = meta;
+    this.layers = meta.layers.map((L) => {
+      const wts = this.buffer(reorderWeights(new Uint32Array(bin, L.w_offset, L.w_words), L.out_ch, L.in_words), this.uniformWeights ? GPUBufferUsage.UNIFORM : GPUBufferUsage.STORAGE);
+      const qp = this.buffer(new Int32Array(bin, L.q_offset, L.q_words), GPUBufferUsage.STORAGE);
+      const module = device.createShaderModule({ code: convShader(L.in_words, L.out_ch, L.mode, this.uniformWeights) });
+      const pipeline = device.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } });
+      return { ...L, wts, qp, pipeline };
+    });
+    const mk = (code) => device.createComputePipeline({
+      layout: "auto", compute: { module: device.createShaderModule({ code }), entryPoint: "main" } });
+    this.pack = mk(PACK_SHADER);
+    this.compose = mk(COMPOSE_SHADER);
+    this.size = null;
+  }
+
+  buffer(array, usage) {
+    const buf = this.device.createBuffer({ size: Math.max(16, array.byteLength), usage: usage | GPUBufferUsage.COPY_DST });
+    this.device.queue.writeBuffer(buf, 0, array);
+    return buf;
+  }
+
+  // Allocate per-size buffers. layout: {nv12, ystride, cstride, coff, voff, bytes}
+  setFrame(w, h, layout) {
+    const d = this.device;
+    const lw = Math.ceil(w / 4), lh = Math.ceil(h / 4);
+    const key = `${w}x${h}:${JSON.stringify(layout)}`;
+    if (this.size === key) return;
+    this.size = key;
+    this.w = w; this.h = h; this.lw = lw; this.lh = lh;
+    const S = GPUBufferUsage.STORAGE;
+    this.pix = d.createBuffer({ size: Math.ceil(layout.bytes / 4) * 4, usage: S | GPUBufferUsage.COPY_DST });
+    const words = lw * lh * 12;
+    this.x = d.createBuffer({ size: lw * lh * 6 * 4, usage: S });
+    this.a = d.createBuffer({ size: words * 4, usage: S });
+    this.b = d.createBuffer({ size: words * 4, usage: S });
+    this.hres = d.createBuffer({ size: words * 4, usage: S });
+    this.corr = d.createBuffer({ size: lw * lh * 24 * 4, usage: S });
+    this.outBytes = w * h * 3 / 2;
+    this.out = d.createBuffer({ size: this.outBytes, usage: S | GPUBufferUsage.COPY_SRC });
+    const frame = new Uint32Array([w, h, lw, lh, layout.nv12 ? 1 : 0, layout.ystride, layout.cstride, layout.coff, layout.voff, 0, 0, 0]);
+    this.frameU = this.buffer(frame, GPUBufferUsage.UNIFORM);
+    this.dims = this.meta.layers.map((L) => this.buffer(new Uint32Array([lw, lh, 0, L.levels]), GPUBufferUsage.UNIFORM));
+    const bg = (p, entries) => d.createBindGroup({ layout: p.getBindGroupLayout(0),
+      entries: entries.map((buffer, binding) => ({ binding, resource: { buffer } })) });
+    this.packBG = bg(this.pack, [this.pix, this.x, this.frameU]);
+    // ping-pong: head reads x; body0 reads relu(h) = a; body1 reads r = b; ...
+    let cur = this.x;
+    this.layerBGs = this.layers.map((L, i) => {
+      let dst;
+      if (L.mode === "tail") dst = this.corr;
+      else if (L.mode === "relu") dst = this.b;      // r
+      else dst = this.a;                              // head / add: relu(h)
+      // auto layouts drop unused bindings: the residual buffer only for head and add layers
+      const uses = L.mode === "head" || L.mode === "add";
+      // a block's first convolution reads the residual stream h itself (signed), as the float
+      // filter does; the tail reads relu(h), written by the last residual add
+      const src = L.mode === "relu" ? this.hres : cur;
+      const g = bg(L.pipeline, [src, L.wts, L.qp, dst, this.dims[i], ...(uses ? [this.hres] : [])]);
+      cur = dst;
+      return g;
+    });
+    this.composeBG = bg(this.compose, [this.pix, this.corr, this.out, this.frameU]);
+  }
+
+  setLevel(level) {
+    this.meta.layers.forEach((L, i) => {
+      if (L.levels > 1) this.device.queue.writeBuffer(this.dims[i], 8, new Uint32Array([level]));
+    });
+  }
+
+  // Encode the filter for the frame already in this.pix.
+  encode(encoder) {
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(this.pack);
+    pass.setBindGroup(0, this.packBG);
+    pass.dispatchWorkgroups(Math.ceil(this.lw / 8), Math.ceil(this.lh / 8));
+    this.layers.forEach((L, i) => {
+      pass.setPipeline(L.pipeline);
+      pass.setBindGroup(0, this.layerBGs[i]);
+      pass.dispatchWorkgroups(Math.ceil(this.lw / this.tile[0]), Math.ceil(this.lh / this.tile[1]));
+    });
+    pass.setPipeline(this.compose);
+    pass.setBindGroup(0, this.composeBG);
+    pass.dispatchWorkgroups(Math.ceil(this.outBytes / 4 / 64));
+    pass.end();
+  }
+
+  // A drawing pipeline for a canvas context.
+  drawer(context, format) {
+    const d = this.device;
+    const module = d.createShaderModule({ code: DRAW_SHADER });
+    const pipeline = d.createRenderPipeline({ layout: "auto",
+      vertex: { module, entryPoint: "vs" }, fragment: { module, entryPoint: "fs", targets: [{ format }] } });
+    const group = d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
+      { binding: 0, resource: { buffer: this.out } }, { binding: 1, resource: { buffer: this.frameU } }] });
+    return (encoder) => {
+      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(),
+        loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }] });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.draw(3);
+      pass.end();
+    };
+  }
+}
+
+// Split an Annex B H.264 stream into access units: [{data: Uint8Array, key: bool}]
+export function accessUnits(bytes) {
+  const starts = [];
+  for (let i = 0; i + 2 < bytes.length; i++) {
+    if (bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 1) { starts.push(i + 3); i += 2; }
+  }
+  const nals = starts.map((s, k) => {
+    let end = k + 1 < starts.length ? starts[k + 1] - 3 : bytes.length;
+    while (end > s && bytes[end - 1] === 0) end--;
+    return { s, end, type: bytes[s] & 31, firstMb0: (bytes[s + 1] & 0x80) !== 0 };
+  });
+  const units = [];
+  let cur = [], key = false, hasSlice = false;
+  const flush = () => {
+    if (!cur.length) return;
+    const size = cur.reduce((n, x) => n + 4 + x.end - x.s, 0);
+    const data = new Uint8Array(size);
+    let o = 0;
+    for (const x of cur) { data.set([0, 0, 0, 1], o); data.set(bytes.subarray(x.s, x.end), o + 4); o += 4 + x.end - x.s; }
+    units.push({ data, key });
+    cur = []; key = false; hasSlice = false;
+  };
+  for (const n of nals) {
+    const isSlice = n.type === 1 || n.type === 5;
+    // a new access unit starts at an AUD, SPS, PPS or SEI after a slice, or a slice with first_mb_in_slice == 0
+    if (hasSlice && ((isSlice && n.firstMb0) || [6, 7, 8, 9].includes(n.type))) flush();
+    cur.push(n);
+    if (n.type === 5) key = true;
+    if (isSlice) hasSlice = true;
+  }
+  flush();
+  return units;
+}
+
+export function codecString(bytes) {
+  for (let i = 0; i + 7 < bytes.length; i++) {
+    if (bytes[i] === 0 && bytes[i + 1] === 0 && bytes[i + 2] === 1 && (bytes[i + 3] & 31) === 7) {
+      const hex = (v) => v.toString(16).padStart(2, "0");
+      return `avc1.${hex(bytes[i + 4])}${hex(bytes[i + 5])}${hex(bytes[i + 6])}`;
+    }
+  }
+  throw new Error("no SPS");
+}

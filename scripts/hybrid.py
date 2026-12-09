@@ -541,6 +541,42 @@ def cmd_verify_web(args) -> int:
     return 0
 
 
+
+H2_BAR_POINTS = 1.0
+
+
+def cmd_verdict_h2(args) -> int:
+    """Gate H2 (BD-rate part): the integer filter's full search against the float filter's
+    (the pilot's -8.28%), at most 1.0 point worse. The integer rule is reported too."""
+    anchors = json.loads(Path(args.anchors).read_text(encoding="utf-8"))["points"]
+    results = json.loads(Path(args.results).read_text(encoding="utf-8"))
+    if not results.get("integer"):
+        raise SystemExit("these are not integer-filter results")
+    report: dict[str, Any] = {"float_full_mean": PILOT_MEAN,
+                              "bar_mean": PILOT_MEAN + H2_BAR_POINTS}
+    for key in ("full", "rule"):
+        per_video = {}
+        for name, points in results["points"].items():
+            if len(points) != len(pilot.EVAL_CRFS):
+                raise SystemExit(f"{name}: {len(points)} of {len(pilot.EVAL_CRFS)} points")
+            test = fair.curve_of(curve(points, key))
+            per_video[name] = fair.compare(fair.curve_of(anchors[name][pilot.BASE_ARM]), test,
+                                           band=fair.streaming_band(test))["bd_rate"]
+        report[key] = {"full": fair.summarize(per_video), "per_video": per_video}
+    report["passed"] = report["full"]["full"]["mean"] <= report["bar_mean"]
+    text = (f"GATE H2 (BD-rate): {'PASSED' if report['passed'] else 'FAILED'}  (integer full "
+            f"search {report['full']['full']['mean']:+.2f}%, float {PILOT_MEAN:+.2f}%, bar "
+            f"{report['bar_mean']:+.2f}%; integer with the sender rule "
+            f"{report['rule']['full']['mean']:+.2f}%)\n"
+            + "\n".join(f"  {k}: " + "  ".join(f"{n} {v:+.2f}%" for n, v in
+                                                report[k]["per_video"].items())
+                         for k in ("full", "rule")))
+    print(text)
+    write_json(args.out, report)
+    Path(args.out).with_suffix(".txt").write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -562,6 +598,10 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("manifest", "out"):
         p.add_argument(f"--{name}", type=Path, required=True)
     p.set_defaults(func=cmd_h3_streams)
+    p = sub.add_parser("verdict-h2")
+    for name in ("anchors", "results", "out"):
+        p.add_argument(f"--{name}", type=Path, required=True)
+    p.set_defaults(func=cmd_verdict_h2)
     p = sub.add_parser("verify-web")
     for name in ("results", "tables", "streams", "out"):
         p.add_argument(f"--{name}", type=Path, required=True)

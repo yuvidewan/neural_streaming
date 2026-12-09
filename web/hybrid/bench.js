@@ -1,0 +1,213 @@
+// Bench page for the WebGPU integer filter (docs/PLAN_hybrid.md, amendment 1a).
+//
+//   bench.html?mode=speed&stream=/scratch/h3_720p.264&seconds=60&paced=1&name=N
+//     Gate H3: WebCodecs decode -> integer filter -> canvas, frames shown at 30 frames/s;
+//     a frame is dropped if its filtered picture is not ready by its display time.
+//     paced=0 measures throughput instead.
+//   bench.html?mode=verify&list=/scratch/verify.json&name=N
+//     Gate H2: decode each listed stream, filter frame f at level f % 15, and report the
+//     SHA-256 of every decoded frame and every filtered frame (both as I420 bytes).
+// Common: &model=model (folder with filter.json/.bin), &power=high-performance|low-power,
+// &hw=prefer-hardware|prefer-software. Results are POSTed to /result?name=N.
+
+import { IntFilter, accessUnits, codecString } from "./filter.js";
+
+const q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const log = (s) => { $("log").textContent += s + "\n"; };
+const status = (s) => { $("status").textContent = s; };
+
+async function post(name, body) {
+  await fetch(`/result?name=${encodeURIComponent(name)}`, { method: "POST", body: JSON.stringify(body) });
+}
+
+async function setup() {
+  if (!navigator.gpu) throw new Error("no WebGPU");
+  if (!navigator.gpu.wgslLanguageFeatures.has("packed_4x8_integer_dot_product")) throw new Error("no packed 4x8 dot product");
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: q.get("power") || "high-performance" });
+  const device = await adapter.requestDevice();
+  device.addEventListener("uncapturederror", (e) => log(`GPU error: ${e.error.message}`));
+  const info = adapter.info || {};
+  const filter = await IntFilter.create(device, q.get("model") || "model");
+  return { device, filter, gpu: { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description } };
+}
+
+function frameLayout(frame, planes, bytes) {
+  const nv12 = frame.format === "NV12";
+  if (!nv12 && frame.format !== "I420") throw new Error(`frame format ${frame.format}`);
+  return { nv12, ystride: planes[0].stride, cstride: planes[1].stride, coff: planes[1].offset,
+           voff: nv12 ? 0 : planes[2].offset, bytes };
+}
+
+async function readFrame(frame) {
+  const size = Math.ceil(frame.allocationSize() / 4) * 4;
+  const buf = new Uint8Array(size);
+  const planes = await frame.copyTo(buf);
+  return { buf, planes };
+}
+
+function i420(buf, layout, w, h) {
+  const out = new Uint8Array(w * h * 3 / 2);
+  for (let y = 0; y < h; y++) out.set(buf.subarray(y * layout.ystride, y * layout.ystride + w), y * w);
+  const cw = w / 2, ch = h / 2;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      if (layout.nv12) {
+        out[w * h + y * cw + x] = buf[layout.coff + y * layout.cstride + 2 * x];
+        out[w * h + cw * ch + y * cw + x] = buf[layout.coff + y * layout.cstride + 2 * x + 1];
+      } else {
+        out[w * h + y * cw + x] = buf[layout.coff + y * layout.cstride + x];
+        out[w * h + cw * ch + y * cw + x] = buf[layout.voff + y * layout.cstride + x];
+      }
+    }
+  }
+  return out;
+}
+
+async function sha(bytes) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function makeDecoder(bytes, onFrame) {
+  const codec = codecString(bytes);
+  const decoder = new VideoDecoder({ output: onFrame, error: (e) => { log(`decode error: ${e.message}`); } });
+  decoder.configure({ codec, hardwareAcceleration: q.get("hw") || "prefer-hardware", optimizeForLatency: true });
+  return { decoder, codec };
+}
+
+async function speed() {
+  const { device, filter, gpu } = await setup();
+  const name = q.get("name") || "speed";
+  const seconds = Number(q.get("seconds") || 60);
+  const paced = q.get("paced") !== "0";
+  const fps = Number(q.get("fps") || 30);
+  const bytes = new Uint8Array(await (await fetch(q.get("stream"))).arrayBuffer());
+  const units = accessUnits(bytes);
+  const ready = [];
+  const { decoder, codec } = makeDecoder(bytes, (f) => ready.push(f));
+  let next = 0;
+  const feed = () => {
+    while (decoder.decodeQueueSize < 4 && ready.length < 6) {
+      const u = units[next % units.length];
+      decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: next * 1e6 / fps, data: u.data }));
+      next++;
+    }
+  };
+  const waitFrame = async () => {
+    for (;;) { feed(); if (ready.length) return ready.shift(); await new Promise((r) => setTimeout(r, 1)); }
+  };
+  const canvas = $("view");
+  const ctx = canvas.getContext("webgpu");
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  let draw = null;
+  const level = Number(q.get("level") || 6);
+  const results = { gpu, codec, units: units.length, paced, fps, seconds, level, frames: 0, dropped: 0, latency_ms: [] };
+  // warm-up: compile pipelines on the first frame
+  let first = await waitFrame();
+  const W = first.displayWidth, H = first.displayHeight;
+  canvas.width = W; canvas.height = H;
+  ctx.configure({ device, format, alphaMode: "opaque" });
+  results.size = [W, H];
+  results.format = first.format;
+  const run = async (frame) => {
+    const { buf, planes } = await readFrame(frame);
+    filter.setFrame(W, H, frameLayout(frame, planes, buf.byteLength));
+    if (!draw) { draw = filter.drawer(ctx, format); filter.setLevel(level); }
+    frame.close();
+    device.queue.writeBuffer(filter.pix, 0, buf);
+    const enc = device.createCommandEncoder();
+    filter.encode(enc);
+    draw(enc);
+    device.queue.submit([enc.finish()]);
+    await device.queue.onSubmittedWorkDone();
+  };
+  await run(first);
+  for (let i = 0; i < 10; i++) await run(await waitFrame());
+  status(`${paced ? "paced" : "unpaced"} run: ${W}x${H} for ${seconds} s on ${gpu.vendor} ${gpu.architecture}`);
+  const t0 = performance.now();
+  const total = Math.round(seconds * fps);
+  for (let i = 0; i < total; i++) {
+    const slot = t0 + i * 1000 / fps;
+    if (paced) { const wait = slot - performance.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); }
+    const start = performance.now();
+    await run(await waitFrame());
+    const done = performance.now();
+    results.latency_ms.push(done - start);
+    results.frames++;
+    if (paced && done > slot + 1000 / fps) results.dropped++;
+    if (!paced && done - t0 > seconds * 1000) break;
+  }
+  const elapsed = (performance.now() - t0) / 1000;
+  const lat = [...results.latency_ms].sort((a, b) => a - b);
+  results.elapsed_s = elapsed;
+  results.throughput_fps = results.frames / elapsed;
+  results.dropped_pct = 100 * results.dropped / results.frames;
+  results.latency_median_ms = lat[Math.floor(lat.length / 2)];
+  results.latency_p95_ms = lat[Math.floor(lat.length * 0.95)];
+  results.latency_max_ms = lat[lat.length - 1];
+  delete results.latency_ms;
+  results.user_agent = navigator.userAgent;
+  log(JSON.stringify(results, null, 1));
+  await post(name, results);
+  status(`done: ${results.throughput_fps.toFixed(1)} frames/s, ${results.dropped_pct.toFixed(2)}% dropped`);
+}
+
+async function verify() {
+  const { device, filter, gpu } = await setup();
+  const name = q.get("name") || "verify";
+  const list = await (await fetch(q.get("list"))).json();
+  const results = { gpu, streams: {} };
+  let readback = null;
+  for (const item of list.streams) {
+    const bytes = new Uint8Array(await (await fetch(item.url)).arrayBuffer());
+    // decode with back-pressure: hardware decoders stall if too many frames stay open
+    const queue = [];
+    const { decoder } = makeDecoder(bytes, (fr) => queue.push(fr));
+    const units = accessUnits(bytes);
+    let ui = 0, flushed = false;
+    const nextFrame = async () => {
+      for (;;) {
+        while (ui < units.length && decoder.decodeQueueSize < 4 && queue.length < 4) {
+          const u = units[ui];
+          decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: ui * 33333, data: u.data }));
+          ui++;
+        }
+        if (ui === units.length && !flushed) { flushed = true; decoder.flush(); }
+        if (queue.length) return queue.shift();
+        await new Promise((r) => setTimeout(r, 1));
+      }
+    };
+    const rows = [];
+    for (let f = 0; f < item.frames; f++) {
+      const frame = await nextFrame();
+      const W = frame.displayWidth, H = frame.displayHeight;
+      const { buf, planes } = await readFrame(frame);
+      const layout = frameLayout(frame, planes, buf.byteLength);
+      frame.close();
+      filter.setFrame(W, H, layout);
+      if (!readback || readback.size !== filter.outBytes) {
+        readback = device.createBuffer({ size: filter.outBytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      }
+      const level = f % 15;
+      filter.setLevel(level);
+      device.queue.writeBuffer(filter.pix, 0, buf);
+      const enc = device.createCommandEncoder();
+      filter.encode(enc);
+      enc.copyBufferToBuffer(filter.out, 0, readback, 0, filter.outBytes);
+      device.queue.submit([enc.finish()]);
+      await readback.mapAsync(GPUMapMode.READ);
+      const out = new Uint8Array(readback.getMappedRange().slice(0));
+      readback.unmap();
+      rows.push({ level, in: await sha(i420(buf, layout, W, H)), out: await sha(out) });
+    }
+    decoder.close();
+    results.streams[item.key] = rows;
+    status(`verified ${item.key}: ${rows.length} frames`);
+  }
+  log(`done: ${Object.keys(results.streams).length} streams`);
+  await post(name, results);
+  status("done");
+}
+
+(q.get("mode") === "verify" ? verify() : speed()).catch((e) => { status(`failed: ${e.message}`); log(e.stack); post(q.get("name") || "error", { error: String(e), stack: e.stack }); });
