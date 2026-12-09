@@ -1,0 +1,66 @@
+{
+ "bar_mean": -7.779999999999999,
+ "pilot_mean": -8.28,
+ "full": {
+  "full": {
+   "videos": 4,
+   "scored": 4,
+   "mean": -8.278545585569146,
+   "median": -7.784209744277975,
+   "wins": 4,
+   "robust_wins": 4
+  },
+  "band": {
+   "videos": 4,
+   "scored": 4,
+   "mean": -7.075047644247581,
+   "median": -6.134243819597368,
+   "wins": 4,
+   "robust_wins": 4
+  },
+  "per_video": {
+   "CityAlley": -7.7895428362000585,
+   "FlowerKids": -6.529562095123287,
+   "RaceNight": -7.778876652355892,
+   "SunBath": -11.01620075859735
+  },
+  "per_video_band": {
+   "CityAlley": -4.922503371462406,
+   "FlowerKids": -5.729042328112932,
+   "RaceNight": -6.5394453110818045,
+   "SunBath": -11.109199566333183
+  }
+ },
+ "rule": {
+  "full": {
+   "videos": 4,
+   "scored": 4,
+   "mean": -8.032280364317955,
+   "median": -7.44517923913201,
+   "wins": 4,
+   "robust_wins": 4
+  },
+  "band": {
+   "videos": 4,
+   "scored": 4,
+   "mean": -7.00924051723133,
+   "median": -6.051655792751948,
+   "wins": 4,
+   "robust_wins": 4
+  },
+  "per_video": {
+   "CityAlley": -7.167211845629562,
+   "FlowerKids": -6.31409839066569,
+   "RaceNight": -7.723146632634458,
+   "SunBath": -10.924664588342115
+  },
+  "per_video_band": {
+   "CityAlley": -4.918622241934445,
+   "FlowerKids": -5.587597105176833,
+   "RaceNight": -6.515714480327062,
+   "SunBath": -11.015028241486979
+  }
+ },
+ "same_choice": 0.7447916666666666,
+ "passed": true
+}

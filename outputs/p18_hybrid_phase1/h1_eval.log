@@ -1,0 +1,69 @@
+C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py:84: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return tuple(torch.from_numpy(np.ascontiguousarray(p[f])).to(device)[None, None]
+[CityAlley] crf 20: base 44.510  full 44.613  rule 44.613  same 96/96  24 s
+[CityAlley] crf 22: base 43.690  full 43.830  rule 43.830  same 96/96  23 s
+[CityAlley] crf 24: base 42.797  full 42.986  rule 42.986  same 96/96  23 s
+[CityAlley] crf 26: base 41.891  full 42.124  rule 42.122  same 85/96  23 s
+[CityAlley] crf 28: base 40.991  full 41.269  rule 41.267  same 84/96  23 s
+[CityAlley] crf 30: base 40.118  full 40.431  rule 40.425  same 70/96  23 s
+[CityAlley] crf 32: base 39.209  full 39.559  rule 39.549  same 48/96  24 s
+[CityAlley] crf 34: base 38.296  full 38.688  rule 38.677  same 50/96  24 s
+[CityAlley] crf 36: base 37.409  full 37.834  rule 37.811  same 32/96  25 s
+[CityAlley] crf 38: base 36.504  full 36.947  rule 36.886  same 3/96  23 s
+[CityAlley] crf 40: base 35.534  full 36.005  rule 35.984  same 30/96  23 s
+[CityAlley] crf 42: base 34.635  full 35.108  rule 34.968  same 2/96  24 s
+[CityAlley] crf 44: base 33.570  full 34.079  rule 33.963  same 1/96  23 s
+[FlowerKids] crf 20: base 43.554  full 43.656  rule 43.656  same 86/96  24 s
+[FlowerKids] crf 22: base 42.454  full 42.592  rule 42.591  same 80/96  25 s
+[FlowerKids] crf 24: base 41.343  full 41.521  rule 41.519  same 82/96  24 s
+[FlowerKids] crf 26: base 40.260  full 40.484  rule 40.483  same 85/96  24 s
+[FlowerKids] crf 28: base 39.164  full 39.426  rule 39.425  same 81/96  24 s
+[FlowerKids] crf 30: base 38.135  full 38.434  rule 38.422  same 36/96  25 s
+[FlowerKids] crf 32: base 37.008  full 37.353  rule 37.353  same 89/96  23 s
+[FlowerKids] crf 34: base 36.040  full 36.419  rule 36.418  same 83/96  23 s
+[FlowerKids] crf 36: base 35.109  full 35.519  rule 35.467  same 9/96  24 s
+[FlowerKids] crf 38: base 34.209  full 34.625  rule 34.595  same 32/96  23 s
+[FlowerKids] crf 40: base 33.245  full 33.701  rule 33.674  same 41/96  24 s
+[FlowerKids] crf 42: base 32.488  full 32.901  rule 32.896  same 74/96  23 s
+[FlowerKids] crf 44: base 31.580  full 31.997  rule 31.997  same 93/96  23 s
+[RaceNight] crf 20: base 41.915  full 41.972  rule 41.972  same 95/96  23 s
+[RaceNight] crf 22: base 41.109  full 41.200  rule 41.200  same 96/96  23 s
+[RaceNight] crf 24: base 40.295  full 40.427  rule 40.427  same 96/96  23 s
+[RaceNight] crf 26: base 39.481  full 39.658  rule 39.657  same 94/96  24 s
+[RaceNight] crf 28: base 38.610  full 38.838  rule 38.838  same 96/96  42 s
+[RaceNight] crf 30: base 37.802  full 38.083  rule 38.082  same 85/96  42 s
+[RaceNight] crf 32: base 36.952  full 37.286  rule 37.286  same 96/96  40 s
+[RaceNight] crf 34: base 36.130  full 36.524  rule 36.524  same 96/96  41 s
+[RaceNight] crf 36: base 35.303  full 35.746  rule 35.728  same 16/96  39 s
+[RaceNight] crf 38: base 34.446  full 34.938  rule 34.935  same 76/96  41 s
+[RaceNight] crf 40: base 33.477  full 34.003  rule 34.001  same 84/96  39 s
+[RaceNight] crf 42: base 32.475  full 33.011  rule 33.005  same 81/96  39 s
+[RaceNight] crf 44: base 31.490  full 32.023  rule 32.021  same 90/96  39 s
+[SunBath] crf 20: base 44.978  full 45.441  rule 45.439  same 70/96  24 s
+[SunBath] crf 22: base 43.997  full 44.518  rule 44.514  same 56/96  25 s
+[SunBath] crf 24: base 42.987  full 43.562  rule 43.556  same 69/96  23 s
+[SunBath] crf 26: base 41.953  full 42.574  rule 42.567  same 83/96  22 s
+[SunBath] crf 28: base 40.868  full 41.539  rule 41.531  same 84/96  23 s
+[SunBath] crf 30: base 39.778  full 40.476  rule 40.469  same 84/96  23 s
+[SunBath] crf 32: base 38.683  full 39.398  rule 39.392  same 87/96  23 s
+[SunBath] crf 34: base 37.605  full 38.330  rule 38.324  same 87/96  23 s
+[SunBath] crf 36: base 36.502  full 37.222  rule 37.219  same 89/96  23 s
+[SunBath] crf 38: base 35.360  full 36.107  rule 36.101  same 89/96  23 s
+[SunBath] crf 40: base 34.200  full 34.937  rule 34.930  same 82/96  24 s
+[SunBath] crf 42: base 33.057  full 33.795  rule 33.788  same 84/96  23 s
+[SunBath] crf 44: base 31.900  full 32.618  rule 32.610  same 89/96  22 s
+GATE H1: PASSED  (rule mean -8.03%, bar -7.78%; full search rerun -8.28%, pilot -8.28%; same level as the full search on 74.5% of frames)
+full  mean   -8.28%  median   -7.78%  robust 4/4  CityAlley -7.79%  FlowerKids -6.53%  RaceNight -7.78%  SunBath -11.02%
+rule  mean   -8.03%  median   -7.45%  robust 4/4  CityAlley -7.17%  FlowerKids -6.31%  RaceNight -7.72%  SunBath -10.92%
+{
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "size": [
+  1920,
+  1080
+ ],
+ "precision": "fp16",
+ "fps_1_levels": 210.2109551065261,
+ "fps_3_levels": 48.35066221095433,
+ "fps_15_levels": 9.87772404906759
+}
+H1 chain done

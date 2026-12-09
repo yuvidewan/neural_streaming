@@ -1,0 +1,11 @@
+{
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "size": [
+  1920,
+  1080
+ ],
+ "precision": "fp16",
+ "fps_1_levels": 210.2109551065261,
+ "fps_3_levels": 48.35066221095433,
+ "fps_15_levels": 9.87772404906759
+}
