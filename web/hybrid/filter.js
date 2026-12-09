@@ -12,9 +12,11 @@ const FRAC = 8;
 // Blocked convolution: a workgroup covers TW x TH low-resolution positions; each thread
 // computes PX horizontally adjacent positions x CG output channels, so every input word read
 // from the shared tile is used CG times and every weight vector PX times.
-let PX = 4, CG48 = 16;
+let PX = 8, CG48 = 8;
 let TW = 32, TH = 8;                 // tile; set by IntFilter options
-export function setTile(w, h, px = 4, cg = 16) { TW = w; TH = h; PX = px; CG48 = cg; }
+export function setTile(w, h, px = 8, cg = 8) { TW = w; TH = h; PX = px; CG48 = cg; }
+let WLOOP = null;                    // debugging only: limit the input-word loop
+export function setWordLoop(n) { WLOOP = n; }
 
 function blockSize(outCh) { return outCh === 48 ? CG48 : 8; }   // channels per thread
 
@@ -63,7 +65,7 @@ function convShader(inWords, outCh, mode, uniformWeights = false) {
       if (mode === "tail") {
         store.push(`if (ok${p}) { let v = ${v}; let b = pos${p} * ${outCh}u + o; dst[b] = v.x; dst[b + 1u] = v.y; dst[b + 2u] = v.z; dst[b + 3u] = v.w; }`);
       } else if (mode === "add") {
-        store.push(`if (ok${p}) { let nv = clamp(unpack4xI8(hres[${word}]) + ((${v}) >> vec4<u32>(${FRAC}u)), vec4<i32>(-128), vec4<i32>(127));
+        store.push(`if (ok${p}) { let nv = clamp(unpack4xI8(hold[${word}]) + ((${v}) >> vec4<u32>(${FRAC}u)), vec4<i32>(-128), vec4<i32>(127));
       hres[${word}] = pack4xI8(nv);
       dst[${word}] = pack4xI8(max(nv, vec4<i32>(0))); }`);
       } else {
@@ -82,6 +84,7 @@ ${uniformWeights ? `@group(0) @binding(1) var<uniform> wts: array<vec4<u32>, ${9
 @group(0) @binding(3) var<storage, read_write> dst: array<${mode === "tail" ? "i32" : "u32"}>;
 @group(0) @binding(4) var<uniform> dims: Dims;
 ${mode === "head" || mode === "add" ? "@group(0) @binding(5) var<storage, read_write> hres: array<u32>;" : ""}
+${mode === "add" ? "@group(0) @binding(6) var<storage, read> hold: array<u32>;   // the stream before this block" : ""}
 const IW: u32 = ${inWords}u;
 const OC: u32 = ${outCh}u;
 var<workgroup> tile: array<u32, ${TCOLS * (TH + 2) * inWords}>;
@@ -115,7 +118,7 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) l
   let qy = q / ${QW}u;
   let gy = wg.y * ${TH}u + qy;
   ${decl}
-  for (var w = 0u; w < IW; w++) {
+  for (var w = 0u; w < ${WLOOP === null ? "IW" : `${WLOOP}u`}; w++) {
     ${body.join("\n    ")}
   }
   ${store.join("\n  ")}
@@ -246,7 +249,7 @@ export class IntFilter {
 
   constructor(device, meta, bin, options = {}) {
     this.device = device;
-    this.uniformWeights = options.uniformWeights ?? true;
+    this.uniformWeights = options.uniformWeights ?? false;
     if (options.tile) setTile(...options.tile);
     this.tile = [TW, TH];
     this.meta = meta;
@@ -284,7 +287,10 @@ export class IntFilter {
     this.x = d.createBuffer({ size: lw * lh * 6 * 4, usage: S });
     this.a = d.createBuffer({ size: words * 4, usage: S });
     this.b = d.createBuffer({ size: words * 4, usage: S });
-    this.hres = d.createBuffer({ size: words * 4, usage: S });
+    // the residual stream ping-pongs between two buffers, so an add layer reads one and writes
+    // the other (a buffer read and written in the same pass is much slower on Intel)
+    this.h0 = d.createBuffer({ size: words * 4, usage: S });
+    this.h1 = d.createBuffer({ size: words * 4, usage: S });
     this.corr = d.createBuffer({ size: lw * lh * 24 * 4, usage: S });
     this.outBytes = w * h * 3 / 2;
     this.out = d.createBuffer({ size: this.outBytes, usage: S | GPUBufferUsage.COPY_SRC });
@@ -296,17 +302,24 @@ export class IntFilter {
     this.packBG = bg(this.pack, [this.pix, this.x, this.frameU]);
     // ping-pong: head reads x; body0 reads relu(h) = a; body1 reads r = b; ...
     let cur = this.x;
+    let hcur = this.h0;
     this.layerBGs = this.layers.map((L, i) => {
       let dst;
       if (L.mode === "tail") dst = this.corr;
       else if (L.mode === "relu") dst = this.b;      // r
       else dst = this.a;                              // head / add: relu(h)
-      // auto layouts drop unused bindings: the residual buffer only for head and add layers
-      const uses = L.mode === "head" || L.mode === "add";
       // a block's first convolution reads the residual stream h itself (signed), as the float
-      // filter does; the tail reads relu(h), written by the last residual add
-      const src = L.mode === "relu" ? this.hres : cur;
-      const g = bg(L.pipeline, [src, L.wts, L.qp, dst, this.dims[i], ...(uses ? [this.hres] : [])]);
+      // filter does; the tail reads relu(h), written by the last residual add. Auto layouts drop
+      // unused bindings, so each mode binds only what it uses.
+      let entries;
+      if (L.mode === "head") entries = [cur, L.wts, L.qp, dst, this.dims[i], hcur];
+      else if (L.mode === "relu") entries = [hcur, L.wts, L.qp, dst, this.dims[i]];
+      else if (L.mode === "add") {
+        const next = hcur === this.h0 ? this.h1 : this.h0;
+        entries = [cur, L.wts, L.qp, dst, this.dims[i], next, hcur];
+        hcur = next;
+      } else entries = [cur, L.wts, L.qp, dst, this.dims[i]];
+      const g = bg(L.pipeline, entries);
       cur = dst;
       return g;
     });
