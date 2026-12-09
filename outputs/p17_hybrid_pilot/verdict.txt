@@ -1,0 +1,25 @@
+VERDICT: GO  (mean per-video BD-rate vs x264_lowdelay: -8.28%, 4/4 videos at <= -3%; filter 9072 MAC/pixel, budget ok)
+x264_default     full: mean  +39.19%  median  +22.67%  wins 1/4  robust 1
+    CityAlley    +121.12%  band +121.03%
+    FlowerKids    +34.30%  band  +37.13%
+    RaceNight     +11.04%  band  +13.76%
+    SunBath        -9.69%  band   -9.91%
+x264_lowdelay    full: mean   -8.28%  median   -7.78%  wins 4/4  robust 4
+    CityAlley      -7.79%  band   -4.92%
+    FlowerKids     -6.53%  band   -5.73%
+    RaceNight      -7.78%  band   -6.54%
+    SunBath       -11.02%  band  -11.11%
+x265_default     full: mean +113.32%  median  +71.42%  wins 0/4  robust 0
+    CityAlley    +276.40%  band +382.77%
+    FlowerKids    +79.84%  band  +70.96%
+    RaceNight     +63.01%  band  +56.91%
+    SunBath       +34.02%  band  +34.94%
+x265_lowdelay    full: mean  +24.50%  median  +23.12%  wins 0/4  robust 0
+    CityAlley     +31.88%  band  +57.26%
+    FlowerKids    +23.18%  band  +20.20%
+    RaceNight     +19.87%  band  +19.48%
+    SunBath       +23.06%  band  +23.66%
+CityAlley: filter off on 0/1248 frames; mean gain +0.332 dB
+FlowerKids: filter off on 1/1248 frames; mean gain +0.311 dB
+RaceNight: filter off on 0/1248 frames; mean gain +0.325 dB
+SunBath: filter off on 0/1248 frames; mean gain +0.665 dB

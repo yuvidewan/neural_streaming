@@ -1,0 +1,90 @@
+C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_pilot.py:415: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  d = tuple(torch.from_numpy(np.ascontiguousarray(p[f])).to(device)[None, None]
+[CityAlley] crf 20: 0.0348 bpp  PSNR_YUV 44.510 -> 44.613 (+0.103 dB)  off 0/96  22 s
+[CityAlley] crf 22: 0.0260 bpp  PSNR_YUV 43.690 -> 43.830 (+0.140 dB)  off 0/96  20 s
+[CityAlley] crf 24: 0.0198 bpp  PSNR_YUV 42.797 -> 42.986 (+0.190 dB)  off 0/96  20 s
+[CityAlley] crf 26: 0.0154 bpp  PSNR_YUV 41.891 -> 42.124 (+0.232 dB)  off 0/96  20 s
+[CityAlley] crf 28: 0.0120 bpp  PSNR_YUV 40.991 -> 41.269 (+0.278 dB)  off 0/96  20 s
+[CityAlley] crf 30: 0.0095 bpp  PSNR_YUV 40.118 -> 40.431 (+0.312 dB)  off 0/96  20 s
+[CityAlley] crf 32: 0.0077 bpp  PSNR_YUV 39.209 -> 39.559 (+0.350 dB)  off 0/96  20 s
+[CityAlley] crf 34: 0.0062 bpp  PSNR_YUV 38.296 -> 38.688 (+0.392 dB)  off 0/96  20 s
+[CityAlley] crf 36: 0.0051 bpp  PSNR_YUV 37.409 -> 37.834 (+0.425 dB)  off 0/96  20 s
+[CityAlley] crf 38: 0.0041 bpp  PSNR_YUV 36.504 -> 36.947 (+0.443 dB)  off 0/96  20 s
+[CityAlley] crf 40: 0.0034 bpp  PSNR_YUV 35.534 -> 36.005 (+0.470 dB)  off 0/96  20 s
+[CityAlley] crf 42: 0.0027 bpp  PSNR_YUV 34.635 -> 35.108 (+0.473 dB)  off 0/96  20 s
+[CityAlley] crf 44: 0.0022 bpp  PSNR_YUV 33.570 -> 34.079 (+0.510 dB)  off 0/96  20 s
+[FlowerKids] crf 20: 0.1199 bpp  PSNR_YUV 43.554 -> 43.656 (+0.102 dB)  off 1/96  20 s
+[FlowerKids] crf 22: 0.0913 bpp  PSNR_YUV 42.454 -> 42.592 (+0.138 dB)  off 0/96  19 s
+[FlowerKids] crf 24: 0.0699 bpp  PSNR_YUV 41.343 -> 41.521 (+0.177 dB)  off 0/96  20 s
+[FlowerKids] crf 26: 0.0543 bpp  PSNR_YUV 40.260 -> 40.484 (+0.223 dB)  off 0/96  19 s
+[FlowerKids] crf 28: 0.0427 bpp  PSNR_YUV 39.164 -> 39.426 (+0.262 dB)  off 0/96  19 s
+[FlowerKids] crf 30: 0.0336 bpp  PSNR_YUV 38.135 -> 38.434 (+0.299 dB)  off 0/96  20 s
+[FlowerKids] crf 32: 0.0268 bpp  PSNR_YUV 37.008 -> 37.353 (+0.345 dB)  off 0/96  19 s
+[FlowerKids] crf 34: 0.0216 bpp  PSNR_YUV 36.040 -> 36.419 (+0.379 dB)  off 0/96  19 s
+[FlowerKids] crf 36: 0.0175 bpp  PSNR_YUV 35.109 -> 35.519 (+0.410 dB)  off 0/96  19 s
+[FlowerKids] crf 38: 0.0143 bpp  PSNR_YUV 34.209 -> 34.625 (+0.416 dB)  off 0/96  20 s
+[FlowerKids] crf 40: 0.0119 bpp  PSNR_YUV 33.245 -> 33.701 (+0.456 dB)  off 0/96  20 s
+[FlowerKids] crf 42: 0.0099 bpp  PSNR_YUV 32.488 -> 32.901 (+0.413 dB)  off 0/96  20 s
+[FlowerKids] crf 44: 0.0083 bpp  PSNR_YUV 31.580 -> 31.997 (+0.417 dB)  off 0/96  20 s
+[RaceNight] crf 20: 0.1135 bpp  PSNR_YUV 41.915 -> 41.972 (+0.057 dB)  off 0/96  19 s
+[RaceNight] crf 22: 0.0867 bpp  PSNR_YUV 41.109 -> 41.200 (+0.091 dB)  off 0/96  19 s
+[RaceNight] crf 24: 0.0671 bpp  PSNR_YUV 40.295 -> 40.427 (+0.133 dB)  off 0/96  19 s
+[RaceNight] crf 26: 0.0522 bpp  PSNR_YUV 39.481 -> 39.658 (+0.176 dB)  off 0/96  20 s
+[RaceNight] crf 28: 0.0407 bpp  PSNR_YUV 38.610 -> 38.838 (+0.228 dB)  off 0/96  19 s
+[RaceNight] crf 30: 0.0320 bpp  PSNR_YUV 37.802 -> 38.083 (+0.281 dB)  off 0/96  19 s
+[RaceNight] crf 32: 0.0253 bpp  PSNR_YUV 36.952 -> 37.286 (+0.334 dB)  off 0/96  19 s
+[RaceNight] crf 34: 0.0201 bpp  PSNR_YUV 36.130 -> 36.524 (+0.393 dB)  off 0/96  19 s
+[RaceNight] crf 36: 0.0162 bpp  PSNR_YUV 35.303 -> 35.746 (+0.443 dB)  off 0/96  19 s
+[RaceNight] crf 38: 0.0131 bpp  PSNR_YUV 34.446 -> 34.938 (+0.492 dB)  off 0/96  19 s
+[RaceNight] crf 40: 0.0109 bpp  PSNR_YUV 33.477 -> 34.003 (+0.525 dB)  off 0/96  19 s
+[RaceNight] crf 42: 0.0090 bpp  PSNR_YUV 32.475 -> 33.011 (+0.536 dB)  off 0/96  19 s
+[RaceNight] crf 44: 0.0076 bpp  PSNR_YUV 31.490 -> 32.023 (+0.532 dB)  off 0/96  19 s
+[SunBath] crf 20: 0.1532 bpp  PSNR_YUV 44.978 -> 45.441 (+0.463 dB)  off 0/96  19 s
+[SunBath] crf 22: 0.1256 bpp  PSNR_YUV 43.997 -> 44.518 (+0.521 dB)  off 0/96  20 s
+[SunBath] crf 24: 0.1034 bpp  PSNR_YUV 42.987 -> 43.562 (+0.575 dB)  off 0/96  20 s
+[SunBath] crf 26: 0.0852 bpp  PSNR_YUV 41.953 -> 42.574 (+0.621 dB)  off 0/96  19 s
+[SunBath] crf 28: 0.0702 bpp  PSNR_YUV 40.868 -> 41.539 (+0.670 dB)  off 0/96  19 s
+[SunBath] crf 30: 0.0580 bpp  PSNR_YUV 39.778 -> 40.476 (+0.698 dB)  off 0/96  19 s
+[SunBath] crf 32: 0.0481 bpp  PSNR_YUV 38.683 -> 39.398 (+0.714 dB)  off 0/96  19 s
+[SunBath] crf 34: 0.0398 bpp  PSNR_YUV 37.605 -> 38.330 (+0.725 dB)  off 0/96  19 s
+[SunBath] crf 36: 0.0332 bpp  PSNR_YUV 36.502 -> 37.222 (+0.720 dB)  off 0/96  19 s
+[SunBath] crf 38: 0.0276 bpp  PSNR_YUV 35.360 -> 36.107 (+0.747 dB)  off 0/96  19 s
+[SunBath] crf 40: 0.0229 bpp  PSNR_YUV 34.200 -> 34.937 (+0.736 dB)  off 0/96  19 s
+[SunBath] crf 42: 0.0191 bpp  PSNR_YUV 33.057 -> 33.795 (+0.738 dB)  off 0/96  19 s
+[SunBath] crf 44: 0.0160 bpp  PSNR_YUV 31.900 -> 32.618 (+0.718 dB)  off 0/96  20 s
+W1209 19:33:28.066000 21228 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+VERDICT: GO  (mean per-video BD-rate vs x264_lowdelay: -8.28%, 4/4 videos at <= -3%; filter 9072 MAC/pixel, budget ok)
+x264_default     full: mean  +39.19%  median  +22.67%  wins 1/4  robust 1
+    CityAlley    +121.12%  band +121.03%
+    FlowerKids    +34.30%  band  +37.13%
+    RaceNight     +11.04%  band  +13.76%
+    SunBath        -9.69%  band   -9.91%
+x264_lowdelay    full: mean   -8.28%  median   -7.78%  wins 4/4  robust 4
+    CityAlley      -7.79%  band   -4.92%
+    FlowerKids     -6.53%  band   -5.73%
+    RaceNight      -7.78%  band   -6.54%
+    SunBath       -11.02%  band  -11.11%
+x265_default     full: mean +113.32%  median  +71.42%  wins 0/4  robust 0
+    CityAlley    +276.40%  band +382.77%
+    FlowerKids    +79.84%  band  +70.96%
+    RaceNight     +63.01%  band  +56.91%
+    SunBath       +34.02%  band  +34.94%
+x265_lowdelay    full: mean  +24.50%  median  +23.12%  wins 0/4  robust 0
+    CityAlley     +31.88%  band  +57.26%
+    FlowerKids    +23.18%  band  +20.20%
+    RaceNight     +19.87%  band  +19.48%
+    SunBath       +23.06%  band  +23.66%
+CityAlley: filter off on 0/1248 frames; mean gain +0.332 dB
+FlowerKids: filter off on 1/1248 frames; mean gain +0.311 dB
+RaceNight: filter off on 0/1248 frames; mean gain +0.325 dB
+SunBath: filter off on 0/1248 frames; mean gain +0.665 dB
+{
+ "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+ "size": [
+  1920,
+  1080
+ ],
+ "precision": "fp16",
+ "receiver_fps": 206.73736395591632,
+ "sender_fps_all_levels": 10.059912209578151
+}

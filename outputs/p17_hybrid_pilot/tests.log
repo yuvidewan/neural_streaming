@@ -1,0 +1,28 @@
+............                                                             [100%]
+12 passed in 4.89s
+W1209 01:12:32.708000 35152 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+{
+ "config": {
+  "unshuffle": 4,
+  "channels": 48,
+  "body": 6,
+  "tail_init_std": 0.001
+ },
+ "parameters": 151272,
+ "receiver_macs_per_pixel": 9072.0,
+ "sender_macs_per_pixel": 136080.0
+}
+............                                                             [100%]
+12 passed in 16.72s
+W1209 12:44:57.709000 7216 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+{
+ "config": {
+  "unshuffle": 4,
+  "channels": 48,
+  "body": 6,
+  "tail_init_std": 0.001
+ },
+ "parameters": 151272,
+ "receiver_macs_per_pixel": 9072.0,
+ "sender_macs_per_pixel": 136080.0
+}

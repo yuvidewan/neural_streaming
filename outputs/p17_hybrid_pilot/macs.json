@@ -1,0 +1,11 @@
+{
+ "config": {
+  "unshuffle": 4,
+  "channels": 48,
+  "body": 6,
+  "tail_init_std": 0.001
+ },
+ "parameters": 151272,
+ "receiver_macs_per_pixel": 9072.0,
+ "sender_macs_per_pixel": 136080.0
+}

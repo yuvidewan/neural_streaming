@@ -1,0 +1,9 @@
+[12-09 01:12] tests and budget passed
+[12-09 01:35] vimeo chunk 4 pairs done (chunk deleted)
+[12-09 02:07] vimeo chunk 5 pairs done (chunk deleted)
+[12-09 12:44] tests and budget passed
+[12-09 12:45] vimeo chunk 4 pairs done (chunk deleted)
+[12-09 12:45] vimeo chunk 5 pairs done (chunk deleted)
+[12-09 19:15] training done
+[12-09 19:33] VERDICT: GO  (mean per-video BD-rate vs x264_lowdelay: -8.28%, 4/4 videos at <= -3%; filter 9072 MAC/pixel, budget ok)
+[12-09 19:33] done
