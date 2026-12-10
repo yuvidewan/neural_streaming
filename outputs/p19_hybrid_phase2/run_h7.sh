@@ -8,8 +8,11 @@ L=$O/phase2.log
 E="$PY -u scripts/hybrid_v2_eval.py"
 log() { echo "[$(date '+%m-%d %H:%M')] $*" >> $L; }
 step() { log "$*"; $E "$@" >> $O/eval.log 2>&1 || { log "STOPPED: $*"; exit 1; }; }
-until grep -q "PHASE 2 TRAINING AND H4/H5 DONE\|STOPPED" $L; do sleep 120; done
-grep -q "PHASE 2 TRAINING AND H4/H5 DONE" $L || exit 1
+# only lines written after this script starts (an earlier chain's STOPPED line stays in the log)
+START=$(wc -l < $L)
+new_lines() { tail -n +$((START + 1)) $L; }
+until new_lines | grep -q "PHASE 2 TRAINING AND H4/H5 DONE\|STOPPED"; do sleep 120; done
+new_lines | grep -q "PHASE 2 TRAINING AND H4/H5 DONE" || exit 1
 for mb in "up_full x264_lowdelay" "up_full nvenc_lowlatency" "up_light x264_lowdelay" \
           "full nvenc_lowlatency" "full x264_lowdelay" "light x264_lowdelay"; do
   set -- $mb

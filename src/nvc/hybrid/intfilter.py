@@ -162,6 +162,33 @@ class QATFilter(nn.Module):
             out["h"].append(h)
         return out
 
+    @torch.no_grad()
+    def stats_int(self, y, u, v, level, prev=None) -> dict[str, list[torch.Tensor]]:
+        """Activations of the integer path (rounding and clamps on, the current scales), each
+        taken just before its clamp, for `calibrate_int`. Once a model has trained with the
+        clamps, its float path no longer says what the integer path carries: a model of phase
+        2 measured 242 in the float residual stream where the integer one held under 2."""
+        b = self.base
+        xc, _, _ = self._inputs(y, u, v, prev)
+        film = self._film(level, xc.shape[0])
+        sh = self.s_h.view(1, -1, 1, 1)
+        z = F.conv2d(pad_head(xc), fq_weight_in(b.head.weight, None), b.head.bias)
+        h = F.relu(b._modulate(z, film, 0))
+        out = {"h": [h], "r": []}
+        h = fq_act(h, self.s_h, 0, ACT_MAX)
+        for i in range(0, len(b.body), 2):
+            conv1, conv2 = b.body[i], b.body[i + 1]
+            sr = self.s_r[i // 2]
+            z = F.conv2d(h, fq_weight_in(conv1.weight, self.s_h), conv1.bias, padding=1)
+            r = F.relu(b._modulate(z, film, 1 + i // 2))
+            out["r"].append(r)
+            r = fq_act(r, sr, 0, ACT_MAX)
+            d = F.conv2d(r, fq_weight_in(conv2.weight, sr), conv2.bias, padding=1)
+            h = h + torch.round(d / sh) * sh
+            out["h"].append(h)
+            h = torch.maximum(torch.minimum(h, ACT_MAX * sh), -128 * sh)
+        return out
+
     def forward(self, y, u, v, level, prev=None):
         b = self.base
         xc, base_planes, geometry = self._inputs(y, u, v, prev)
@@ -231,6 +258,63 @@ def calibrate(qat: QATFilter, batches, quantile: float = 0.9999,
     return {"s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "quantile": quantile}
 
 
+@torch.no_grad()
+def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int = 3,
+                  per_channel: int = 200_000, rel_floor: float = 0.01) -> dict[str, Any]:
+    """Activation scales measured on the integer path itself (`QATFilter.stats_int`): scale =
+    quantile(|value before the clamp|) / 127, per channel, the residual stream pooled over
+    every block. A scale that is too small shows up as values past the clamp and grows; one
+    that is too large shrinks. Each pass starts from the scales of the one before, so a
+    clamp early in the network that moves is seen by the layers after it.
+
+    A channel that is (nearly) always zero gets `rel_floor` times the median scale of its
+    tensor. The fixed floor of `calibrate` (1e-4) let a dead channel's requant multiplier
+    pass 2^14 once the layer's weights were large, and the integer export failed."""
+    gen = torch.Generator().manual_seed(0)
+    c = qat.s_h.numel()
+
+    def chans(t):                                   # [N, C, H, W] -> [C, k] |values|
+        t = t.abs().transpose(0, 1).reshape(c, -1).float().cpu()
+        if t.shape[1] > per_channel:
+            t = t[:, torch.randperm(t.shape[1], generator=gen)[:per_channel]]
+        return t
+
+    def q(parts):
+        t = torch.cat(parts, 1)
+        if t.shape[1] > 4 * per_channel:
+            t = t[:, torch.randperm(t.shape[1], generator=gen)[:4 * per_channel]]
+        s = torch.quantile(t, quantile, dim=1) / ACT_MAX
+        return s.clamp_min(max(float(s.median()) * rel_floor, 1e-8))
+
+    changes = []
+    clipped = []                                    # first pass: share past each clamp
+    for pass_no in range(passes):
+        hs: list[torch.Tensor] = []
+        rs: list[list[torch.Tensor]] = [[] for _ in range(qat.s_r.shape[0])]
+        for batch in batches:
+            y, u, v, level = batch[:4]
+            prev = tuple(batch[4:7]) if len(batch) > 4 else None
+            st = qat.stats_int(y, u, v, level, prev)
+            if pass_no == 0:
+                sh = qat.s_h.view(1, -1, 1, 1)
+                clipped.append([float((t.abs() > ACT_MAX * sh).float().mean()) for t in st["h"]]
+                               + [float((t > ACT_MAX * qat.s_r[i].view(1, -1, 1, 1)).float().mean())
+                                  for i, t in enumerate(st["r"])])
+            hs.append(torch.cat([chans(t) for t in st["h"]], 1))
+            for i, t in enumerate(st["r"]):
+                rs[i].append(chans(t))
+        new_h = q(hs).to(qat.s_h.device)
+        new_r = torch.stack([q(parts) for parts in rs]).to(qat.s_r.device)
+        old = torch.cat([qat.s_h.flatten(), qat.s_r.flatten()])
+        new = torch.cat([new_h.flatten(), new_r.flatten()])
+        changes.append(float((new / old).log().abs().max().exp()))
+        qat.s_h.copy_(new_h)
+        qat.s_r.copy_(new_r)
+    share = np.mean(np.asarray(clipped), axis=0)
+    return {"s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "quantile": quantile,
+            "max_change_per_pass": changes, "clipped_before": float(share.max())}
+
+
 # --------------------------------------------------------------------------------------------
 # export to integer tables
 # --------------------------------------------------------------------------------------------
@@ -278,6 +362,8 @@ def export_int(qat: QATFilter) -> dict[str, Any]:
             g, sh = 1.0 + film[:, film_layer, 0], film[:, film_layer, 1]
         m, k = _mk(sw[None, :] * g / so * one)
         const = (bias[None, :] * g + sh) / so * one + (one / 2 if add_half else 0)
+        if np.abs(const).max() >= 2.0 ** 31 - 2.0 ** 24:   # never wrap silently
+            raise ValueError("requant constant too large for the integer format")
         cc = np.round(const).astype(np.int32)
         if film_layer is None:
             m, k, cc = m[0], k[0], cc[0]

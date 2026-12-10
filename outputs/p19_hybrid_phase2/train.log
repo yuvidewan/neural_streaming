@@ -93,3 +93,328 @@ Unhandled exception caught in c10/util/AbortHandler.h
 00007FFC55CD9C6C00007FFC55CD9C40 ntdll.dll!RtlUserThreadStart [<unknown file> @ <unknown line number>]
 
 STOPPED: train full failed
+[12-10 17:10] train full start (attempt 1)
+resumed at step 17265, 0.25 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    18000  loss 4.174e-04  0.26 h
+  step    19000  loss 4.081e-04  0.28 h
+  step    20000  loss 4.141e-04  0.30 h
+  step    21000  loss 4.052e-04  0.31 h
+  step    22000  loss 4.100e-04  0.33 h
+  step    23000  loss 4.123e-04  0.34 h
+  step    24000  loss 4.071e-04  0.36 h
+  step    25000  loss 4.111e-04  0.37 h
+  step    26000  loss 4.124e-04  0.39 h
+  step    27000  loss 4.097e-04  0.40 h
+  step    28000  loss 4.097e-04  0.42 h
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 244, in _feed
+    obj = _ForkingPickler.dumps(obj)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\reduction.py", line 51, in dumps
+    cls(buf, protocol).dump(obj)
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 602, in reduce_storage
+    metadata = storage._share_filename_cpu_()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 449, in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 531, in _share_filename_cpu_
+    return super()._share_filename_cpu_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't open shared file mapping: <torch_18364_2529059650_5454>, error code: <1455>
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 244, in _feed
+    obj = _ForkingPickler.dumps(obj)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\reduction.py", line 51, in dumps
+    cls(buf, protocol).dump(obj)
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 602, in reduce_storage
+    metadata = storage._share_filename_cpu_()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 449, in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 531, in _share_filename_cpu_
+    return super()._share_filename_cpu_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't open shared file mapping: <torch_29232_2397528239_5455>, error code: <1455>
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 244, in _feed
+    obj = _ForkingPickler.dumps(obj)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 244, in _feed
+    obj = _ForkingPickler.dumps(obj)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 244, in _feed
+    obj = _ForkingPickler.dumps(obj)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\reduction.py", line 51, in dumps
+    cls(buf, protocol).dump(obj)
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\reduction.py", line 51, in dumps
+    cls(buf, protocol).dump(obj)
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\reduction.py", line 51, in dumps
+    cls(buf, protocol).dump(obj)
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 602, in reduce_storage
+    metadata = storage._share_filename_cpu_()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 602, in reduce_storage
+    metadata = storage._share_filename_cpu_()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 449, in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 602, in reduce_storage
+    metadata = storage._share_filename_cpu_()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 531, in _share_filename_cpu_
+    return super()._share_filename_cpu_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 449, in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 531, in _share_filename_cpu_
+    return super()._share_filename_cpu_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't open shared file mapping: <torch_14724_2210092119_5454>, error code: <1455>
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 449, in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't open shared file mapping: <torch_14960_1344268989_5457>, error code: <1455>
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 531, in _share_filename_cpu_
+    return super()._share_filename_cpu_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't open shared file mapping: <torch_22116_3621770787_5457>, error code: <1455>
+Traceback (most recent call last):
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 244, in _feed
+    obj = _ForkingPickler.dumps(obj)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\reduction.py", line 51, in dumps
+    cls(buf, protocol).dump(obj)
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 602, in reduce_storage
+    metadata = storage._share_filename_cpu_()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 449, in wrapper
+    return fn(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\storage.py", line 531, in _share_filename_cpu_
+    return super()._share_filename_cpu_(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't open shared file mapping: <torch_4616_846608757_5458>, error code: <1455>
+[12-10 17:27] train full start (attempt 1)
+resumed at step 17265, 0.25 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    18000  loss 4.155e-04  0.26 h
+  step    19000  loss 4.088e-04  0.28 h
+  step    20000  loss 4.140e-04  0.29 h
+  step    21000  loss 4.084e-04  0.31 h
+  step    22000  loss 4.119e-04  0.32 h
+  step    23000  loss 4.144e-04  0.34 h
+  step    24000  loss 4.081e-04  0.36 h
+  step    25000  loss 4.091e-04  0.37 h
+  step    26000  loss 4.125e-04  0.39 h
+  step    27000  loss 4.089e-04  0.41 h
+  step    28000  loss 4.093e-04  0.43 h
+  step    29000  loss 4.087e-04  0.45 h
+  step    30000  loss 4.090e-04  0.47 h
+  step    31000  loss 4.028e-04  0.49 h
+  [held-out, integer] step 31382 (0.50 h): -0.0892 dB  new best
+  step    32000  loss 4.092e-04  0.51 h
+  step    33000  loss 4.066e-04  0.53 h
+  step    34000  loss 4.057e-04  0.55 h
+  step    35000  loss 4.044e-04  0.57 h
+  step    36000  loss 4.110e-04  0.60 h
+  scales recalibrated (1 of 10)
+  step    37000  loss 4.544e-04  0.62 h
+  step    38000  loss 4.338e-04  0.64 h
+  step    39000  loss 4.282e-04  0.66 h
+  step    40000  loss 4.299e-04  0.68 h
+  step    41000  loss 4.328e-04  0.70 h
+  step    42000  loss 4.269e-04  0.72 h
+  step    43000  loss 4.281e-04  0.74 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 351, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 326, in main
+    validate()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 250, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 289, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 279, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 250, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-10 18:03] train full start (attempt 2)
+resumed at step 31382, 0.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    32000  loss 4.064e-04  0.51 h
+  step    33000  loss 4.023e-04  0.53 h
+  step    34000  loss 4.085e-04  0.54 h
+  step    35000  loss 4.087e-04  0.55 h
+  step    36000  loss 4.036e-04  0.57 h
+  step    37000  loss 4.006e-04  0.58 h
+  step    38000  loss 4.109e-04  0.60 h
+  scales recalibrated (1 of 10)
+  step    39000  loss 2.542e-03  0.61 h
+  step    40000  loss 4.327e-04  0.63 h
+  step    41000  loss 4.213e-04  0.64 h
+  step    42000  loss 4.279e-04  0.66 h
+  step    43000  loss 4.293e-04  0.67 h
+  step    44000  loss 4.312e-04  0.69 h
+  step    45000  loss 4.279e-04  0.70 h
+  step    46000  loss 4.282e-04  0.72 h
+  step    47000  loss 4.312e-04  0.73 h
+  step    48000  loss 4.295e-04  0.75 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 351, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 326, in main
+    validate()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 250, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 289, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 279, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 250, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-10 18:23] train full start (attempt 3)
+resumed at step 31382, 0.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    32000  loss 4.065e-04  0.51 h
+  step    33000  loss 4.027e-04  0.53 h
+  step    34000  loss 4.084e-04  0.54 h
+  step    35000  loss 4.086e-04  0.56 h
+  step    36000  loss 4.035e-04  0.58 h
+  step    37000  loss 4.005e-04  0.60 h
+  scales recalibrated (1 of 10)
+  step    38000  loss 6.668e-04  0.62 h
+  step    39000  loss 4.301e-04  0.64 h
+  step    40000  loss 4.327e-04  0.65 h
+  step    41000  loss 4.213e-04  0.67 h
+  step    42000  loss 4.279e-04  0.69 h
+  step    43000  loss 4.293e-04  0.70 h
+  step    44000  loss 4.312e-04  0.72 h
+  step    45000  loss 4.279e-04  0.73 h
+  step    46000  loss 4.282e-04  0.75 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 351, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 326, in main
+    validate()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 250, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 289, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 279, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 250, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-10 18:43] train full start (attempt 4)
+resumed at step 31382, 0.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    32000  loss 4.064e-04  0.51 h
+  step    33000  loss 4.023e-04  0.53 h
+  step    34000  loss 4.085e-04  0.54 h
+  step    35000  loss 4.087e-04  0.55 h
+  step    36000  loss 4.036e-04  0.57 h
+  step    37000  loss 4.006e-04  0.58 h
+  step    38000  loss 4.109e-04  0.60 h
+  scales recalibrated (1 of 10)
+  step    39000  loss 1.908e-03  0.61 h
+  step    40000  loss 4.327e-04  0.63 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 351, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 273, in main
+    for batch in loader:
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 725, in __next__
+    data = self._next_data()
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1505, in _next_data
+    idx, data = self._get_data()
+                ^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1464, in _get_data
+    success, data = self._try_get_data()
+                    ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1291, in _try_get_data
+    data = self._data_queue.get(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 122, in get
+    return _ForkingPickler.loads(res)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\multiprocessing\reductions.py", line 555, in rebuild_storage_filename
+    storage = torch.UntypedStorage._new_shared_filename_cpu(manager, handle, size)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Couldn't register wait on event, error code: <1450>
+[12-10 18:57] train full start (attempt 5)
+resumed at step 31382, 0.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    32000  loss 4.064e-04  0.51 h
+  step    33000  loss 4.023e-04  0.53 h
+  step    34000  loss 4.084e-04  0.54 h
+  step    35000  loss 4.086e-04  0.55 h
+  step    36000  loss 4.039e-04  0.57 h
+  step    37000  loss 4.006e-04  0.58 h
+  step    38000  loss 4.099e-04  0.60 h
+  scales recalibrated (1 of 10)
+  step    39000  loss 7.386e-04  0.61 h
+  step    40000  loss 4.327e-04  0.63 h
+  step    41000  loss 4.213e-04  0.64 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 351, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 273, in main
+    for batch in loader:
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 725, in __next__
+    data = self._next_data()
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1505, in _next_data
+    idx, data = self._get_data()
+                ^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1464, in _get_data
+    success, data = self._try_get_data()
+                    ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1291, in _try_get_data
+    data = self._data_queue.get(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\queues.py", line 113, in get
+    if not self._poll(timeout):
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\connection.py", line 257, in poll
+    return self._poll(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\AppData\Local\Programs\Python\Python311\Lib\multiprocessing\connection.py", line 344, in _poll
+    _winapi.PeekNamedPipe(self._handle)[0] != 0):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [WinError 1450] Insufficient system resources exist to complete the requested service
+[12-10 20:41] ---- first full run discarded (scales; see the third addendum to amendment 1b); restart from scratch ----

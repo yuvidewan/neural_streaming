@@ -15,14 +15,14 @@ running() { powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Proces
 train() {
   m=$1
   grep -q "\"done\": true" C:/hybrid_scratch/v2_$m/state.json 2>/dev/null && return 0
-  for attempt in 1 2 3 4 5; do
+  for attempt in 1 2 3 4 5 6 7 8; do
     log "train $m (attempt $attempt)"
     echo "[$(date '+%m-%d %H:%M')] train $m start (attempt $attempt)" >> $T
     $PY -u scripts/hybrid_v2_train.py --model $m --out C:/hybrid_scratch/v2_$m >> $T 2>&1 && { cp C:/hybrid_scratch/v2_$m/state.json $O/train_${m}_state.json; return 0; }
     log "train $m attempt $attempt failed; resuming in 5 min"
     sleep 300
   done
-  log "STOPPED: train $m failed 5 times"; exit 1
+  log "STOPPED: train $m failed 8 times"; exit 1
 }
 step() { log "$*"; $E "$@" >> $O/eval.log 2>&1 || { log "STOPPED: $*"; exit 1; }; }
 log "phase 2 chain start"

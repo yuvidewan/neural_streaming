@@ -51,6 +51,11 @@ GROUPS = FILTER_GROUPS
 KIND = "filter"
 LR, DECAY_AT, BATCH, CROP, QUANTILE = 5e-4, 0.75, 32, 256, 0.9999
 CALIB_EVERY, CALIB_UNTIL = 0.05, 0.50
+# extra calibrations early on, when the activations move fastest: the first full run kept its
+# step-0 scales (an untrained model's) until 5% and trained with 15-50% of its activations
+# clipped (2026-12-10)
+CALIB_EARLY = (0.005, 0.01, 0.02, 0.03, 0.04)
+LOADER_RESTARTS = 20
 VALIDATE_MINUTES = 15
 VALIDATION_CROPS = 1024
 
@@ -209,7 +214,8 @@ def main() -> int:
     params = [p for p in qat.parameters() if p.requires_grad]
     optimizer = torch.optim.Adam(params, lr=LR)
     budget = hours * 3600
-    calib_at = [k * CALIB_EVERY * budget for k in range(1, int(CALIB_UNTIL / CALIB_EVERY) + 1)]
+    calib_at = [f * budget for f in CALIB_EARLY] + \
+        [k * CALIB_EVERY * budget for k in range(1, int(CALIB_UNTIL / CALIB_EVERY) + 1)]
     state = {"model": args.model, "channels": spec["channels"], "hours": hours, "seconds": 0.0,
              "step": 0, "validation": [], "best": -math.inf, "calibrations": [],
              "macs_per_pixel": None}
@@ -226,17 +232,26 @@ def main() -> int:
     else:
         with torch.no_grad():
             state["macs_per_pixel"] = qi_macs(base)
+        # the float model's scales are a start (the integer path with unit scales is not);
+        # then the integer path's own
         qi.calibrate(qat.eval(), batches, quantile=QUANTILE)
-        state["calibrations"].append({"step": 0, "seconds": 0.0})
+        info = qi.calibrate_int(qat, batches, quantile=QUANTILE)
+        state["calibrations"].append({"step": 0, "seconds": 0.0,
+                                      "change": info["max_change_per_pass"]})
+        print(f"  step-0 scales: float model, then integer path (change per pass "
+              f"x{', x'.join(f'{c:.2f}' for c in info['max_change_per_pass'])})", flush=True)
     qat.train()
     val = validation_crops(args.pairs)
     data = dataset(args.pairs, "exclude")
-    sampler = EndlessSampler(sample_weights(data), seed=state["step"])
     # 4 workers, no pinned memory: on Windows each worker reserves about 2.4 GB of commit, and
     # with 6 workers the run hit "paging file too small" (error 1455) when anything else ran
-    loader = torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler, num_workers=4,
-                                         collate_fn=collate,
-                                         drop_last=True, persistent_workers=True, pin_memory=False)
+    def make_loader():
+        sampler = EndlessSampler(sample_weights(data), seed=state["step"])
+        return torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler, num_workers=4,
+                                           collate_fn=collate, drop_last=True,
+                                           persistent_workers=True, pin_memory=False)
+
+    loader = make_loader()
     print(f"{args.model}: {spec['channels']} channels, {state['macs_per_pixel']:.0f} MAC/pixel, "
           f"{len(data)} training frame items, {hours} h", flush=True)
 
@@ -247,7 +262,17 @@ def main() -> int:
 
     def validate() -> None:
         qat.eval()
-        tables = qi.export_int(qat)
+        try:
+            tables = qi.export_int(qat)
+        except ValueError as err:
+            # a requant multiplier past the integer format: measure the scales again (with
+            # the floors of calibrate_int) and export once more; a second failure stops the run
+            info = qi.calibrate_int(qat, batches, quantile=QUANTILE)
+            state["calibrations"].append({"step": state["step"], "seconds": state["seconds"],
+                                          "change": info["max_change_per_pass"],
+                                          "reason": f"export failed: {err}"})
+            print(f"  export failed ({err}); scales recalibrated, exporting again", flush=True)
+            tables = qi.export_int(qat)
         gain = held_out_gain(integer_runner(tables, device), val, device)
         qat.train()
         state["validation"].append({"step": state["step"], "hours": state["seconds"] / 3600,
@@ -270,9 +295,27 @@ def main() -> int:
     last_val = state["seconds"]
     loss_sum = torch.zeros((), device=device)
     loss_n = 0
-    for batch in loader:
-        if state["seconds"] >= budget:
-            break
+    batches_in = iter(loader)
+    while state["seconds"] < budget:
+        try:
+            batch = next(batches_in)
+        except (OSError, RuntimeError) as err:
+            # Windows can run short of system resources for a while (error 1450 in the loader's
+            # pipes and shared memory stopped two attempts on 2026-12-10): wait, start the
+            # loader workers again, go on. The wait is not counted as training time.
+            if not system_short(err):
+                raise
+            state["loader_restarts"] = state.get("loader_restarts", 0) + 1
+            if state["loader_restarts"] > LOADER_RESTARTS:
+                raise
+            print(f"  loader stopped at step {state['step']} ({err.__class__.__name__}: "
+                  f"{str(err)[:80]}); restart {state['loader_restarts']} in 60 s", flush=True)
+            del batches_in, loader
+            time.sleep(60)
+            loader = make_loader()
+            batches_in = iter(loader)
+            tick = time.time()
+            continue
         lr = LR * (0.1 if state["seconds"] >= DECAY_AT * budget else 1.0)
         for group in optimizer.param_groups:
             group["lr"] = lr
@@ -316,11 +359,14 @@ def main() -> int:
             loss_n = 0
         if calib_at and len(state["calibrations"]) <= len(calib_at) \
                 and state["seconds"] >= calib_at[len(state["calibrations"]) - 1]:
-            qi.calibrate(qat.eval(), batches, quantile=QUANTILE)
+            info = qi.calibrate_int(qat.eval(), batches, quantile=QUANTILE)
             qat.train()
-            state["calibrations"].append({"step": state["step"], "seconds": state["seconds"]})
-            print(f"  scales recalibrated ({len(state['calibrations']) - 1} of {len(calib_at)})",
-                  flush=True)
+            state["calibrations"].append({"step": state["step"], "seconds": state["seconds"],
+                                          "change": info["max_change_per_pass"],
+                                          "clipped_before": info["clipped_before"]})
+            print(f"  scales recalibrated ({len(state['calibrations']) - 1} of {len(calib_at)}); "
+                  f"clipped before {100 * info['clipped_before']:.3f}% (worst point); change per "
+                  f"pass x{', x'.join(f'{c:.2f}' for c in info['max_change_per_pass'])}", flush=True)
             tick = time.time()
         if state["seconds"] - last_val >= VALIDATE_MINUTES * 60:
             validate()
@@ -332,6 +378,15 @@ def main() -> int:
     print(f"{args.model} done: {state['step']} steps, best held-out integer gain "
           f"{state['best']:+.4f} dB", flush=True)
     return 0
+
+
+def system_short(err: BaseException) -> bool:
+    """Windows out of system resources or memory for the moment (errors 1450, 1455), or a
+    loader worker that died of it."""
+    text = str(err)
+    return getattr(err, "winerror", None) in (1450, 1455) or "1450" in text or "1455" in text \
+        or "Insufficient system resources" in text or "paging file" in text \
+        or "DataLoader worker" in text
 
 
 def qi_macs(base) -> float:

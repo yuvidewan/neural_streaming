@@ -466,6 +466,38 @@ each share), and the held-out crops used to pick the checkpoint are drawn with t
 from a fixed seed. The trainer saves a resume point with every 15-minute check, so a stopped run
 continues from there.
 
+**Third addendum to amendment 1b (2026-12-10, after the first full-filter run failed and before
+its restart).** The first full run stopped at 0.75 h and is discarded. Its held-out integer gain
+was still −0.09 dB at 0.5 h, where phase 1 had been at +0.2 to +0.3 dB. There were three causes:
+1. **Scales fixed too early.** The activation scales came from the untrained model at step 0
+   and stayed until the first recalibration at 5% (0.6 h). Activations grew while training, so
+   15–50% of the values at each clamp were cut off, and the model learned to depend on that.
+2. **Measured on the wrong path.** Recalibration measured the float path, which has no clamps.
+   After training with clamps, its residual stream reached 242 where the integer path held
+   under 2. The new scales were up to 400 times too large, the loss jumped, and one channel
+   that never fires kept the fixed floor of 1e-4. That gave a requant multiplier past 2^14, and
+   the integer export at 0.75 h failed. It failed again on every restart from 0.5 h.
+3. **Windows out of resources.** Two restarts stopped on error 1450 in the data loader.
+
+The fixes, set before the restart:
+- Scales are measured on the integer path itself, with rounding and clamps on, taking each
+  value just before its clamp (three passes, quantile 0.9999 as before).
+- At step 0 the float scales are only the starting point.
+- Calibration runs at 0.5, 1, 2, 3 and 4% of the run, then every 5% until 50% as before.
+- A channel that never fires gets 1% of its tensor's median scale.
+- An export that still fails triggers one more calibration, logged.
+- A requant constant too large for int32 stops the export instead of wrapping.
+- The loader restarts after a 60 s wait on errors 1450 and 1455, at most 20 times.
+- Every calibration logs the share of values past each clamp.
+
+Recalibrating the discarded model this way does not rescue it (−29 dB), so the full filter
+starts again from scratch. The 0.5 h loss is the only cost.
+
+Early check on the restarted run: at the 0.5 h validation the held-out integer gain must be
+above 0 dB. Also, after the first hour, no calibration may find more than 1% of values past a
+clamp. If either fails, the chain is stopped and the plan is discussed with the user before
+any further training. The gates themselves do not change.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

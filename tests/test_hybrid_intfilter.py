@@ -294,3 +294,74 @@ def test_int8_matmul_path_is_exact_at_full_range():
     b = qi.int_forward_torch(tt, y, u, v, level, int8=True)
     for x, z in zip(a, b):
         assert torch.equal(x, z)
+
+
+# --------------------------------------------------------------------------------------------
+# calibration on the integer path (2026-12-10 fix)
+# --------------------------------------------------------------------------------------------
+
+
+def _clipped_share(qat, batch):
+    """Share of values past their clamp, per measuring point, on the integer path."""
+    st = qat.stats_int(*batch)
+    out = [float((t > ACT * qat.s_h.view(1, -1, 1, 1)).float().mean()) for t in st["h"]]
+    out += [float((t > ACT * qat.s_r[i].view(1, -1, 1, 1)).float().mean())
+            for i, t in enumerate(st["r"])]
+    return out
+
+
+ACT = qi.ACT_MAX
+
+
+def _batch(seed=7):
+    y, u, v = frames(4, 64, 64, seed=seed)
+    return (y.float() / 255, u.float() / 255, v.float() / 255, torch.arange(4) * 3)
+
+
+def test_calibrate_int_undoes_scales_far_too_small_or_large():
+    batch = _batch()
+    for factor in (0.01, 100.0):
+        qat = calibrated()
+        reference = [t.clone() for t in (qat.s_h, qat.s_r)]
+        qat.s_h.mul_(factor)
+        qat.s_r.mul_(factor)
+        qi.calibrate_int(qat, [batch], passes=4)
+        assert max(_clipped_share(qat, batch)) < 2e-3
+        # back near the float model's scales (this untrained model's two paths agree)
+        ratio = torch.cat([(qat.s_h / reference[0]).flatten(), (qat.s_r / reference[1]).flatten()])
+        assert ratio.max() < 1.5 and ratio.min() > 0.5
+
+
+def test_calibrate_int_floors_a_dead_channel_relative_to_its_layer():
+    qat = calibrated()
+    with torch.no_grad():
+        qat.base.head.weight.mul_(1000.0)     # large activations, so large layer multipliers
+        qat.base.body[0].bias[3] = -1e4       # channel 3 of the block's middle ReLU never fires
+    batch = _batch()
+    qi.calibrate(qat, [batch])
+    assert float(qat.s_r[0, 3]) == pytest.approx(1e-4)
+    with pytest.raises(ValueError):
+        qi.export_int(qat)                    # the fixed floor overflows the multiplier
+    qi.calibrate_int(qat, [batch])
+    others = torch.cat([qat.s_r[0, :3], qat.s_r[0, 4:]])
+    assert float(qat.s_r[0, 3]) == pytest.approx(0.01 * float(qat.s_r[0].median()), rel=1e-5)
+    assert float(qat.s_r[0, 3]) < float(others.min())
+    qi.export_int(qat)                        # now it exports (this model's gains are too
+                                              # extreme for a fake-quant comparison)
+
+
+def test_integer_network_follows_fake_quant_after_calibrate_int():
+    qat = calibrated()
+    qi.calibrate_int(qat, [_batch()])
+    tt = qi.tables_to_torch(qi.export_int(qat), "cpu")
+    y, u, v = frames(2, 64, 96, seed=5)
+    level = torch.tensor([2, 11])
+    with torch.no_grad():
+        fy, fu, fv = qat(y.float() / 255, u.float() / 255, v.float() / 255, level)
+    iy, iu, iv = qi.int_forward_torch(tt, y, u, v, level)
+    for f, i, d in zip((fy, fu, fv), (iy, iu, iv), (y, u, v)):
+        diff = (to_uint8(f).int() - i.int()).abs()
+        moved = (i.int() - d.int()).abs()
+        assert moved.float().mean() > 0.5
+        assert diff.float().mean() < 0.05 * moved.float().mean() + 0.05
+        assert diff.max() <= 3
