@@ -10,7 +10,8 @@ L=$O/phase2.log
 T=$O/train.log
 E="$PY -u scripts/hybrid_v2_eval.py"
 log() { echo "[$(date '+%m-%d %H:%M')] $*" >> $L; }
-running() { powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -match 'hybrid_v2_train.py' }) { exit 0 } else { exit 1 }"; }
+# python processes only (the PowerShell query's own command line contains the script name)
+running() { powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { \$_.CommandLine -match 'hybrid_v2_train' }) { exit 0 } else { exit 1 }"; }
 train() {
   m=$1
   grep -q "\"done\": true" C:/hybrid_scratch/v2_$m/state.json 2>/dev/null && return 0
