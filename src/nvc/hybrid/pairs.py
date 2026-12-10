@@ -225,3 +225,65 @@ class PairDataset:
         chroma = torch.from_numpy(np.ascontiguousarray(np.stack(chromas)))
         level = qp_level(info["qps"][f]) if info is not None else crf_level(record["crfs"][version])
         return luma, chroma, level
+
+
+class UpPairDataset(PairDataset):
+    """The upscaler's pairs (amendment 1b-2): records with `low_width`, whose decoded versions
+    are half-size. One item = one frame of one version: an aligned crop of `crop` full-size
+    pixels (corner on a 32-pixel grid, the half-size frame's macroblock grid) and the matching
+    half-size crop, with a random horizontal flip. Returns (source luma uint8 [1, c, c],
+    half-size decoded luma [1, c/2, c/2], source chroma [2, c/2, c/2], half-size decoded chroma
+    [2, c/4, c/4], level)."""
+
+    def __init__(self, root: Path, names: Iterable[str], crop: int = 256,
+                 holdout: str | None = None) -> None:
+        self.temporal = False
+        self.root, self.names, self.crop, self.align = Path(root), list(names), crop, 32
+        self.items = []
+        counts = []
+        for s, name in enumerate(self.names):
+            if not is_complete(self.root, name):
+                raise FileNotFoundError(f"pair set {name} in {self.root} is not complete")
+            index = json.loads((self.root / f"{name}.json").read_text(encoding="utf-8"))
+            for record in index["records"]:
+                if "low_width" not in record or record["width"] < crop or record["height"] < crop:
+                    continue
+                if holdout is not None and is_holdout(name, record) != (holdout == "only"):
+                    continue
+                for version in range(len(record["crfs"])):
+                    self.items.append((s, version, record))
+                    counts.append(record["frames"])
+        if not self.items:
+            raise ValueError("no upscaler record is large enough for the crop")
+        self.cumulative = np.cumsum(counts)
+        self._maps = {}
+
+    def __getitem__(self, index: int):
+        import torch
+        item = int(np.searchsorted(self.cumulative, index, side="right"))
+        f = index - (int(self.cumulative[item - 1]) if item else 0)
+        s, version, record = self.items[item]
+        w, h, n = record["width"], record["height"], record["frames"]
+        lw, lh = record["low_width"], record["low_height"]
+        frame, low = w * h * 3 // 2, lw * lh * 3 // 2
+        data = self._map(s)
+        src = data[record["offset"] + f * frame: record["offset"] + (f + 1) * frame]
+        start = record["offset"] + n * frame + (version * n + f) * low
+        dec = data[start:start + low]
+        c, a = self.crop, self.align
+        y0 = random.randint(0, (h - c) // a) * a
+        x0 = random.randint(0, (w - c) // a) * a
+        flip = random.random() < 0.5
+
+        def cut(flat, fw, fh, scale):
+            yp, up, vp = fair.split_planes(np.asarray(flat), fw, fh)
+            cc, yy, xx = c // scale, y0 // scale, x0 // scale
+            out = [yp[0, yy:yy + cc, xx:xx + cc], up[0, yy // 2:(yy + cc) // 2, xx // 2:(xx + cc) // 2],
+                   vp[0, yy // 2:(yy + cc) // 2, xx // 2:(xx + cc) // 2]]
+            return [np.ascontiguousarray(p[:, ::-1] if flip else p) for p in out]
+
+        ys, us, vs = cut(src, w, h, 1)
+        yd, ud, vd = cut(dec, lw, lh, 2)
+        level = qp_level(record["versions"][version]["qps"][f])
+        return (torch.from_numpy(ys[None]), torch.from_numpy(yd[None]),
+                torch.from_numpy(np.stack([us, vs])), torch.from_numpy(np.stack([ud, vd])), level)

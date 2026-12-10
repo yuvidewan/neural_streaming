@@ -1,4 +1,5 @@
-"""Phase-2 filter training (docs/PLAN_hybrid.md, amendment 1b and its addenda).
+"""Phase-2 training (docs/PLAN_hybrid.md, amendments 1b and 1b-2 and their addenda): the full,
+light and temporal filters and the full and light 2x upscalers.
 
 Integer-aware from step 0: the model is a `QATFilter` (fake quantisation exactly as in the H2
 fine-tune) on a freshly initialised `PostFilter`. Activation scales are calibrated per channel
@@ -9,6 +10,8 @@ integer reference. Batches draw 70% camera, 15% screen and 15% animation frames 
 The run resumes from its last 15-minute save after a stop.
 
     python scripts/hybrid_v2_train.py --model full --out C:/hybrid_scratch/v2_full
+
+Upscaler runs read their pairs from C:/hybrid_scratch/pairs_v2 (the up_* sets).
 """
 
 from __future__ import annotations
@@ -26,15 +29,26 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 import hybrid_pilot as pilot  # noqa: E402
-from hybrid import crops_gain, int_runner, save_tables, write_json  # noqa: E402
+from hybrid import save_tables, write_json  # noqa: E402
 from nvc.hybrid import intfilter as qi  # noqa: E402
 from nvc.hybrid import pairs as hp  # noqa: E402
-from nvc.hybrid.filter import PostFilter  # noqa: E402
+from nvc.hybrid.filter import PostFilter, UpFilter, bilinear2x_int  # noqa: E402
 
-MODELS = {"full": {"channels": 48, "hours": 12.0}, "light": {"channels": 32, "hours": 8.0}}
-GROUPS = {"camera": (["davis_v2", "vimeo4_v2", "vimeo5_v2", "davis360_v2"], 0.70),
-          "screen": (["screen_v2"], 0.15),
-          "animation": (["anim_v2", "anim_half_v2"], 0.15)}
+MODELS = {"full": {"channels": 48, "hours": 12.0, "kind": "filter"},
+          "light": {"channels": 32, "hours": 8.0, "kind": "filter"},
+          "temporal": {"channels": 48, "hours": 12.0, "kind": "temporal"},
+          "up_full": {"channels": 48, "hours": 12.0, "kind": "up"},
+          "up_light": {"channels": 32, "hours": 8.0, "kind": "up"}}
+FILTER_GROUPS = {"camera": (["davis_v2", "vimeo4_v2", "vimeo5_v2", "davis360_v2"], 0.70),
+                 "screen": (["screen_v2"], 0.15),
+                 "animation": (["anim_v2", "anim_half_v2"], 0.15)}
+UP_GROUPS = {"camera": (["up_davis", "up_vimeo4", "up_vimeo5"], 0.70),
+             "screen": (["up_screen"], 0.15),
+             "animation": (["up_anim"], 0.15)}
+DEFAULT_PAIRS = {"filter": Path("D:/hybrid_pairs"), "temporal": Path("D:/hybrid_pairs"),
+                 "up": Path("C:/hybrid_scratch/pairs_v2")}
+GROUPS = FILTER_GROUPS
+KIND = "filter"
 LR, DECAY_AT, BATCH, CROP, QUANTILE = 5e-4, 0.75, 32, 256, 0.9999
 CALIB_EVERY, CALIB_UNTIL = 0.05, 0.50
 VALIDATE_MINUTES = 15
@@ -44,7 +58,7 @@ VALIDATION_CROPS = 1024
 SMOKE = False      # --smoke: train on whichever sets are complete (never for a real run)
 
 
-def sets_all(root: Path = Path("D:/hybrid_pairs")) -> list[str]:
+def sets_all(root: Path) -> list[str]:
     names = [s for group, _ in GROUPS.values() for s in group]
     if SMOKE:
         return [s for s in names if hp.is_complete(root, s)]
@@ -81,9 +95,35 @@ class EndlessSampler(torch.utils.data.Sampler):
                                          generator=self.gen).tolist()
 
 
+def dataset(root: Path, holdout: str):
+    if KIND == "up":
+        return hp.UpPairDataset(root, sets_all(root), CROP, holdout=holdout)
+    return hp.PairDataset(root, sets_all(root), CROP, holdout=holdout, temporal=KIND == "temporal")
+
+
+def collate(items: list) -> tuple:
+    """A list of dataset items -> one batch (tensors stacked, levels as a long tensor)."""
+    return tuple(torch.stack(list(parts)) if torch.is_tensor(parts[0]) else torch.tensor(parts)
+                 for parts in zip(*items))
+
+
+def unpack(batch: tuple, device) -> tuple:
+    """A batch -> (inputs (y, u, v) in [0, 1], prev or None, target (y, u, v), level)."""
+    batch = [t.to(device, non_blocking=True) for t in batch]
+    level = batch[-1]
+    if KIND == "up":
+        ys, yd, cs, cd = (t.float().div_(255.0) for t in batch[:4])
+        return (yd, cd[:, 0:1], cd[:, 1:2]), None, (ys, cs[:, 0:1], cs[:, 1:2]), level
+    luma, chroma = batch[0].float().div_(255.0), batch[1].float().div_(255.0)
+    src = (luma[:, 0:1], chroma[:, 0:1], chroma[:, 1:2])
+    dec = (luma[:, 1:2], chroma[:, 2:3], chroma[:, 3:4])
+    prev = (luma[:, 2:3], chroma[:, 4:5], chroma[:, 5:6]) if KIND == "temporal" else None
+    return dec, prev, src, level
+
+
 def validation_crops(root: Path) -> tuple:
-    """Fixed held-out crops, in the same group shares, from a fixed seed."""
-    held = hp.PairDataset(root, sets_all(root), CROP, holdout="only")
+    """Fixed held-out crops, in the same group shares, from a fixed seed (a batch tuple)."""
+    held = dataset(root, "only")
     weights = sample_weights(held)
     gen = torch.Generator().manual_seed(20261210)
     picks = torch.multinomial(weights, VALIDATION_CROPS, replacement=False, generator=gen)
@@ -91,12 +131,11 @@ def validation_crops(root: Path) -> tuple:
     random.seed(20261210)
     items = [held[int(i)] for i in picks]
     random.setstate(state)
-    return (torch.stack([i[0] for i in items]), torch.stack([i[1] for i in items]),
-            torch.tensor([i[2] for i in items]))
+    return collate(items)
 
 
 def calibration_batches(root: Path, device, count: int = 16, seed: int = 7) -> list:
-    data = hp.PairDataset(root, sets_all(root), CROP, holdout="exclude")
+    data = dataset(root, "exclude")
     weights = sample_weights(data)
     gen = torch.Generator().manual_seed(seed)
     state = random.getstate()
@@ -104,26 +143,55 @@ def calibration_batches(root: Path, device, count: int = 16, seed: int = 7) -> l
     out = []
     for _ in range(count):
         items = [data[int(i)] for i in torch.multinomial(weights, BATCH, generator=gen)]
-        luma = torch.stack([i[0] for i in items]).to(device)
-        chroma = torch.stack([i[1] for i in items]).to(device)
-        level = torch.tensor([i[2] for i in items], device=device)
-        _, dec = pilot.split_batch(luma, chroma)
-        out.append((*dec, level))
+        dec, prev, _, level = unpack(collate(items), device)
+        out.append((*dec, level, *(prev or ())))
     random.setstate(state)
     return out
+
+
+def integer_runner(tables, device, chunk: int = 5):
+    tt = qi.tables_to_torch(tables, device)
+
+    def run(y, u, v, level, prev=None):
+        outs = []
+        for i in range(0, len(level), chunk):
+            p = None if prev is None else tuple(t[i:i + chunk] for t in prev)
+            outs.append(qi.int_forward_torch(tt, y[i:i + chunk], u[i:i + chunk], v[i:i + chunk],
+                                             level[i:i + chunk], fp32=device.type == "cuda", prev=p))
+        return tuple(torch.cat([o[j] for o in outs]) for j in range(3))
+    return run
+
+
+def held_out_gain(run, val, device, batch: int = 64) -> float:
+    """Mean held-out gain (dB, 6:1:1) of an integer network over the fixed crops, against
+    "off": the decoded frame for a filter, the integer bilinear upscale for the upscaler."""
+    gains = []
+    for i in range(0, len(val[-1]), batch):
+        part = tuple(t[i:i + batch] for t in val)
+        dec, prev, src, level = unpack(part, device)
+        dec8 = tuple(torch.round(t * 255.0).to(torch.uint8) for t in dec)
+        prev8 = None if prev is None else tuple(torch.round(t * 255.0).to(torch.uint8) for t in prev)
+        out = tuple(o.float().div(255.0) for o in run(*dec8, level, prev8))
+        off = (tuple(bilinear2x_int(t).float().div(255.0) for t in dec8) if KIND == "up" else dec)
+        base = pilot.weighted_mse(off, src).clamp_min(1e-12)
+        gains.append(10.0 * torch.log10(base / pilot.weighted_mse(out, src).clamp_min(1e-12)))
+    return float(torch.cat(gains).mean())
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=list(MODELS), required=True)
-    ap.add_argument("--pairs", type=Path, default=Path("D:/hybrid_pairs"))
+    ap.add_argument("--pairs", type=Path, help="default: D:/hybrid_pairs, upscalers C:/hybrid_scratch/pairs_v2")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--hours", type=float, help="override (smoke tests only)")
     ap.add_argument("--smoke", action="store_true", help="use whichever sets are complete")
     args = ap.parse_args()
-    global SMOKE
+    global SMOKE, KIND, GROUPS
     SMOKE = args.smoke
     spec = MODELS[args.model]
+    KIND = spec["kind"]
+    GROUPS = UP_GROUPS if KIND == "up" else FILTER_GROUPS
+    args.pairs = args.pairs or DEFAULT_PAIRS[KIND]
     hours = args.hours or spec["hours"]
     device = torch.device("cuda")
     torch.backends.cudnn.benchmark = True
@@ -132,8 +200,11 @@ def main() -> int:
     torch.manual_seed(0)
     random.seed(0)
     np.random.seed(0)
-    base = PostFilter({"unshuffle": 4, "channels": spec["channels"], "body": 6,
-                       "tail_init_std": 0.001}).to(device)
+    if KIND == "up":
+        base = UpFilter({"channels": spec["channels"], "body": 6, "tail_init_std": 0.001}).to(device)
+    else:
+        base = PostFilter({"unshuffle": 4, "channels": spec["channels"], "body": 6,
+                           "tail_init_std": 0.001, "temporal": KIND == "temporal"}).to(device)
     qat = qi.QATFilter(base).to(device)
     params = [p for p in qat.parameters() if p.requires_grad]
     optimizer = torch.optim.Adam(params, lr=LR)
@@ -159,9 +230,10 @@ def main() -> int:
         state["calibrations"].append({"step": 0, "seconds": 0.0})
     qat.train()
     val = validation_crops(args.pairs)
-    data = hp.PairDataset(args.pairs, sets_all(args.pairs), CROP, holdout="exclude")
+    data = dataset(args.pairs, "exclude")
     sampler = EndlessSampler(sample_weights(data), seed=state["step"])
     loader = torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler, num_workers=6,
+                                         collate_fn=collate,
                                          drop_last=True, persistent_workers=True, pin_memory=True)
     print(f"{args.model}: {spec['channels']} channels, {state['macs_per_pixel']:.0f} MAC/pixel, "
           f"{len(data)} training frame items, {hours} h", flush=True)
@@ -174,7 +246,7 @@ def main() -> int:
     def validate() -> None:
         qat.eval()
         tables = qi.export_int(qat)
-        gain = crops_gain(int_runner(tables, device), val, device)
+        gain = held_out_gain(integer_runner(tables, device), val, device)
         qat.train()
         state["validation"].append({"step": state["step"], "hours": state["seconds"] / 3600,
                                     "int_gain_db": gain})
@@ -196,16 +268,15 @@ def main() -> int:
     last_val = state["seconds"]
     loss_sum = torch.zeros((), device=device)
     loss_n = 0
-    for luma, chroma, level in loader:
+    for batch in loader:
         if state["seconds"] >= budget:
             break
         lr = LR * (0.1 if state["seconds"] >= DECAY_AT * budget else 1.0)
         for group in optimizer.param_groups:
             group["lr"] = lr
-        luma, chroma = luma.to(device, non_blocking=True), chroma.to(device, non_blocking=True)
-        src, dec = pilot.split_batch(luma, chroma)
+        dec, prev, src, level = unpack(batch, device)
         optimizer.zero_grad(set_to_none=True)
-        loss = pilot.weighted_mse(qat(*dec, level.to(device, non_blocking=True)), src).mean()
+        loss = pilot.weighted_mse(qat(*dec, level, prev), src).mean()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(params, 1.0)
         optimizer.step()
@@ -243,9 +314,17 @@ def main() -> int:
     return 0
 
 
-def qi_macs(base: PostFilter) -> float:
-    from nvc.hybrid.filter import macs_per_pixel
-    return float(macs_per_pixel(base))
+def qi_macs(base) -> float:
+    """Multiply-adds per output luma pixel at 1080p output."""
+    from nvc.hybrid.filter import count_macs
+    dev = next(base.parameters()).device
+    lv = torch.zeros(1, dtype=torch.long, device=dev)
+    if isinstance(base, UpFilter):
+        y, u = torch.zeros(1, 1, 540, 960, device=dev), torch.zeros(1, 1, 270, 480, device=dev)
+        return count_macs(lambda: base(y, u, u.clone(), lv)) / (1920 * 1080)
+    y, u = torch.zeros(1, 1, 1080, 1920, device=dev), torch.zeros(1, 1, 540, 960, device=dev)
+    prev = (y, u, u.clone()) if base.temporal else None
+    return count_macs(lambda: base(y, u, u.clone(), lv, prev)) / (1920 * 1080)
 
 
 if __name__ == "__main__":
