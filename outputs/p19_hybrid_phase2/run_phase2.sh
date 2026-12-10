@@ -28,7 +28,10 @@ log "phase 2 chain start"
 while running; do sleep 60; done          # a training run started by the earlier chain
 train full
 train light
-until grep -q "ANCHORS DONE" $O/anchors.log 2>/dev/null; do sleep 60; done
+# anchors only now, with nothing else running (next to training they ran the PC out of memory)
+FIVE=x264_lowdelay,x264_default,x264_veryfast_lowdelay,nvenc_lowlatency,qsv_lowdelay
+step anchors --set camera1080 --bases x264_default_visual,$FIVE
+for s in camera720 camera480 screen anim; do step anchors --set $s --bases $FIVE; done
 for b in x264_lowdelay x264_default x264_veryfast_lowdelay nvenc_lowlatency qsv_lowdelay x264_default_visual; do
   [ -f configs/hybrid_v2_map_full_$b.json ] || step fit-map --model full --base $b
 done

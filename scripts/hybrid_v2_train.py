@@ -232,9 +232,11 @@ def main() -> int:
     val = validation_crops(args.pairs)
     data = dataset(args.pairs, "exclude")
     sampler = EndlessSampler(sample_weights(data), seed=state["step"])
-    loader = torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler, num_workers=6,
+    # 4 workers, no pinned memory: on Windows each worker reserves about 2.4 GB of commit, and
+    # with 6 workers the run hit "paging file too small" (error 1455) when anything else ran
+    loader = torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler, num_workers=4,
                                          collate_fn=collate,
-                                         drop_last=True, persistent_workers=True, pin_memory=True)
+                                         drop_last=True, persistent_workers=True, pin_memory=False)
     print(f"{args.model}: {spec['channels']} channels, {state['macs_per_pixel']:.0f} MAC/pixel, "
           f"{len(data)} training frame items, {hours} h", flush=True)
 
