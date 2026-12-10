@@ -1,0 +1,56 @@
+{
+ "set": "screen_dev",
+ "plan": "docs/PLAN_hybrid.md amendment 1b",
+ "use": "development only; never trained on, never in the final test",
+ "library": "C:\\Users\\Aditya\\AppData\\Local\\Programs\\Python\\Python311\\Lib",
+ "videos": [
+  {
+   "name": "screen1001_typing",
+   "path": "screen1001_typing_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "scene": "typing",
+   "seed": 1001,
+   "sha256": "511ea6f5d9ff631e378fe0339d12e286879eee6e55ab69af4002fc1c74334608",
+   "held_out": false
+  },
+  {
+   "name": "screen1002_terminal",
+   "path": "screen1002_terminal_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "scene": "terminal",
+   "seed": 1002,
+   "sha256": "2091b86ada162f7c6a65c05dcb93d5e58d3e1013d0ad60c61df373c8e7b33bfc",
+   "held_out": false
+  },
+  {
+   "name": "screen1003_spreadsheet",
+   "path": "screen1003_spreadsheet_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "scene": "spreadsheet",
+   "seed": 1003,
+   "sha256": "5a0bbb20c756c4f90faa2d9c8b3b52265b88e6d6c157053d001cbd686703f900",
+   "held_out": false
+  },
+  {
+   "name": "screen1004_slides",
+   "path": "screen1004_slides_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "scene": "slides",
+   "seed": 1004,
+   "sha256": "ab2a0e2d991367ee9bd3b7da792ef9f0b36f0dc7bdbe2191b18fe5822a9b9849",
+   "held_out": false
+  }
+ ]
+}
