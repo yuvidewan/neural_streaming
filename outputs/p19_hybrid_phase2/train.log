@@ -461,3 +461,4 @@ full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   step    30000  loss 4.061e-04  0.49 h
   [held-out, integer] step 30711 (0.50 h): -0.2169 dB  new best
   step    31000  loss 4.085e-04  0.51 h
+[12-10 21:22] ---- held-out score switched to total error (user decision); resuming from the 0.5 h save ----

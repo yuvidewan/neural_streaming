@@ -512,6 +512,18 @@ problems were the clipping it depended on and the export crash.
 
 Changing the score, or this check, is now the user's decision.
 
+**Decision (the user, 2026-12-10, before the run resumed).**
+- **Score.** The held-out score is the gain on total squared error (6:1:1) over all 1,024
+  held-out crops, and it picks the checkpoint. Per-group gains are logged.
+- **Resume.** The run resumes from its 0.5 h save. Checkpoint choice starts again from that
+  save, re-scored at +0.164 dB.
+- **Early check.** Its 0.5 h bar is read on the new score, so it passes. The clipping bar still
+  applies: after the first hour, no calibration may find more than 1% of values past a clamp.
+- **Unchanged.** The gates themselves are not affected.
+
+A resume test on a copy of the save ran the extra calibrations at once and reached +0.194 dB.
+Clipping stayed at 0.036%, so the restarted model does not depend on clipped values.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

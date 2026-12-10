@@ -127,7 +127,8 @@ def unpack(batch: tuple, device) -> tuple:
 
 
 def validation_crops(root: Path) -> tuple:
-    """Fixed held-out crops, in the same group shares, from a fixed seed (a batch tuple)."""
+    """Fixed held-out crops, in the same group shares, from a fixed seed: (batch tuple, the
+    group of each crop)."""
     held = dataset(root, "only")
     weights = sample_weights(held)
     gen = torch.Generator().manual_seed(20261210)
@@ -136,7 +137,11 @@ def validation_crops(root: Path) -> tuple:
     random.seed(20261210)
     items = [held[int(i)] for i in picks]
     random.setstate(state)
-    return collate(items)
+    group_of = {s: g for g, (names, _) in GROUPS.items() for s in names}
+    groups = [group_of[held.names[held.items[int(np.searchsorted(held.cumulative, int(i),
+                                                                  side="right"))][0]]]
+              for i in picks]
+    return collate(items), groups
 
 
 def calibration_batches(root: Path, device, count: int = 16, seed: int = 7) -> list:
@@ -167,10 +172,18 @@ def integer_runner(tables, device, chunk: int = 5):
     return run
 
 
-def held_out_gain(run, val, device, batch: int = 64) -> float:
-    """Mean held-out gain (dB, 6:1:1) of an integer network over the fixed crops, against
-    "off": the decoded frame for a filter, the integer bilinear upscale for the upscaler."""
-    gains = []
+def held_out_gain(run, val, device, batch: int = 64) -> dict[str, float]:
+    """Held-out gain (dB) of an integer network over the fixed crops against "off" (the
+    decoded frame for a filter, the integer bilinear upscale for the upscaler), on total
+    squared error (6:1:1): 10 log10(sum of off's errors / sum of the network's), over all
+    crops ("all", which picks the checkpoint) and per group.
+
+    Not the mean of per-crop dB, which the first two phase-2 runs used: some screen crops are
+    lossless after H.264 (PSNR capped at 120 dB), a change of one level there costs 30-76 dB on
+    that crop, and a few such crops pulled the mean below zero while total error fell in every
+    group (decided by the user, 2026-12-10)."""
+    val, groups = val
+    off_e, out_e = [], []
     for i in range(0, len(val[-1]), batch):
         part = tuple(t[i:i + batch] for t in val)
         dec, prev, src, level = unpack(part, device)
@@ -178,9 +191,15 @@ def held_out_gain(run, val, device, batch: int = 64) -> float:
         prev8 = None if prev is None else tuple(torch.round(t * 255.0).to(torch.uint8) for t in prev)
         out = tuple(o.float().div(255.0) for o in run(*dec8, level, prev8))
         off = (tuple(bilinear2x_int(t).float().div(255.0) for t in dec8) if KIND == "up" else dec)
-        base = pilot.weighted_mse(off, src).clamp_min(1e-12)
-        gains.append(10.0 * torch.log10(base / pilot.weighted_mse(out, src).clamp_min(1e-12)))
-    return float(torch.cat(gains).mean())
+        off_e.append(pilot.weighted_mse(off, src).double().cpu())
+        out_e.append(pilot.weighted_mse(out, src).double().cpu())
+    off_e, out_e = torch.cat(off_e), torch.cat(out_e)
+    result = {"all": float(10.0 * torch.log10(off_e.sum() / out_e.sum()))}
+    for g in GROUPS:
+        m = torch.tensor([x == g for x in groups])
+        if m.any():
+            result[g] = float(10.0 * torch.log10(off_e[m].sum() / out_e[m].sum()))
+    return result
 
 
 def main() -> int:
@@ -273,10 +292,12 @@ def main() -> int:
                                           "reason": f"export failed: {err}"})
             print(f"  export failed ({err}); scales recalibrated, exporting again", flush=True)
             tables = qi.export_int(qat)
-        gain = held_out_gain(integer_runner(tables, device), val, device)
+        gains = held_out_gain(integer_runner(tables, device), val, device)
+        gain = gains["all"]
         qat.train()
         state["validation"].append({"step": state["step"], "hours": state["seconds"] / 3600,
-                                    "int_gain_db": gain})
+                                    "int_gain_db": gain, "groups": gains,
+                                    "score": "total_error"})
         better = gain > state["best"]
         if better:
             state["best"] = gain
@@ -284,12 +305,21 @@ def main() -> int:
                         "s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "step": state["step"],
                         "int_gain_db": gain}, out / "int_best.pt")
             save_tables(out / "int_tables.npz", tables)
+        parts = ", ".join(f"{g} {v:+.4f}" for g, v in gains.items() if g != "all")
         print(f"  [held-out, integer] step {state['step']} ({state['seconds'] / 3600:.2f} h): "
-              f"{gain:+.4f} dB{'  new best' if better else ''}", flush=True)
+              f"{gain:+.4f} dB ({parts}){'  new best' if better else ''}", flush=True)
         write_json(out / "state.json", state)
         save_resume()
 
-    if not state["validation"]:
+    if state.get("score") != "total_error":
+        # a run saved under the old score (mean of per-crop dB): its best is not comparable,
+        # so the checkpoint is chosen again from here, starting with the saved model itself
+        if state["validation"]:
+            print("  held-out score is now total error; scoring the saved model again", flush=True)
+        state["score"] = "total_error"
+        state["best"] = -math.inf
+        validate()
+    elif not state["validation"]:
         validate()
     tick = time.time()
     last_val = state["seconds"]
