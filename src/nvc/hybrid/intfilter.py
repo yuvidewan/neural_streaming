@@ -33,7 +33,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from nvc.hybrid.filter import LEVELS, PostFilter
+from nvc.hybrid.filter import LEVELS, PostFilter, UpFilter, bilinear2x_int
 
 FRAC = 8                      # fractional bits of v (1/256 of an output step)
 M_BITS = 14                   # |M| < 2^14
@@ -120,16 +120,38 @@ class QATFilter(nn.Module):
         return (y2[..., :height, :width], u2[..., :height // 2, :width // 2],
                 v2[..., :height // 2, :width // 2])
 
+    @property
+    def up(self) -> bool:
+        return bool(self.base.config.get("up", False))
+
+    def _inputs(self, y, u, v, prev=None):
+        """(centred head input, output base planes in [0, 1], geometry) for the three modes:
+        filter, temporal (the previous frame's centred planes after the current ones) and up
+        (the half-size frame in, the exact integer bilinear upscale as the base)."""
+        if self.up:
+            xin = UpFilter.low_planes(y, u, v) - CENTER
+            return xin, UpFilter.base_planes(y, u, v), None
+        xc, height, width = self._planes(y, u, v)
+        if self.base.config.get("temporal"):
+            pc, _, _ = self._planes(*(prev if prev is not None else (y, u, v)))
+            xin = torch.cat([xc, pc], 1)
+        else:
+            xin = xc
+        return xin, xc + CENTER, (height, width)
+
+    def _outputs(self, out, geometry):
+        return UpFilter.shuffled(out) if geometry is None else self._unplanes(out, *geometry)
+
     def _film(self, level, n):
         b = self.base
         c = b.config["channels"]
         return b.film(level).view(n, b.film_layers, 2, c, 1, 1)
 
     @torch.no_grad()
-    def stats(self, y, u, v, level) -> dict[str, list[torch.Tensor]]:
+    def stats(self, y, u, v, level, prev=None) -> dict[str, list[torch.Tensor]]:
         """Float activations (no quantisation), for calibration."""
         b = self.base
-        xc, _, _ = self._planes(y, u, v)
+        xc, _, _ = self._inputs(y, u, v, prev)
         film = self._film(level, xc.shape[0])
         h = F.relu(b._modulate(F.conv2d(pad_head(xc), b.head.weight, b.head.bias), film, 0))
         out = {"h": [h], "r": []}
@@ -140,9 +162,9 @@ class QATFilter(nn.Module):
             out["h"].append(h)
         return out
 
-    def forward(self, y, u, v, level):
+    def forward(self, y, u, v, level, prev=None):
         b = self.base
-        xc, height, width = self._planes(y, u, v)
+        xc, base_planes, geometry = self._inputs(y, u, v, prev)
         film = self._film(level, xc.shape[0])
         q = self.quantize
         fw = fq_weight_in if q else (lambda w, s: w)
@@ -168,7 +190,7 @@ class QATFilter(nn.Module):
         if q:
             step = 255.0 * (1 << FRAC)
             t = round_ste(t * step) / step
-        return self._unplanes(xc + CENTER + t, height, width)
+        return self._outputs(base_planes + t, geometry)
 
 
 @torch.no_grad()
@@ -189,8 +211,10 @@ def calibrate(qat: QATFilter, batches, quantile: float = 0.9999,
             t = t[:, torch.randperm(t.shape[1], generator=gen)[:per_channel]]
         return t
 
-    for y, u, v, level in batches:
-        st = qat.stats(y, u, v, level)
+    for batch in batches:
+        y, u, v, level = batch[:4]
+        prev = tuple(batch[4:7]) if len(batch) > 4 else None
+        st = qat.stats(y, u, v, level, prev)
         hs.append(torch.cat([chans(t) for t in st["h"]], 1))
         for i, t in enumerate(st["r"]):
             rs[i].append(chans(t))
@@ -332,20 +356,55 @@ def _requant_np(acc, layer, level, lo=None, hi=None, shift=True):
     return v if lo is None else np.clip(v, lo, hi)
 
 
-def int_forward_numpy(tables: dict[str, Any], y: np.ndarray, u: np.ndarray, v: np.ndarray,
-                      level: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """The reference: uint8 planes y [H, W], u and v [H/2, W/2] -> filtered uint8 planes."""
-    cfg = tables["config"]
+def bilinear2x_np(p: np.ndarray) -> np.ndarray:
+    """`filter.bilinear2x_int` in NumPy: (9a + 3b + 3c + d + 8) >> 4, edges replicated."""
+    x = np.pad(p.astype(np.int64), 1, mode="edge")
+    c, up, dn = x[1:-1, 1:-1], x[:-2, 1:-1], x[2:, 1:-1]
+    lf, rt = x[1:-1, :-2], x[1:-1, 2:]
+    out = np.empty((2 * p.shape[0], 2 * p.shape[1]), dtype=np.int64)
+    out[0::2, 0::2] = 9 * c + 3 * up + 3 * lf + x[:-2, :-2]
+    out[0::2, 1::2] = 9 * c + 3 * up + 3 * rt + x[:-2, 2:]
+    out[1::2, 0::2] = 9 * c + 3 * dn + 3 * lf + x[2:, :-2]
+    out[1::2, 1::2] = 9 * c + 3 * dn + 3 * rt + x[2:, 2:]
+    return (out + 8) >> 4
+
+
+def _filter_planes_np(cfg, y, u, v):
     s, cs = cfg["unshuffle"], cfg["unshuffle"] // 2
     height, width = y.shape
     ph, pw = (-height) % s, (-width) % s
     yp = np.pad(y, ((0, ph), (0, pw)), mode="edge")
     up = np.pad(u, ((0, ph // 2), (0, pw // 2)), mode="edge")
     vp = np.pad(v, ((0, ph // 2), (0, pw // 2)), mode="edge")
-    planes = np.concatenate([_unshuffle_np(yp, s), _unshuffle_np(up, cs),
-                             _unshuffle_np(vp, cs)]).astype(np.int64)
+    return np.concatenate([_unshuffle_np(yp, s), _unshuffle_np(up, cs),
+                           _unshuffle_np(vp, cs)]).astype(np.int64)
+
+
+def int_forward_numpy(tables: dict[str, Any], y: np.ndarray, u: np.ndarray, v: np.ndarray,
+                      level: int, prev: tuple[np.ndarray, ...] | None = None
+                      ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The reference: uint8 planes y [H, W], u and v [H/2, W/2] -> filtered uint8 planes.
+    Temporal tables also take `prev` (the previous decoded frame; the frame itself if None).
+    Upscaler tables take the half-size frame and return the full-size one."""
+    cfg = tables["config"]
+    if cfg.get("up"):
+        if y.shape[0] % 2 or y.shape[1] % 2:
+            raise ValueError("the half-size frame needs even sides")
+        head_in = np.concatenate([_unshuffle_np(y, 2), u[None], v[None]]).astype(np.int64) - 128
+        base = np.concatenate([_unshuffle_np(bilinear2x_np(y), 4), _unshuffle_np(bilinear2x_np(u), 2),
+                               _unshuffle_np(bilinear2x_np(v), 2)])
+        s, cs, height, width = 4, 2, 2 * y.shape[0], 2 * y.shape[1]
+    else:
+        s, cs = cfg["unshuffle"], cfg["unshuffle"] // 2
+        height, width = y.shape
+        base = _filter_planes_np(cfg, y, u, v)
+        head_in = base - 128
+        if cfg.get("temporal"):
+            p = _filter_planes_np(cfg, *(prev if prev is not None else (y, u, v)))
+            head_in = np.concatenate([head_in, p - 128])
+    planes = base
     L = tables["layers"]
-    h = _requant_np(_conv_np(planes - 128, L["head"]["w"], pad=-128), L["head"], level, 0, ACT_MAX)
+    h = _requant_np(_conv_np(head_in, L["head"]["w"], pad=-128), L["head"], level, 0, ACT_MAX)
     for i in range(0, 2 * tables["blocks"], 2):
         r = _requant_np(_conv_np(h, L[f"body{i}"]["w"]), L[f"body{i}"], level,
                         0, ACT_MAX)
@@ -399,13 +458,7 @@ def _requant_t(acc, layer, level, lo=None, hi=None, shift=True):
     return v if lo is None else v.clamp(lo, hi)
 
 
-@torch.no_grad()
-def int_forward_torch(tt: dict[str, Any], y: torch.Tensor, u: torch.Tensor, v: torch.Tensor,
-                      level: torch.Tensor, fp32: bool = False
-                      ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Batched exact integer network: uint8 y [N, 1, H, W], u and v [N, 1, H/2, W/2], level
-    long [N] -> uint8 planes. Same numbers as `int_forward_numpy` (`fp32`: see `_conv_t`)."""
-    cfg = tt["config"]
+def _filter_planes_t(cfg, y, u, v):
     s, cs = cfg["unshuffle"], cfg["unshuffle"] // 2
     height, width = y.shape[-2:]
     ph, pw = (-height) % s, (-width) % s
@@ -414,10 +467,36 @@ def int_forward_torch(tt: dict[str, Any], y: torch.Tensor, u: torch.Tensor, v: t
         y = F.pad(y, (0, pw, 0, ph), mode="replicate")
         u = F.pad(u, (0, pw // 2, 0, ph // 2), mode="replicate")
         v = F.pad(v, (0, pw // 2, 0, ph // 2), mode="replicate")
-    planes = torch.cat([F.pixel_unshuffle(y, s), F.pixel_unshuffle(u, cs),
-                        F.pixel_unshuffle(v, cs)], 1).long()
+    return torch.cat([F.pixel_unshuffle(y, s), F.pixel_unshuffle(u, cs),
+                      F.pixel_unshuffle(v, cs)], 1).long()
+
+
+@torch.no_grad()
+def int_forward_torch(tt: dict[str, Any], y: torch.Tensor, u: torch.Tensor, v: torch.Tensor,
+                      level: torch.Tensor, fp32: bool = False,
+                      prev: tuple[torch.Tensor, ...] | None = None
+                      ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Batched exact integer network: uint8 y [N, 1, H, W], u and v [N, 1, H/2, W/2], level
+    long [N] -> uint8 planes. Same numbers as `int_forward_numpy` (`fp32`: see `_conv_t`),
+    with the same `prev` (temporal) and half-size input (upscaler) conventions."""
+    cfg = tt["config"]
+    if cfg.get("up"):
+        height, width = 2 * y.shape[-2], 2 * y.shape[-1]
+        s, cs = 4, 2
+        head_in = torch.cat([F.pixel_unshuffle(y.double(), 2), u.double(), v.double()], 1).long() - 128
+        planes = torch.cat([F.pixel_unshuffle(bilinear2x_int(y).double(), 4),
+                            F.pixel_unshuffle(bilinear2x_int(u).double(), 2),
+                            F.pixel_unshuffle(bilinear2x_int(v).double(), 2)], 1).long()
+    else:
+        s, cs = cfg["unshuffle"], cfg["unshuffle"] // 2
+        height, width = y.shape[-2:]
+        planes = _filter_planes_t(cfg, y, u, v)
+        head_in = planes - 128
+        if cfg.get("temporal"):
+            p = _filter_planes_t(cfg, *(prev if prev is not None else (y, u, v)))
+            head_in = torch.cat([head_in, p - 128], 1)
     L = tt["layers"]
-    h = _requant_t(_conv_t(planes - 128, L["head"]["w"], fp32, pad=-128), L["head"], level, 0, ACT_MAX)
+    h = _requant_t(_conv_t(head_in, L["head"]["w"], fp32, pad=-128), L["head"], level, 0, ACT_MAX)
     for i in range(0, 2 * tt["blocks"], 2):
         r = _requant_t(_conv_t(h, L[f"body{i}"]["w"], fp32), L[f"body{i}"], level, 0,
                        ACT_MAX)

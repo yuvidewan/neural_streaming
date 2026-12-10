@@ -151,3 +151,117 @@ def test_fp32_path_is_exact_at_full_range():
     b = qi.int_forward_torch(tt, y, u, v, level, fp32=True)
     for x, z in zip(a, b):
         assert torch.equal(x, z)
+
+
+# ---------------------------------------------------------------------------------------------
+# phase 2 (amendments 1b and 1b-2): the temporal filter and the 2x upscaler
+# ---------------------------------------------------------------------------------------------
+
+from nvc.hybrid.filter import UpFilter, bilinear2x_int  # noqa: E402
+
+
+def _randomised(base, seed):
+    torch.manual_seed(seed)
+    with torch.no_grad():
+        base.film.weight.normal_(0, 0.1)
+        for conv in [base.head, *base.body, base.tail]:
+            conv.bias.normal_(0, 0.01)
+    return base
+
+
+def temporal_model(seed=0) -> qi.QATFilter:
+    torch.manual_seed(seed)
+    base = PostFilter({"unshuffle": 4, "channels": 8, "body": 2, "tail_init_std": 0.01,
+                       "temporal": True})
+    qat = qi.QATFilter(_randomised(base, seed)).eval()
+    y, u, v = frames(4, 64, 64, seed=seed + 7)
+    p = frames(4, 64, 64, seed=seed + 8)
+    f = [t.float() / 255 for t in (y, u, v)]
+    pf = [t.float() / 255 for t in p]
+    qi.calibrate(qat, [(*f, torch.arange(4) * 3, *pf)])
+    return qat
+
+
+def up_model(seed=0) -> qi.QATFilter:
+    torch.manual_seed(seed)
+    base = UpFilter({"channels": 8, "body": 2, "tail_init_std": 0.01})
+    qat = qi.QATFilter(_randomised(base, seed)).eval()
+    y, u, v = frames(4, 32, 48, seed=seed + 7)
+    qi.calibrate(qat, [(y.float() / 255, u.float() / 255, v.float() / 255, torch.arange(4) * 3)])
+    return qat
+
+
+def test_bilinear_numpy_and_torch_agree():
+    g = torch.Generator().manual_seed(2)
+    p = torch.randint(0, 256, (1, 1, 7, 10), generator=g)
+    assert np.array_equal(qi.bilinear2x_np(p[0, 0].numpy()), bilinear2x_int(p)[0, 0].numpy())
+
+
+def test_temporal_numpy_and_torch_agree_and_prev_matters():
+    qat = temporal_model()
+    tables = qi.export_int(qat)
+    tt = qi.tables_to_torch(tables, "cpu")
+    y, u, v = frames(2, 38, 70, seed=3)
+    p = frames(2, 38, 70, seed=4)
+    level = torch.tensor([1, 13])
+    ty = qi.int_forward_torch(tt, y, u, v, level, prev=p)
+    same = qi.int_forward_torch(tt, y, u, v, level)          # prev = the frame itself
+    for i in range(2):
+        n = qi.int_forward_numpy(tables, y[i, 0].numpy(), u[i, 0].numpy(), v[i, 0].numpy(),
+                                 int(level[i]), prev=tuple(t[i, 0].numpy() for t in p))
+        for a, b in zip(n, ty):
+            assert np.array_equal(a, b[i, 0].numpy())
+    assert any(not torch.equal(a, b) for a, b in zip(ty, same))
+
+
+def test_temporal_unrounded_graph_is_the_float_filter():
+    qat = temporal_model(1)
+    ref = PostFilter(qat.base.config)
+    ref.load_state_dict(qat.base.state_dict())
+    with torch.no_grad():                    # undo the head centring for the float reference
+        ref.head.bias -= qi.CENTER * ref.head.weight.sum((1, 2, 3))
+    qat.quantize = False
+    y, u, v = (t.float() / 255 for t in frames(2, 38, 70, seed=4))
+    p = tuple(t.float() / 255 for t in frames(2, 38, 70, seed=5))
+    level = torch.tensor([0, 12])
+    with torch.no_grad():
+        for a, b in zip(ref(y, u, v, level, prev=p), qat(y, u, v, level, prev=p)):
+            assert torch.allclose(a, b, atol=1e-5)
+
+
+def test_up_numpy_and_torch_agree_and_follow_fake_quant():
+    qat = up_model()
+    tables = qi.export_int(qat)
+    tt = qi.tables_to_torch(tables, "cpu")
+    y, u, v = frames(2, 32, 40, seed=3)
+    level = torch.tensor([2, 11])
+    iy, iu, iv = qi.int_forward_torch(tt, y, u, v, level)
+    assert iy.shape[-2:] == (64, 80) and iu.shape[-2:] == (32, 40)
+    for i in range(2):
+        n = qi.int_forward_numpy(tables, y[i, 0].numpy(), u[i, 0].numpy(), v[i, 0].numpy(),
+                                 int(level[i]))
+        for a, b in zip(n, (iy, iu, iv)):
+            assert np.array_equal(a, b[i, 0].numpy())
+    with torch.no_grad():
+        fy, fu, fv = qat(y.float() / 255, u.float() / 255, v.float() / 255, level)
+    for f, i, d in zip((fy, fu, fv), (iy, iu, iv), (y, u, v)):
+        base = bilinear2x_int(d)
+        moved = (i.long() - base).abs()
+        diff = (to_uint8(f).int() - i.int()).abs()
+        assert moved.float().mean() > 0.5
+        assert diff.float().mean() < 0.05 * moved.float().mean() + 0.05
+        assert diff.max() <= 3
+
+
+def test_up_unrounded_graph_is_the_float_upscaler():
+    qat = up_model(2)
+    ref = UpFilter(qat.base.config)
+    ref.load_state_dict(qat.base.state_dict())
+    with torch.no_grad():
+        ref.head.bias -= qi.CENTER * ref.head.weight.sum((1, 2, 3))
+    qat.quantize = False
+    y, u, v = (t.float() / 255 for t in frames(2, 32, 40, seed=6))
+    level = torch.tensor([4, 9])
+    with torch.no_grad():
+        for a, b in zip(ref(y, u, v, level), qat(y, u, v, level)):
+            assert torch.allclose(a, b, atol=1e-5)

@@ -26,7 +26,8 @@ LEVELS = 15          # strengths 0..14
 OFF = 15             # the side message's 16th value: no filtering
 SIDE_BITS = 4        # per frame
 CRF_RANGE = (18, 46)
-DEFAULT_CONFIG: dict[str, Any] = {"unshuffle": 4, "channels": 48, "body": 6, "tail_init_std": 0.0}
+DEFAULT_CONFIG: dict[str, Any] = {"unshuffle": 4, "channels": 48, "body": 6, "tail_init_std": 0.0,
+                                  "temporal": False}
 
 
 def crf_level(crf: int) -> int:
@@ -57,7 +58,10 @@ class PostFilter(nn.Module):
         self.cs = self.s // 2                          # chroma factor
         c = cfg["channels"]
         self.planes = self.s * self.s + 2 * self.cs * self.cs
-        self.head = nn.Conv2d(self.planes, c, 3, padding=1)
+        # temporal (docs/PLAN_hybrid.md amendment 1b): the head also sees the previous decoded
+        # frame in display order, unshuffled the same way
+        self.temporal = bool(cfg.get("temporal", False))
+        self.head = nn.Conv2d(self.planes * (2 if self.temporal else 1), c, 3, padding=1)
         self.body = nn.ModuleList(nn.Conv2d(c, c, 3, padding=1) for _ in range(cfg["body"]))
         self.tail = nn.Conv2d(c, self.planes, 3, padding=1)
         if cfg["tail_init_std"] > 0:
@@ -75,19 +79,28 @@ class PostFilter(nn.Module):
         scale, shift = film[:, i, 0], film[:, i, 1]
         return h * (1.0 + scale) + shift
 
-    def forward(self, y: torch.Tensor, u: torch.Tensor, v: torch.Tensor,
-                level: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        n, _, height, width = y.shape
+    def unshuffled(self, y: torch.Tensor, u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+        height, width = y.shape[-2:]
         ph, pw = (-height) % self.s, (-width) % self.s
         if ph or pw:
             y = F.pad(y, (0, pw, 0, ph), mode="replicate")
             u = F.pad(u, (0, pw // 2, 0, ph // 2), mode="replicate")
             v = F.pad(v, (0, pw // 2, 0, ph // 2), mode="replicate")
-        x = torch.cat([F.pixel_unshuffle(y, self.s), F.pixel_unshuffle(u, self.cs),
-                       F.pixel_unshuffle(v, self.cs)], 1)
+        return torch.cat([F.pixel_unshuffle(y, self.s), F.pixel_unshuffle(u, self.cs),
+                          F.pixel_unshuffle(v, self.cs)], 1)
+
+    def forward(self, y: torch.Tensor, u: torch.Tensor, v: torch.Tensor,
+                level: torch.Tensor, prev: tuple[torch.Tensor, ...] | None = None
+                ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """`prev` (temporal only): the previous decoded frame's (y, u, v); the frame itself
+        at the first frame and at IDR frames."""
+        n, _, height, width = y.shape
+        x = self.unshuffled(y, u, v)
+        xin = torch.cat([x, self.unshuffled(*(prev if prev is not None else (y, u, v)))], 1) \
+            if self.temporal else x
         c = self.config["channels"]
         film = self.film(level).view(n, self.film_layers, 2, c, 1, 1)
-        h = F.relu(self._modulate(self.head(x), film, 0))
+        h = F.relu(self._modulate(self.head(xin), film, 0))
         for b in range(0, len(self.body), 2):
             r = F.relu(self._modulate(self.body[b](h), film, 1 + b // 2))
             h = h + self.body[b + 1](r)
@@ -99,6 +112,84 @@ class PostFilter(nn.Module):
         v2 = F.pixel_shuffle(out[:, ny + nc:], self.cs)
         return (y2[..., :height, :width], u2[..., :height // 2, :width // 2],
                 v2[..., :height // 2, :width // 2])
+
+
+def bilinear2x_int(p: torch.Tensor) -> torch.Tensor:
+    """Exact integer 2x upscale of uint8-valued planes [N, 1, H, W] (any integer dtype or
+    float holding integers): each output pixel is (9a + 3b + 3c + d + 8) >> 4 of its four
+    nearest input pixels (taps 3/4 and 1/4 per axis, edges replicated). Returns int64."""
+    x = p.long()
+    xp = F.pad(x.double(), (1, 1, 1, 1), mode="replicate").long()
+    c = xp[..., 1:-1, 1:-1]
+    up, dn = xp[..., :-2, 1:-1], xp[..., 2:, 1:-1]
+    lf, rt = xp[..., 1:-1, :-2], xp[..., 1:-1, 2:]
+    ul, ur = xp[..., :-2, :-2], xp[..., :-2, 2:]
+    dl, dr = xp[..., 2:, :-2], xp[..., 2:, 2:]
+    tl = 9 * c + 3 * up + 3 * lf + ul        # output (2i, 2j)
+    tr = 9 * c + 3 * up + 3 * rt + ur        # (2i, 2j + 1)
+    bl = 9 * c + 3 * dn + 3 * lf + dl        # (2i + 1, 2j)
+    br = 9 * c + 3 * dn + 3 * rt + dr        # (2i + 1, 2j + 1)
+    out = torch.stack([tl, tr, bl, br], 2)   # [N, C, 4, H, W] in pixel_shuffle order
+    n, ch, _, h, w = out.shape
+    out = F.pixel_shuffle(out.reshape(n, ch * 4, h, w).double(), 2).long()
+    return (out + 8) >> 4
+
+
+class UpFilter(nn.Module):
+    """The resolution mode's 2x upscaler (docs/PLAN_hybrid.md, amendment 1b-2).
+
+    forward(y, u, v, level) on a decoded half-size frame (floats in [0, 1] holding 8-bit values;
+    y [N, 1, h, w] with h and w even) -> the full-size frame (2h x 2w luma). The low-res luma is
+    unshuffled by 2 and chroma not at all (6 planes at h/2 x w/2); the network has the filter's
+    shape and adds its correction to the exact integer bilinear upscale, unshuffled to the
+    filter's 24 output planes (luma by 4, chroma by 2)."""
+
+    def __init__(self, config: dict[str, Any] | None = None) -> None:
+        super().__init__()
+        cfg = {"channels": 48, "body": 6, "tail_init_std": 0.001, **(config or {}), "up": True}
+        self.config = cfg
+        c = cfg["channels"]
+        self.in_planes, self.planes = 6, 24
+        self.head = nn.Conv2d(self.in_planes, c, 3, padding=1)
+        self.body = nn.ModuleList(nn.Conv2d(c, c, 3, padding=1) for _ in range(cfg["body"]))
+        self.tail = nn.Conv2d(c, self.planes, 3, padding=1)
+        nn.init.normal_(self.tail.weight, std=cfg["tail_init_std"]) if cfg["tail_init_std"] > 0 \
+            else nn.init.zeros_(self.tail.weight)
+        nn.init.zeros_(self.tail.bias)
+        self.film_layers = 1 + cfg["body"] // 2
+        self.film = nn.Embedding(LEVELS, self.film_layers * 2 * c)
+        nn.init.zeros_(self.film.weight)
+
+    _modulate = PostFilter._modulate
+
+    @staticmethod
+    def low_planes(y, u, v) -> torch.Tensor:
+        return torch.cat([F.pixel_unshuffle(y, 2), u, v], 1)
+
+    @staticmethod
+    def base_planes(y, u, v) -> torch.Tensor:
+        """The integer bilinear 2x upscale, unshuffled like the filter's output, in [0, 1]."""
+        def up(p):
+            return bilinear2x_int(torch.round(p * 255.0)).to(p.dtype) / 255.0
+        return torch.cat([F.pixel_unshuffle(up(y), 4), F.pixel_unshuffle(up(u), 2),
+                          F.pixel_unshuffle(up(v), 2)], 1)
+
+    @staticmethod
+    def shuffled(out: torch.Tensor):
+        return (F.pixel_shuffle(out[:, :16], 4), F.pixel_shuffle(out[:, 16:20], 2),
+                F.pixel_shuffle(out[:, 20:], 2))
+
+    def forward(self, y, u, v, level):
+        if y.shape[-1] % 2 or y.shape[-2] % 2:
+            raise ValueError("the half-size frame needs even sides")
+        n = y.shape[0]
+        c = self.config["channels"]
+        film = self.film(level).view(n, self.film_layers, 2, c, 1, 1)
+        h = F.relu(self._modulate(self.head(self.low_planes(y, u, v)), film, 0))
+        for b in range(0, len(self.body), 2):
+            r = F.relu(self._modulate(self.body[b](h), film, 1 + b // 2))
+            h = h + self.body[b + 1](r)
+        return self.shuffled(self.base_planes(y, u, v) + self.tail(F.relu(h)))
 
 
 def count_macs(fn: Callable[[], Any]) -> int:
