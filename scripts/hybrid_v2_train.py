@@ -274,12 +274,30 @@ def main() -> int:
         lr = LR * (0.1 if state["seconds"] >= DECAY_AT * budget else 1.0)
         for group in optimizer.param_groups:
             group["lr"] = lr
-        dec, prev, src, level = unpack(batch, device)
-        optimizer.zero_grad(set_to_none=True)
-        loss = pilot.weighted_mse(qat(*dec, level, prev), src).mean()
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(params, 1.0)
-        optimizer.step()
+        try:
+            dec, prev, src, level = unpack(batch, device)
+            optimizer.zero_grad(set_to_none=True)
+            loss = pilot.weighted_mse(qat(*dec, level, prev), src).mean()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            optimizer.step()
+        except (torch.OutOfMemoryError, RuntimeError) as err:
+            # the GPU is shared with the rest of Windows: another program can take its memory
+            # for a while (one run stopped on this at 0.47 h). Skip the batch, wait, go on; the
+            # wait is not counted as training time.
+            if "out of memory" not in str(err).lower():
+                raise
+            state["oom_skips"] = state.get("oom_skips", 0) + 1
+            if state["oom_skips"] > 50:
+                raise
+            print(f"  GPU out of memory at step {state['step']} ({state['oom_skips']} so far); "
+                  f"waiting 60 s", flush=True)
+            del err
+            optimizer.zero_grad(set_to_none=True)
+            torch.cuda.empty_cache()
+            time.sleep(60)
+            tick = time.time()
+            continue
         loss_sum += loss.detach()
         loss_n += 1
         state["step"] += 1

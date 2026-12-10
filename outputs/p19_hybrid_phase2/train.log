@@ -1,0 +1,95 @@
+STOPPED: pairs not built
+[12-10 16:12] train full start
+W1210 16:12:53.898000 21008 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  [held-out, integer] step 0 (0.00 h): -1.6676 dB  new best
+  step     1000  loss 4.316e-04  0.02 h
+  step     2000  loss 4.330e-04  0.03 h
+  step     3000  loss 4.301e-04  0.05 h
+  step     4000  loss 4.245e-04  0.06 h
+  step     5000  loss 4.276e-04  0.07 h
+  step     6000  loss 4.199e-04  0.09 h
+  step     7000  loss 4.214e-04  0.10 h
+  step     8000  loss 4.209e-04  0.12 h
+  step     9000  loss 4.229e-04  0.13 h
+  step    10000  loss 4.235e-04  0.15 h
+  step    11000  loss 4.148e-04  0.16 h
+  step    12000  loss 4.188e-04  0.17 h
+  step    13000  loss 4.158e-04  0.19 h
+  step    14000  loss 4.155e-04  0.20 h
+  step    15000  loss 4.116e-04  0.22 h
+  step    16000  loss 4.065e-04  0.23 h
+  step    17000  loss 4.087e-04  0.25 h
+  [held-out, integer] step 17265 (0.25 h): -0.1795 dB  new best
+  step    18000  loss 4.132e-04  0.26 h
+  step    19000  loss 4.166e-04  0.27 h
+  step    20000  loss 4.159e-04  0.29 h
+  step    21000  loss 4.165e-04  0.30 h
+  step    22000  loss 4.129e-04  0.32 h
+  step    23000  loss 4.082e-04  0.33 h
+  step    24000  loss 4.093e-04  0.35 h
+  step    25000  loss 4.138e-04  0.36 h
+  step    26000  loss 4.080e-04  0.37 h
+  step    27000  loss 4.073e-04  0.39 h
+  step    28000  loss 4.139e-04  0.40 h
+  step    29000  loss 4.028e-04  0.42 h
+  step    30000  loss 4.039e-04  0.43 h
+  step    31000  loss 4.085e-04  0.45 h
+  step    32000  loss 4.097e-04  0.46 h
+  step    33000  loss 4.072e-04  0.47 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 331, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 280, in main
+    loss.backward()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\_tensor.py", line 623, in backward
+    torch.autograd.backward(
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\autograd\__init__.py", line 395, in backward
+    _engine_run_backward(
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\autograd\graph.py", line 979, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+For more detailed error information, run with CUDA_LOG_FILE=stderr
+
+[W1210 16:42:07.000000000 CachingHostAllocator.cpp:26] Warning: Exception in pinned allocator free(), rethrowing (function free)
+Unhandled exception caught in c10/util/AbortHandler.h
+00007FFB41DD401600007FFB41DCAD10 torch_python.dll!torch::autograd::THPCppFunction_requires_grad [<unknown file> @ <unknown line number>]
+00007FFC5357218700007FFC53572170 ucrtbase.dll!terminate [<unknown file> @ <unknown line number>]
+00007FFC4E341AB100007FFC4E341150 VCRUNTIME140_1.dll!_NLG_Return2 [<unknown file> @ <unknown line number>]
+00007FFC4E34232F00007FFC4E341150 VCRUNTIME140_1.dll!_NLG_Return2 [<unknown file> @ <unknown line number>]
+00007FFC4E34238900007FFC4E341150 VCRUNTIME140_1.dll!_NLG_Return2 [<unknown file> @ <unknown line number>]
+00007FFC4E34418900007FFC4E3440E0 VCRUNTIME140_1.dll!_CxxFrameHandler4 [<unknown file> @ <unknown line number>]
+00007FFC55D7AB4F00007FFC55D7AAB0 ntdll.dll!_chkstk [<unknown file> @ <unknown line number>]
+00007FFC55CD699500007FFC55CD6340 ntdll.dll!RtlWow64GetCurrentMachine [<unknown file> @ <unknown line number>]
+00007FFC55C29F3D00007FFC55C29DB0 ntdll.dll!RtlRaiseException [<unknown file> @ <unknown line number>]
+00007FFC530A56CA00007FFC530A5640 KERNELBASE.dll!RaiseException [<unknown file> @ <unknown line number>]
+00007FFC4E3427B300007FFC4E341150 VCRUNTIME140_1.dll!_NLG_Return2 [<unknown file> @ <unknown line number>]
+00007FFC55D371E600007FFC55D36D40 ntdll.dll!RtlCaptureContext2 [<unknown file> @ <unknown line number>]
+00007FFA9879E75E00007FFA9879BD10 torch_cuda.dll!torch::cuda::CUDAPluggableAllocator::CUDAPluggableAllocator::enable [<unknown file> @ <unknown line number>]
+00007FFC3F4BB42D00007FFC3F4BB3B0 c10.dll!c10::StorageImpl::~StorageImpl [<unknown file> @ <unknown line number>]
+00007FFC3F4BBAD700007FFC3F4BB870 c10.dll!c10::VariableVersion::operator= [<unknown file> @ <unknown line number>]
+00007FFC3F4DDB2600007FFC3F4DDAB0 c10.dll!c10::TensorImpl::~TensorImpl [<unknown file> @ <unknown line number>]
+00007FFA8C6547D500007FFA8C6530F0 torch_cpu.dll!at::DynamicLibrary::sym [<unknown file> @ <unknown line number>]
+00007FFA8C5E987800007FFA8C5E9830 torch_cpu.dll!at::Tensor::operator= [<unknown file> @ <unknown line number>]
+00007FFB41EA3A8F00007FFB41E7B940 torch_python.dll!torch::autograd::traverse_node [<unknown file> @ <unknown line number>]
+00007FFBBE55ABC400007FFBBE55A28C python311.dll!PyUnicodeWriter_Init [<unknown file> @ <unknown line number>]
+00007FFBBE4A7DF300007FFBBE4A6BA0 python311.dll!PyObject_GC_Del [<unknown file> @ <unknown line number>]
+00007FFBBE55BD3000007FFBBE55B72C python311.dll!PyGen_Finalize [<unknown file> @ <unknown line number>]
+00007FFBBE55BAF000007FFBBE55B72C python311.dll!PyGen_Finalize [<unknown file> @ <unknown line number>]
+00007FFBBE55BB0600007FFBBE55B72C python311.dll!PyGen_Finalize [<unknown file> @ <unknown line number>]
+00007FFBBE4F13B700007FFBBE4F0CF0 python311.dll!PyDict_SetItem [<unknown file> @ <unknown line number>]
+00007FFBBE4F160900007FFBBE4F0CF0 python311.dll!PyDict_SetItem [<unknown file> @ <unknown line number>]
+00007FFBBE4819F600007FFBBE481998 python311.dll!PyDict_SetItemString [<unknown file> @ <unknown line number>]
+00007FFBBE49FA1200007FFBBE49BF94 python311.dll!Py_dg_freedtoa [<unknown file> @ <unknown line number>]
+00007FFBBE4A040400007FFBBE49BF94 python311.dll!Py_dg_freedtoa [<unknown file> @ <unknown line number>]
+00007FFBBE478BED00007FFBBE478B54 python311.dll!Py_FinalizeEx [<unknown file> @ <unknown line number>]
+00007FFBBE47A38200007FFBBE47A368 python311.dll!Py_RunMain [<unknown file> @ <unknown line number>]
+00007FFBBE47880D00007FFBBE4787E8 python311.dll!Py_Main [<unknown file> @ <unknown line number>]
+00007FF7D1051230 <unknown symbol address> python.exe!<unknown symbol> [<unknown file> @ <unknown line number>]
+00007FFC54E7DDA700007FFC54E7DD90 KERNEL32.DLL!BaseThreadInitThunk [<unknown file> @ <unknown line number>]
+00007FFC55CD9C6C00007FFC55CD9C40 ntdll.dll!RtlUserThreadStart [<unknown file> @ <unknown line number>]
+
+STOPPED: train full failed
