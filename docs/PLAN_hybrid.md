@@ -459,6 +459,13 @@ from the stored sources rather than copied; a smoke test showed the re-encoded f
 byte-identical to the pilot's. The upscaler's pairs go to `C:/hybrid_scratch/pairs_v2` and the
 others to `D:/hybrid_pairs`, so neither drive fills up (about 55 GB and 185 GB).
 
+**Second addendum to amendment 1b (2026-12-10, before any phase-2 training run).** Drawing
+training frames uniformly, as the pilot did, would make screen and animation about 2% of all
+samples. Batches therefore draw 70% camera, 15% screen and 15% animation frames (uniform within
+each share), and the held-out crops used to pick the checkpoint are drawn with the same shares
+from a fixed seed. The trainer saves a resume point with every 15-minute check, so a stopped run
+continues from there.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
