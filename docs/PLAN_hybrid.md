@@ -449,3 +449,80 @@ or run. The work above does not wait for it.
 pilot reaches as an integer filter: −6.21% with the rule, about −6.1% with real SEI bytes. Phase 2
 has to win back about 2 points through integer-aware training and the wider data. If it does
 not, H4's failure action applies; the bar does not move.
+
+## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
+
+The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
+a segment at half the width and height, and the player upscales it with a learned integer
+upscaler instead of the plain upscale every player already does. This follows Hu et al. (ICIP
+2024), the closest published work, where most of the gain at 4K came from coding at a lower
+resolution.
+
+**Why the comparison needs care.** Coding at a lower resolution at low bitrates is an old trick:
+streaming ladders already do it, with a plain upscale in the player. A gain measured only against
+plain H.264 at full resolution would mostly be the trick, not our upscaler. So this mode is always
+measured against two anchors:
+- **A1:** plain H.264 at full resolution (the R1 rule's anchor);
+- **A2:** plain H.264 with the same resolution switching and the same decision rule, upscaled
+  with bicubic interpolation the way a player does it.
+
+Wherever the resolution mode appears in a headline, its result against A2 is shown next to it.
+
+**The upscaler.**
+- It has the pilot filter's shape, working on 4x4 blocks of output pixels. The input is the
+  decoded half-size frame, with luma unshuffled by 2 and chroma not unshuffled: 6 planes. The
+  output is 24 planes, the full-size frame's luma unshuffled by 4 and chroma by 2. As in the
+  filter, there are 3 residual blocks, a per-level scale and shift for 15 levels, and integer
+  arithmetic as in amendment 1a.
+- The output is an integer bilinear 2x upscale of the decoded frame plus the learned correction.
+  The bilinear taps are 1/4 and 3/4, which is exact in integers. "Off" means the bilinear upscale
+  alone.
+- Full upscaler: 48 channels, 8,586 multiply-adds per output pixel, for outputs taller than 720
+  lines. Light upscaler: 32 channels, 3,996 multiply-adds per output pixel, for outputs of 720
+  lines or less. Both are within the 10,000 budget, and each costs a little less than the
+  matching filter at the same output size, so the speed tests carry over.
+- Training is the same as the phase-2 filters: integer-aware from step 0, the same schedule,
+  data and held-out rule, 12 GPU hours for the full upscaler and 8 for the light one. The inputs
+  are each training source downscaled by 2 with the ladder's method and coded with the six
+  training settings; the target is the full-size source. Sizes that do not divide evenly are
+  cropped to a multiple of 4 first.
+- This adds 20 GPU hours to the plan, making 53.5 against the 40 it started with. The user
+  accepted more GPU hours when choosing to add the mode now.
+
+**The sender's decision.**
+- The unit is a segment of 2 s, starting with an IDR frame.
+- For each segment the sender codes both versions at the same CRF or QP: full size, and half
+  size. It runs the filter or the upscaler at its chosen levels, then keeps the version with the
+  lower cost J = D + λ·R. Here D is the sum of squared errors at full size, weighted 6:1:1 like
+  the metric; R is the bits, SEI bytes included; λ = 0.85 · 2^((QP − 12)/3) is H.264's own mode
+  decision rule, with QP the full-size version's mean frame QP. A2 uses the same rule, with the
+  bicubic upscale in place of the upscaler and no filter.
+- The upscaler's levels use a QP-to-level map per base, fitted at half size on the 13
+  map-fitting clips, exactly as for the filter.
+- This decision looks one segment ahead, which adds up to 2 s of delay. That suits video on
+  demand, and live streams that accept the extra delay, but not R8's 2 s end-to-end live target.
+  A live stream instead decides each segment from the previous one. That causal version is
+  measured on the 300-frame clips of the final test and reported; the development clips (96
+  frames) are only one segment long.
+- A resolution change starts a new SPS and an IDR frame, which plain H.264 players handle. The
+  SEI message gets no new field, because the player sees the frame size from the decoder.
+
+**Gate H7, the resolution mode** (by Dec 22, on the camera development set at 1080p, x264
+low-delay, the 13 CRF points, integer filters, the sender rule and real SEI bytes):
+1. **Worth adding:** against A1, the mode's mean BD-rate is at least 2 points better than full v2
+   alone, and no development video is worse than with full v2 alone.
+2. **Better than plain switching:** against A2, mean ≤ −5% and no video worse than 0%.
+3. **No harm elsewhere:** on the screen and animation development sets, the mode's means are no
+   worse than full v2 alone's.
+
+NVENC, the other bases and the 720p output size with the light upscaler are reported. If any
+bar fails, the mode does not ship and the result is reported. Bit-exactness on both GPUs is
+checked as for the filters. Speed is part of the H3 rerun: the full upscaler at 1080p output on
+the RTX, and the light upscaler at 720p output on the Intel GPU.
+
+**Dates.** The upscaler pairs are made with the other phase-2 pairs (Dec 12–14). The two
+upscaler runs follow the three filter runs (Dec 17–18). Gate H7 runs with H4 and H5, and all
+three verdicts are due by Dec 22. That leaves about four weeks of slack before Jan 24.
+
+**Not in this part:** Hu et al.'s own pre- and post-filter pair as a baseline arm, and any
+pre-filter at the sender. The baseline arm is fixed with the final test's arms in amendment 1c.
