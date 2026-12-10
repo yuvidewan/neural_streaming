@@ -450,6 +450,15 @@ pilot reaches as an integer filter: −6.21% with the rule, about −6.1% with r
 has to win back about 2 points through integer-aware training and the wider data. If it does
 not, H4's failure action applies; the bar does not move.
 
+**Addendum to amendment 1b (2026-12-10, before any phase-2 training pair is made).** The
+pilot labelled each training sample by its x264 CRF, which NVENC and CBR streams do not have.
+In phase 2 a frame's label is its own mean slice QP, read from the stream by our header parser
+(the same number the sender's map uses), in buckets of two from QP 20, clamped to levels 0..14:
+`level = min(max((QP - 20) // 2, 0), 14)`. The pilot's x264 low-delay versions are re-encoded
+from the stored sources rather than copied; a smoke test showed the re-encoded frames are
+byte-identical to the pilot's. The upscaler's pairs go to `C:/hybrid_scratch/pairs_v2` and the
+others to `D:/hybrid_pairs`, so neither drive fills up (about 55 GB and 185 GB).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

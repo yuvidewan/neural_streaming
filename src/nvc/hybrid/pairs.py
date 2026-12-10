@@ -22,7 +22,7 @@ from typing import Any, Iterable
 import numpy as np
 
 from nvc.evaluation import fair
-from nvc.hybrid.filter import crf_level
+from nvc.hybrid.filter import LEVELS, crf_level
 
 ARM = fair.ARMS["x264_lowdelay"]
 
@@ -43,6 +43,41 @@ def encode_decode(raw: np.ndarray, width: int, height: int, crf: int, fps: float
     return decoded, len(stream)
 
 
+def encode_any(raw: np.ndarray, width: int, height: int, arm: str, value: int, fps: float,
+               threads: int = 2) -> tuple[np.ndarray, int, list[float], list[bool]]:
+    """Any `fair.ARMS` setting (amendment 1b) on flat 4:2:0 frames, decoded back. Returns
+    (decoded flat uint8, stream bytes, each frame's mean slice QP, each frame's IDR flag), the
+    last two in display order from our own header parser."""
+    from nvc.hybrid import h264
+    a = fair.ARMS[arm]
+    frames = raw.size // (width * height * 3 // 2)
+    thread_args = ["-threads", str(threads)] if a.encoder == "libx264" else []
+    stream = fair._pipe(["-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{width}x{height}",
+                         "-r", f"{fps:g}", "-i", "-", "-frames:v", str(frames),
+                         *a.arguments(value), *thread_args, "-pix_fmt", "yuv420p",
+                         "-f", a.muxer, "-"], raw.tobytes())
+    decoded = np.frombuffer(fair._pipe(["-f", a.muxer, "-i", "-", "-f", "rawvideo",
+                                        "-pix_fmt", "yuv420p", "-"], stream), dtype=np.uint8)
+    pictures = h264.parse_stream(stream)
+    if decoded.size != raw.size or len(pictures) != frames:
+        raise RuntimeError(f"{arm} {value}: decoded {decoded.size} bytes and {len(pictures)} "
+                           f"pictures, source {raw.size} bytes and {frames} frames")
+    idr, seen = [], set()
+    for p in pictures:
+        idr.append(p.slice_type == "I" and p.idr_period not in seen)
+        seen.add(p.idr_period)
+    return decoded, len(stream), [float(p.qp) for p in pictures], idr
+
+
+QP_FIRST = 20
+
+
+def qp_level(qp: float) -> int:
+    """The training label of a frame in phase 2 (addendum to amendment 1b): its own mean slice
+    QP in buckets of two from QP 20, clamped to 0..14. Any encoder, any rate control."""
+    return int(min(max((qp - QP_FIRST) // 2, 0), LEVELS - 1))
+
+
 class PairWriter:
     """Appends records to <root>/<name>.bin and writes the index when closed. A set that was
     not closed (no "complete": true) is rebuilt from scratch by the next writer."""
@@ -59,14 +94,24 @@ class PairWriter:
         self.offset = 0
 
     def add(self, source: np.ndarray, decoded: list[np.ndarray], width: int, height: int,
-            crfs: list[int], info: dict[str, Any] | None = None) -> None:
+            crfs: list[int], info: dict[str, Any] | None = None,
+            versions: list[dict[str, Any]] | None = None, low: tuple[int, int] | None = None) -> None:
+        """`versions` (phase 2): per decoded version {"arm", "value", "qps", "idr"}. `low`: the
+        decoded versions are at this smaller (width, height), for the upscaler."""
         frame = width * height * 3 // 2
-        if source.size % frame or any(d.size != source.size for d in decoded):
+        n = source.size // frame if not source.size % frame else -1
+        low_frame = frame if low is None else low[0] * low[1] * 3 // 2
+        if n < 0 or any(d.size != n * low_frame for d in decoded):
             raise ValueError("source and decoded versions must be whole, equal-length clips")
-        if len(decoded) != len(crfs):
-            raise ValueError("one CRF per decoded version")
+        if len(decoded) != len(crfs) or (versions is not None and len(versions) != len(crfs)):
+            raise ValueError("one CRF (and one version record) per decoded version")
+        extra: dict[str, Any] = {}
+        if versions is not None:
+            extra["versions"] = versions
+        if low is not None:
+            extra["low_width"], extra["low_height"] = int(low[0]), int(low[1])
         self.records.append({"offset": self.offset, "width": width, "height": height,
-                             "frames": source.size // frame, "crfs": [int(c) for c in crfs],
+                             "frames": n, "crfs": [int(c) for c in crfs], **extra,
                              **(info or {})})
         for part in (source, *decoded):
             self.handle.write(np.ascontiguousarray(part, dtype=np.uint8).tobytes())
@@ -87,8 +132,10 @@ def is_holdout(set_name: str, record: dict[str, Any]) -> bool:
     """Whole clips held out of training to watch for overfitting (amendment 1): fixed by a
     hash of the set and clip name, so the split never depends on any result."""
     import zlib
-    key = f"{set_name}/{record.get('clip', record['offset'])}".encode()
-    return zlib.crc32(key) % HOLDOUT_MODULUS == 0
+    if "held_out" in record:                      # phase 2: screen and animation, by index
+        return bool(record["held_out"])
+    key = record.get("holdout_key") or f"{set_name}/{record.get('clip', record['offset'])}"
+    return zlib.crc32(key.encode()) % HOLDOUT_MODULUS == 0
 
 
 def is_complete(root: Path, name: str) -> bool:
@@ -108,9 +155,11 @@ class PairDataset:
     decoded; chroma uint8 [4, c/2, c/2] = source U, V, decoded U, V; level int)."""
 
     def __init__(self, root: Path, names: Iterable[str], crop: int = 256, align: int = 16,
-                 holdout: str | None = None) -> None:
+                 holdout: str | None = None, temporal: bool = False) -> None:
         """`holdout`: None = every clip, "exclude" = training clips only, "only" = the
-        held-out clips only (see `is_holdout`)."""
+        held-out clips only (see `is_holdout`). `temporal`: also return the previous decoded
+        frame of the same version (the frame itself at the first frame and at IDR frames)."""
+        self.temporal = temporal
         if holdout not in (None, "exclude", "only"):
             raise ValueError(f"holdout must be None, 'exclude' or 'only', got {holdout!r}")
         self.root, self.names, self.crop, self.align = Path(root), list(names), crop, align
@@ -121,7 +170,7 @@ class PairDataset:
                 raise FileNotFoundError(f"pair set {name} in {self.root} is not complete")
             index = json.loads((self.root / f"{name}.json").read_text(encoding="utf-8"))
             for record in index["records"]:
-                if record["width"] < crop or record["height"] < crop:
+                if record["width"] < crop or record["height"] < crop or "low_width" in record:
                     continue
                 if holdout is not None and is_holdout(name, record) != (holdout == "only"):
                     continue
@@ -165,6 +214,14 @@ class PairDataset:
 
         ys, us, vs = cut(src)
         yd, ud, vd = cut(dec)
-        luma = torch.from_numpy(np.ascontiguousarray(np.stack([ys, yd])))
-        chroma = torch.from_numpy(np.ascontiguousarray(np.stack([us, vs, ud, vd])))
-        return luma, chroma, crf_level(record["crfs"][version])
+        lumas, chromas = [ys, yd], [us, vs, ud, vd]
+        info = record["versions"][version] if "versions" in record else None
+        if self.temporal:
+            g = f if f == 0 or (info is not None and info["idr"][f]) else f - 1
+            yp, up, vp = cut(data[start + (g - f) * frame:start + (g - f + 1) * frame])
+            lumas.append(yp)
+            chromas += [up, vp]
+        luma = torch.from_numpy(np.ascontiguousarray(np.stack(lumas)))
+        chroma = torch.from_numpy(np.ascontiguousarray(np.stack(chromas)))
+        level = qp_level(info["qps"][f]) if info is not None else crf_level(record["crfs"][version])
+        return luma, chroma, level
