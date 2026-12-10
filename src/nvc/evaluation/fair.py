@@ -200,21 +200,25 @@ class AnchorArm:
     """One classical configuration. `extra` goes after the rate control."""
 
     name: str
-    encoder: str            # libx264 | libx265
+    encoder: str            # libx264 | libx265 | h264_nvenc | h264_qsv
     preset: str = "medium"
     tune: str | None = "psnr"
     extra: tuple[str, ...] = ()
     headline: bool = False
+    rate: str = "crf"       # crf | qp (hardware encoders, one QP for I and P) | cbr (kbit/s)
 
     @property
     def suffix(self) -> str:
-        return ".264" if self.encoder == "libx264" else ".265"
+        return ".265" if self.encoder == "libx265" else ".264"
 
     @property
     def muxer(self) -> str:
-        return "h264" if self.encoder == "libx264" else "hevc"
+        return "hevc" if self.encoder == "libx265" else "h264"
 
     def arguments(self, crf: int | None = None, *, lossless: bool = False) -> list[str]:
+        """`crf` is the rate value: CRF for x264/x265, QP for `rate="qp"`, kbit/s for CBR."""
+        if self.encoder in ("h264_nvenc", "h264_qsv"):
+            return self._hardware_arguments(crf, lossless)
         args = ["-c:v", self.encoder, "-preset", self.preset]
         if self.tune is not None and not lossless:
             args += ["-tune", self.tune]
@@ -233,6 +237,27 @@ class AnchorArm:
             args += ["-x265-params", ":".join(params)]
         return args
 
+    def _hardware_arguments(self, value: int | None, lossless: bool) -> list[str]:
+        """docs/PLAN_hybrid.md amendment 1b: NVENC and Quick Sync, high profile, no B-frames,
+        GOP 30. Constant QP uses one QP for I and P frames (the quant factors are 1)."""
+        if lossless or value is None:
+            raise ValueError(f"{self.name}: needs a QP or a bitrate")
+        args = ["-c:v", self.encoder, "-preset", self.preset, "-profile:v", "high"]
+        if self.tune is not None:
+            args += ["-tune", self.tune]
+        if self.rate == "qp" and self.encoder == "h264_nvenc":
+            args += ["-rc", "constqp", "-qp", str(value), "-i_qfactor", "1", "-i_qoffset", "0",
+                     "-b_qfactor", "1", "-b_qoffset", "0"]
+        elif self.rate == "qp":
+            args += ["-q:v", str(value), "-i_qfactor", "1", "-i_qoffset", "0",
+                     "-b_qfactor", "1", "-b_qoffset", "0"]
+        elif self.rate == "cbr":
+            kbit = f"{int(value)}k"
+            args += ["-rc", "cbr", "-b:v", kbit, "-maxrate", kbit, "-bufsize", kbit]
+        else:
+            raise ValueError(f"{self.name}: rate {self.rate} is not for a hardware encoder")
+        return args + list(self.extra)
+
 
 ARMS: dict[str, AnchorArm] = {a.name: a for a in (
     # headline (docs/PLAN_fair_eval.md, "Anchors")
@@ -247,6 +272,15 @@ ARMS: dict[str, AnchorArm] = {a.name: a for a in (
     AnchorArm("x264_veryslow_default", "libx264", preset="veryslow"),
     AnchorArm("x264_veryslow_lowdelay", "libx264", preset="veryslow",
               extra=("-bf", "0", "-g", "30")),
+    # docs/PLAN_hybrid.md amendment 1b: the hybrid's other base settings
+    AnchorArm("x264_veryfast_lowdelay", "libx264", preset="veryfast",
+              extra=("-bf", "0", "-g", "30")),
+    AnchorArm("nvenc_lowlatency", "h264_nvenc", preset="p4", tune="ll", rate="qp",
+              extra=("-bf", "0", "-g", "30")),
+    AnchorArm("nvenc_cbr", "h264_nvenc", preset="p4", tune="ll", rate="cbr",
+              extra=("-bf", "0", "-g", "30")),           # training only
+    AnchorArm("qsv_lowdelay", "h264_qsv", preset="medium", tune=None, rate="qp",
+              extra=("-bf", "0", "-g", "30")),           # never in training
 )}
 HEADLINE_ARMS = tuple(name for name, arm in ARMS.items() if arm.headline)
 

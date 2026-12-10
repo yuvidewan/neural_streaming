@@ -20,6 +20,7 @@ import hashlib
 import json
 import re
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BASE = "https://media.xiph.org/cosmoslaundromat/Cosmos_Laundromat_1-2k-png/"
@@ -61,6 +62,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--list", type=Path, required=True)
+    ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
     sizes = listing_sizes(get(BASE).decode("utf-8", "replace"))
     sums = {}
@@ -79,17 +81,22 @@ def main() -> int:
     print(f"{len(chosen['train'])} training segments, {len(chosen['skipped'])} skipped, "
           f"{len(frames)} frames, about {sum(sizes.get(f, 0) for f in frames) / 1e9:.2f} GB", flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
-    for n, f in enumerate(frames):
+
+    def fetch(f: int) -> None:
         name = f"{f:05d}.png"
         path = args.out / name
         if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == sums[name]:
-            continue
+            return
         data = get(BASE + name)
         if hashlib.sha256(data).hexdigest() != sums[name]:
             raise SystemExit(f"{name}: SHA-256 does not match the server's list")
         path.write_bytes(data)
-        if n % 100 == 0:
-            print(f"  {n}/{len(frames)}", flush=True)
+
+    # the server gives each connection about 0.24 MB/s; 4 connections stay polite
+    with ThreadPoolExecutor(args.workers) as pool:
+        for n, _ in enumerate(pool.map(fetch, frames)):
+            if n % 100 == 0:
+                print(f"  {n}/{len(frames)}", flush=True)
     print("done: every frame matches SHA256SUMS.txt", flush=True)
     return 0
 
