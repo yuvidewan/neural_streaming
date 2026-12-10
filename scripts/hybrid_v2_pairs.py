@@ -240,15 +240,38 @@ def build(name: str, out: Path, workers: int, batch: int, limit: int = 0) -> Non
     print(f"{name}: done, {count} clips, {writer.offset / 1e9:.1f} GB", flush=True)
 
 
+def anim_dev(out: Path) -> None:
+    """The two animation development clips (amendment 1b): 96 frames each at 2048x858."""
+    import hashlib
+    out.mkdir(parents=True, exist_ok=True)
+    chosen = json.loads(COSMOS_LIST.read_text(encoding="utf-8"))
+    videos = []
+    for clip in chosen["dev_clips"]:
+        name = f"cosmos_dev_{clip[0]:05d}"
+        path = f"{name}_2048x858_24fps_{len(clip)}f.yuv"
+        raw = png_to_yuv([COSMOS / f"{f:05d}.png" for f in clip])
+        raw.tofile(out / path)
+        videos.append({"name": name, "path": path, "width": 2048, "height": 858, "fps": 24.0,
+                       "frames": len(clip), "sha256": hashlib.sha256(raw.tobytes()).hexdigest()})
+    (out / "manifest.json").write_text(json.dumps({
+        "set": "anim_dev", "plan": "docs/PLAN_hybrid.md amendment 1b",
+        "use": "development only; never trained on, never in the final test",
+        "preparation": TO_YUV, "videos": videos}, indent=1), encoding="utf-8")
+    print(f"anim_dev: {len(videos)} clips", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sets", required=True, help=",".join(SETS))
+    ap.add_argument("--anim-dev", type=Path, help="write the animation development clips here")
+    ap.add_argument("--sets", default="", help=",".join(SETS))
     ap.add_argument("--out", type=Path, default=Path("D:/hybrid_pairs"))
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--batch", type=int, default=0, help="clips per parallel batch (0: by set)")
     ap.add_argument("--limit", type=int, default=0, help="first N clips only (smoke tests)")
     args = ap.parse_args()
-    for name in args.sets.split(","):
+    if args.anim_dev:
+        anim_dev(args.anim_dev)
+    for name in filter(None, args.sets.split(",")):
         batch = args.batch or (1 if name in ("davis_v2", "up_davis") else 4
                                if name.startswith(("davis", "screen", "anim", "up_screen", "up_anim")) else 64)
         build(name, args.out, args.workers, batch, args.limit)
