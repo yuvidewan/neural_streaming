@@ -550,6 +550,16 @@ to go on is the user's decision.
   r0 channel 0 at 93.1%.
 - **Unchanged.** The 0.5 h held-out bar and the gates.
 
+**Run note (2026-12-11, 00:00).** At 2.59 h of training a CUDA call ran out of GPU memory. The
+training script already skips a batch on that and waits, but its clean-up call failed with the
+same error and the attempt ended (the process took about four minutes to exit). The chain
+retried as designed: attempt 2 resumed at 00:09 from the 2.50 h save, so 0.09 h of training was
+repeated. The run itself uses about 1.4 GB of the GPU's 8 GB, so another program most likely
+held the memory for a moment; Windows logged nothing. The script now stops at once when that
+clean-up fails, and leaves without waiting on exit after any error. No criterion changed.
+Calibrations 7 to 9 (1.19 to 2.4 h) found the typical channel at 0.153%, 0.016% and 0.039%,
+and the held-out gain reached +0.256 dB at 2.5 h.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

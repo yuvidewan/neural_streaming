@@ -19,9 +19,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import random
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -369,7 +371,15 @@ def main() -> int:
                   f"waiting 60 s", flush=True)
             del err
             optimizer.zero_grad(set_to_none=True)
-            torch.cuda.empty_cache()
+            try:
+                torch.cuda.empty_cache()
+                torch.cuda.synchronize()
+            except RuntimeError:
+                # the CUDA state itself can be lost (2026-12-11, 2.59 h: empty_cache failed with
+                # the same error): leave, and the chain resumes from the last save
+                print("  the GPU did not recover; stopping so the chain resumes from the last "
+                      "save", flush=True)
+                raise
             time.sleep(60)
             tick = time.time()
             continue
@@ -438,4 +448,15 @@ def qi_macs(base) -> float:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        code = main()
+    except SystemExit:
+        raise
+    except BaseException:  # noqa: BLE001
+        # after a CUDA failure the process can hang at interpreter exit (2026-12-11: the chain
+        # waited on a run that had already failed), so leave at once and let the chain resume
+        traceback.print_exc()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
+    raise SystemExit(code)

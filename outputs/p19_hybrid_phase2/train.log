@@ -518,3 +518,159 @@ full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   scales recalibrated (7 of 15); clipped before 2.246% (worst point); change per pass x161.51, x260.71, x34.46
   step    76000  loss 4.034e-04  1.20 h
 [12-10 22:25] ---- clipping bar now on the typical (median) channel (user decision); resuming from the 1.0 h save ----
+[12-10 22:25] train full start (attempt 1)
+resumed at step 62060, 1.00 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step    63000  loss 3.989e-04  1.02 h
+  step    64000  loss 4.004e-04  1.04 h
+  step    65000  loss 4.003e-04  1.05 h
+  step    66000  loss 4.016e-04  1.07 h
+  step    67000  loss 3.938e-04  1.09 h
+  step    68000  loss 4.051e-04  1.11 h
+  step    69000  loss 3.991e-04  1.12 h
+  step    70000  loss 3.982e-04  1.14 h
+  step    71000  loss 4.040e-04  1.15 h
+  step    72000  loss 3.966e-04  1.17 h
+  step    73000  loss 4.032e-04  1.18 h
+  step    74000  loss 4.007e-04  1.20 h
+  scales recalibrated (7 of 15); clipped before: typical channel 0.153% (bar 1%), worst point 1.665%, worst channel 73.7% (r0 ch0); change per pass x105.66, x88.44, x12.52
+  step    75000  loss 4.114e-04  1.21 h
+  step    76000  loss 4.038e-04  1.23 h
+  step    77000  loss 4.009e-04  1.24 h
+  [held-out, integer] step 77737 (1.25 h): +0.2145 dB (camera +0.2196, screen +0.2721, animation +0.1406)  new best
+  step    78000  loss 4.067e-04  1.25 h
+  step    79000  loss 4.056e-04  1.27 h
+  step    80000  loss 4.015e-04  1.28 h
+  step    81000  loss 4.024e-04  1.30 h
+  step    82000  loss 4.025e-04  1.31 h
+  step    83000  loss 4.086e-04  1.32 h
+  step    84000  loss 4.038e-04  1.34 h
+  step    85000  loss 4.006e-04  1.35 h
+  step    86000  loss 4.034e-04  1.37 h
+  step    87000  loss 4.024e-04  1.38 h
+  step    88000  loss 4.045e-04  1.40 h
+  step    89000  loss 3.963e-04  1.41 h
+  step    90000  loss 4.007e-04  1.42 h
+  step    91000  loss 3.906e-04  1.44 h
+  step    92000  loss 4.046e-04  1.45 h
+  step    93000  loss 3.996e-04  1.47 h
+  step    94000  loss 3.994e-04  1.48 h
+  step    95000  loss 4.029e-04  1.49 h
+  [held-out, integer] step 95406 (1.50 h): +0.2161 dB (camera +0.2245, screen +0.2665, animation +0.1297)  new best
+  step    96000  loss 4.042e-04  1.51 h
+  step    97000  loss 4.033e-04  1.52 h
+  step    98000  loss 3.977e-04  1.54 h
+  step    99000  loss 4.035e-04  1.55 h
+  step   100000  loss 4.042e-04  1.56 h
+  step   101000  loss 4.037e-04  1.58 h
+  step   102000  loss 4.012e-04  1.59 h
+  step   103000  loss 3.987e-04  1.61 h
+  step   104000  loss 3.990e-04  1.62 h
+  step   105000  loss 4.060e-04  1.64 h
+  step   106000  loss 3.925e-04  1.65 h
+  step   107000  loss 4.010e-04  1.66 h
+  step   108000  loss 4.054e-04  1.68 h
+  step   109000  loss 4.006e-04  1.69 h
+  step   110000  loss 3.932e-04  1.71 h
+  step   111000  loss 3.987e-04  1.72 h
+  step   112000  loss 4.047e-04  1.73 h
+  step   113000  loss 3.945e-04  1.75 h
+  [held-out, integer] step 113075 (1.75 h): +0.2321 dB (camera +0.2384, screen +0.3032, animation +0.1413)  new best
+  step   114000  loss 4.007e-04  1.76 h
+  step   115000  loss 3.954e-04  1.78 h
+  step   116000  loss 3.970e-04  1.79 h
+  scales recalibrated (8 of 15); clipped before: typical channel 0.016% (bar 1%), worst point 0.031%, worst channel 0.2% (h3 ch42); change per pass x336.21, x1.28, x1.19
+  step   117000  loss 4.020e-04  1.81 h
+  step   118000  loss 3.983e-04  1.82 h
+  step   119000  loss 3.998e-04  1.83 h
+  step   120000  loss 4.030e-04  1.85 h
+  step   121000  loss 4.004e-04  1.86 h
+  step   122000  loss 3.956e-04  1.88 h
+  step   123000  loss 3.991e-04  1.89 h
+  step   124000  loss 3.894e-04  1.90 h
+  step   125000  loss 4.008e-04  1.92 h
+  step   126000  loss 4.014e-04  1.93 h
+  step   127000  loss 3.964e-04  1.95 h
+  step   128000  loss 3.968e-04  1.96 h
+  step   129000  loss 3.992e-04  1.98 h
+  step   130000  loss 3.981e-04  1.99 h
+  [held-out, integer] step 130725 (2.00 h): +0.2403 dB (camera +0.2435, screen +0.3433, animation +0.1422)  new best
+  step   131000  loss 3.947e-04  2.00 h
+  step   132000  loss 4.005e-04  2.02 h
+  step   133000  loss 4.059e-04  2.03 h
+  step   134000  loss 3.964e-04  2.05 h
+  step   135000  loss 3.986e-04  2.06 h
+  step   136000  loss 3.961e-04  2.07 h
+  step   137000  loss 3.952e-04  2.09 h
+  step   138000  loss 3.993e-04  2.10 h
+  step   139000  loss 3.984e-04  2.12 h
+  step   140000  loss 3.964e-04  2.13 h
+  step   141000  loss 3.964e-04  2.15 h
+  step   142000  loss 3.942e-04  2.16 h
+  step   143000  loss 4.031e-04  2.17 h
+  step   144000  loss 3.965e-04  2.19 h
+  step   145000  loss 4.022e-04  2.20 h
+  step   146000  loss 4.005e-04  2.22 h
+  step   147000  loss 3.966e-04  2.23 h
+  step   148000  loss 3.926e-04  2.24 h
+  [held-out, integer] step 148406 (2.25 h): +0.2354 dB (camera +0.2382, screen +0.3308, animation +0.1458)
+  step   149000  loss 4.017e-04  2.26 h
+  step   150000  loss 3.957e-04  2.27 h
+  step   151000  loss 3.976e-04  2.29 h
+  step   152000  loss 3.952e-04  2.30 h
+  step   153000  loss 3.936e-04  2.32 h
+  step   154000  loss 3.885e-04  2.33 h
+  step   155000  loss 4.003e-04  2.34 h
+  step   156000  loss 3.935e-04  2.36 h
+  step   157000  loss 3.913e-04  2.37 h
+  step   158000  loss 3.967e-04  2.39 h
+  step   159000  loss 3.958e-04  2.40 h
+  scales recalibrated (9 of 15); clipped before: typical channel 0.039% (bar 1%), worst point 0.046%, worst channel 0.2% (r0 ch31); change per pass x5.75, x2.02, x1.69
+  step   160000  loss 3.959e-04  2.41 h
+  step   161000  loss 4.003e-04  2.43 h
+  step   162000  loss 3.976e-04  2.44 h
+  step   163000  loss 4.029e-04  2.46 h
+  step   164000  loss 4.036e-04  2.47 h
+  step   165000  loss 3.989e-04  2.49 h
+  [held-out, integer] step 165884 (2.50 h): +0.2564 dB (camera +0.2588, screen +0.3755, animation +0.1510)  new best
+  step   166000  loss 3.975e-04  2.50 h
+  step   167000  loss 3.949e-04  2.52 h
+  step   168000  loss 3.982e-04  2.53 h
+  step   169000  loss 3.939e-04  2.55 h
+  step   170000  loss 3.996e-04  2.56 h
+  step   171000  loss 3.976e-04  2.57 h
+  step   172000  loss 3.996e-04  2.59 h
+  GPU out of memory at step 172793 (1 so far); waiting 60 s
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 356, in main
+    loss.backward()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\_tensor.py", line 623, in backward
+    torch.autograd.backward(
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\autograd\__init__.py", line 395, in backward
+    _engine_run_backward(
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\autograd\graph.py", line 979, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+For more detailed error information, run with CUDA_LOG_FILE=stderr
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 441, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 372, in main
+    torch.cuda.empty_cache()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\cuda\memory.py", line 228, in empty_cache
+    torch._C._cuda_emptyCache()
+torch.AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+For more detailed error information, run with CUDA_LOG_FILE=stderr
+
+[12-11 00:09] train full start (attempt 2)
+resumed at step 165884, 2.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step   166000  loss 4.150e-04  2.50 h
