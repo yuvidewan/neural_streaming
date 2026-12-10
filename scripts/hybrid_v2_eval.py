@@ -549,6 +549,210 @@ def cmd_verdict_h5(args) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------------------------
+# gate H7: the resolution mode (amendment 1b-2)
+# --------------------------------------------------------------------------------------------
+
+H7_SETS = {"camera1080": ("full", "up_full"), "screen": ("full", "up_full"),
+           "anim": ("full", "up_full"), "camera720": ("light", "up_light")}
+
+
+def code_stream(base: str, raw: np.ndarray, w: int, h: int, fps: float, value: int,
+                path: Path) -> tuple[bytes, np.ndarray]:
+    """Encode (cached on disk) flat 4:2:0 frames with a base setting: (stream, decoded flat)."""
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        arm = fair.ARMS[base]
+        frames = raw.size // (w * h * 3 // 2)
+        stream = fair._pipe(["-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}",
+                             "-r", f"{fps:g}", "-i", "-", "-frames:v", str(frames),
+                             *arm.arguments(value), *(["-threads", "4"] if arm.encoder == "libx264" else []),
+                             "-pix_fmt", "yuv420p", "-f", arm.muxer, "-"], raw.tobytes())
+        path.write_bytes(stream)
+    stream = path.read_bytes()
+    decoded = np.frombuffer(fair._pipe(["-f", "h264", "-i", "-", "-f", "rawvideo", "-pix_fmt",
+                                        "yuv420p", "-"], stream), dtype=np.uint8)
+    return stream, decoded
+
+
+def bicubic_up(raw: np.ndarray, w: int, h: int) -> np.ndarray:
+    """A player's plain 2x upscale (bicubic), 4:2:0 in and out."""
+    out = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "rawvideo",
+                          "-pix_fmt", "yuv420p", "-s", f"{w}x{h}", "-i", "-",
+                          "-vf", f"scale={2 * w}:{2 * h}:flags=bicubic", "-pix_fmt", "yuv420p",
+                          "-f", "rawvideo", "-"], input=raw.tobytes(), capture_output=True,
+                         check=True).stdout
+    return np.frombuffer(out, np.uint8)
+
+
+def apply_rule(model: IntModel, table: list[int], src, dec, pictures, device) -> tuple[list, list]:
+    """The sender's rule on every frame of a decoded stream: candidates around the mapped
+    level and "off"; returns (output planes [y, u, v] as uint8 arrays at the output size,
+    the level of every frame in display order)."""
+    n = len(pictures)
+    outs = None
+    levels = []
+    for f in range(n):
+        prev = plane_tensors(dec, previous_index(pictures, f), device) if model.temporal else None
+        tried = sender.candidates(sender.predicted_level(table, pictures[f].qp))
+        cand, psnr = score_frame(model, plane_tensors(src, f, device), plane_tensors(dec, f, device),
+                                 tried, prev)
+        scores = {lv: sender.weighted(psnr[i]) for i, lv in enumerate(tried)}
+        scores[OFF] = sender.weighted(psnr[len(tried)])
+        level = sender.pick(scores)
+        i = tried.index(level) if level != OFF else len(tried)
+        frame = [c[i, 0].cpu().numpy() for c in cand]
+        if outs is None:
+            outs = [np.empty((n, *p.shape), np.uint8) for p in frame]
+        for o, p in zip(outs, frame):
+            o[f] = p
+        levels.append(level)
+    return outs, levels
+
+
+def weighted_sse(src_planes, out_planes) -> float:
+    """D of the mode decision: (6 MSE_Y + MSE_U + MSE_V) / 8 times the luma samples."""
+    mse = [float(((a.astype(np.float64) - b.astype(np.float64)) ** 2).mean())
+           for a, b in zip(src_planes, out_planes)]
+    return (6 * mse[0] + mse[1] + mse[2]) / 8 * src_planes[0].size
+
+
+def h264_lambda(qp: float) -> float:
+    return 0.85 * 2.0 ** ((qp - 12.0) / 3.0)
+
+
+def segments(v: fair.YuvVideo) -> list[tuple[int, int]]:
+    """2 s segments (the last one shorter), each coded from an IDR frame."""
+    length = max(1, int(round(2.0 * v.fps)))
+    return [(a, min(a + length, v.frames)) for a in range(0, v.frames, length)]
+
+
+def h7_path(set_name: str, base: str) -> Path:
+    return OUT / "h7" / f"{set_name}_{base}.json.gz"
+
+
+def cmd_h7(args) -> int:
+    """One development set, one base: for every clip and rate point, the four curves
+    M1 (the resolution mode), M0 (the filter alone), A1 (plain H.264) and A2 (plain H.264
+    with the same switching and a bicubic upscale)."""
+    device = torch.device("cuda")
+    filt_name, up_name = H7_SETS[args.set]
+    filt, up = IntModel(filt_name, device), IntModel(up_name, device)
+    filt_map = sender.load_map(map_path(filt_name, args.base))
+    up_map = sender.load_map(map_path(up_name, args.base))
+    path = h7_path(args.set, args.base)
+    results = read_json(path, {"set": args.set, "base": args.base, "filter": filt_name,
+                               "upscaler": up_name, "points": {}})
+    for v in videos(args.set):
+        raw, w, h = crop4(fair.read_yuv(v), v.width, v.height)
+        frame = w * h * 3 // 2
+        done = {p["value"] for p in results["points"].get(v.name, [])}
+        for value in POINTS:
+            if value in done:
+                continue
+            started = time.time()
+            curves = {k: {"bytes": 0, "side": 0, "frames": []} for k in ("M1", "M0", "A1", "A2")}
+            outs = {k: [] for k in curves}
+            seg_info = []
+            for a, b in segments(v):
+                seg = raw[a * frame:b * frame]
+                src = fair.split_planes(seg, w, h)
+                folder = SCRATCH / "h7_streams" / args.set / v.name
+                s_full, d_full = code_stream(args.base, seg, w, h, v.fps, value,
+                                             folder / f"{args.base}_{a}_full_{value}.264")
+                half = downscale2(seg, w, h)
+                s_half, d_half = code_stream(args.base, half, w // 2, h // 2, v.fps, value,
+                                             folder / f"{args.base}_{a}_half_{value}.264")
+                p_full, p_half = h264.parse_stream(s_full), h264.parse_stream(s_half)
+                dec_full = fair.split_planes(d_full, w, h)
+                dec_half = fair.split_planes(d_half, w // 2, h // 2)
+                f_out, f_lv = apply_rule(filt, filt_map, src, dec_full, p_full, device)
+                u_out, u_lv = apply_rule(up, up_map, src, dec_half, p_half, device)
+                f_side = side_bytes(p_full, f_lv, list(d_full.reshape(b - a, -1)), filt.version)
+                u_side = side_bytes(p_half, u_lv, list(d_half.reshape(b - a, -1)), up.version)
+                bic = fair.split_planes(bicubic_up(d_half, w // 2, h // 2), w, h)
+                lam = h264_lambda(float(np.mean([p.qp for p in p_full])))
+                opts = {  # name: (planes, stream bytes, side bytes)
+                    "filter": (f_out, len(s_full), f_side), "up": (u_out, len(s_half), u_side),
+                    "plain": (list(dec_full), len(s_full), 0), "bicubic": (list(bic), len(s_half), 0)}
+                cost = {k: weighted_sse(src, o[0]) + lam * (o[1] + o[2]) * 8 for k, o in opts.items()}
+                pick = {"M1": "up" if cost["up"] < cost["filter"] else "filter", "M0": "filter",
+                        "A1": "plain", "A2": "bicubic" if cost["bicubic"] < cost["plain"] else "plain"}
+                for k, name in pick.items():
+                    planes, nbytes, side = opts[name]
+                    curves[k]["bytes"] += nbytes
+                    curves[k]["side"] += side
+                    outs[k].append(planes)
+                seg_info.append({"frames": [a, b], "lambda": lam, "M1": pick["M1"], "A2": pick["A2"],
+                                 "cost": cost})
+            point = {"value": value, "segments": seg_info}
+            for k in curves:
+                planes = [np.concatenate([o[i] for o in outs[k]]) for i in range(3)]
+                n = planes[0].shape[0]
+                flat = np.concatenate([p.reshape(n, -1) for p in planes], 1).ravel()
+                bits = (curves[k]["bytes"] + curves[k]["side"]) * 8
+                point[k] = {"bytes": curves[k]["bytes"], "side_bytes": curves[k]["side"],
+                            "bpp": bits / (w * h * v.frames), **fair.score_yuv(raw, flat, w, h)}
+                point[k].pop("per_frame_y", None)
+            results["points"].setdefault(v.name, []).append(point)
+            results["points"][v.name].sort(key=lambda p: p["value"])
+            write_json(path, results)
+            print(f"[h7 {args.set}/{args.base}] {v.name} {value}: M1 {point['M1']['psnr_yuv']:.3f} dB "
+                  f"{point['M1']['bpp']:.4f} bpp ({[s['M1'] for s in seg_info]})  M0 "
+                  f"{point['M0']['psnr_yuv']:.3f}  A2 picks {[s['A2'] for s in seg_info]}  "
+                  f"{time.time() - started:.0f} s", flush=True)
+    return 0
+
+
+def h7_bd(set_name: str, base: str, test: str, anchor: str) -> dict[str, float]:
+    data = read_json(h7_path(set_name, base))
+    if data is None:
+        raise SystemExit(f"no H7 run for {set_name}/{base}")
+    out = {}
+    for name, points in data["points"].items():
+        if len(points) != len(POINTS):
+            raise SystemExit(f"H7 {set_name}/{base}/{name}: {len(points)} of {len(POINTS)} points")
+        t = fair.curve_of([p[test] for p in points])
+        out[name] = fair.compare(fair.curve_of([p[anchor] for p in points]), t,
+                                 band=fair.streaming_band(t))["bd_rate"]
+    return out
+
+
+def cmd_verdict_h7(args) -> int:
+    lines, failed = [], []
+    m1, m0 = h7_bd("camera1080", "x264_lowdelay", "M1", "A1"), h7_bd("camera1080", "x264_lowdelay", "M0", "A1")
+    gain = mean(m0.values()) - mean(m1.values())
+    worse = [n for n in m1 if m1[n] > m0[n]]
+    ok1 = gain >= 2.0 and not worse
+    lines.append(f"  1. vs A1: mode {mean(m1.values()):+.2f}%, filter alone {mean(m0.values()):+.2f}% "
+                 f"({gain:+.2f} points, bar +2.0; videos worse: {worse or 'none'})  {'PASS' if ok1 else 'FAIL'}")
+    vs_a2 = h7_bd("camera1080", "x264_lowdelay", "M1", "A2")
+    ok2 = mean(vs_a2.values()) <= -5.0 and max(vs_a2.values()) <= 0.0
+    lines.append(f"  2. vs A2 (plain switching): mean {mean(vs_a2.values()):+.2f}%, worst "
+                 f"{max(vs_a2.values()):+.2f}% (bar -5%, every video <= 0%)  {'PASS' if ok2 else 'FAIL'}")
+    ok3 = True
+    for s in ("screen", "anim"):
+        a, b = mean(h7_bd(s, "x264_lowdelay", "M1", "A1").values()), mean(h7_bd(s, "x264_lowdelay", "M0", "A1").values())
+        ok = a <= b
+        ok3 = ok3 and ok
+        lines.append(f"  3. {s}: mode {a:+.2f}%, filter alone {b:+.2f}%  {'PASS' if ok else 'FAIL'}")
+    for n, ok in (("worth adding", ok1), ("better than plain switching", ok2), ("no harm elsewhere", ok3)):
+        if not ok:
+            failed.append(n)
+    for s, base in (("camera1080", "nvenc_lowlatency"), ("camera720", "x264_lowdelay")):
+        if h7_path(s, base).is_file():
+            r = mean(h7_bd(s, base, "M1", "A1").values())
+            r0 = mean(h7_bd(s, base, "M0", "A1").values())
+            r2 = mean(h7_bd(s, base, "M1", "A2").values())
+            lines.append(f"  reported {s}/{base}: mode {r:+.2f}%, filter alone {r0:+.2f}% vs A1; "
+                         f"mode {r2:+.2f}% vs A2")
+    text = f"GATE H7: {'PASSED' if not failed else 'FAILED (' + ', '.join(failed) + ')'}\n" + "\n".join(lines)
+    print(text)
+    write_json(OUT / "h7_verdict.json", {"failed": failed, "passed": not failed, "lines": lines})
+    (OUT / "h7_verdict.txt").write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -575,6 +779,11 @@ def main(argv=None) -> int:
     p.set_defaults(func=cmd_score)
     sub.add_parser("verdict-h4").set_defaults(func=cmd_verdict_h4)
     sub.add_parser("verdict-h5").set_defaults(func=cmd_verdict_h5)
+    p = sub.add_parser("h7")
+    p.add_argument("--set", choices=list(H7_SETS), required=True)
+    p.add_argument("--base", choices=list(BASES), required=True)
+    p.set_defaults(func=cmd_h7)
+    sub.add_parser("verdict-h7").set_defaults(func=cmd_verdict_h7)
     args = ap.parse_args(argv)
     return args.func(args)
 
