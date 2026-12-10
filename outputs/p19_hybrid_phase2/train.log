@@ -674,3 +674,14 @@ For more detailed error information, run with CUDA_LOG_FILE=stderr
 resumed at step 165884, 2.50 h
 full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   step   166000  loss 4.150e-04  2.50 h
+  step   167000  loss 3.964e-04  2.52 h
+  step   168000  loss 3.984e-04  2.53 h
+  step   169000  loss 3.990e-04  2.55 h
+  step   170000  loss 3.966e-04  2.56 h
+  step   171000  loss 3.986e-04  2.58 h
+  step   172000  loss 4.006e-04  2.59 h
+  step   173000  loss 3.931e-04  2.60 h
+  step   174000  loss 3.957e-04  2.62 h
+  step   175000  loss 3.978e-04  2.63 h
+  step   176000  loss 3.975e-04  2.65 h
+[12-11 00:19] stopped by the user at about 2.66 h; the next start resumes from the 2.50 h save
