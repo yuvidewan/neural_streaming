@@ -325,8 +325,13 @@ def test_calibrate_int_undoes_scales_far_too_small_or_large():
         reference = [t.clone() for t in (qat.s_h, qat.s_r)]
         qat.s_h.mul_(factor)
         qat.s_r.mul_(factor)
-        qi.calibrate_int(qat, [batch], passes=4)
+        info = qi.calibrate_int(qat, [batch], passes=4)
         assert max(_clipped_share(qat, batch)) < 2e-3
+        if factor < 1:                        # 100x too small: every non-zero value clipped before
+            assert info["clipped_median"] > 0.3 and info["clipped_before"] > 0.3   # ReLU zeros
+            assert info["clipped_worst_channel"]["share"] >= info["clipped_median"]
+        else:
+            assert info["clipped_median"] == 0.0
         # back near the float model's scales (this untrained model's two paths agree)
         ratio = torch.cat([(qat.s_h / reference[0]).flatten(), (qat.s_r / reference[1]).flatten()])
         assert ratio.max() < 1.5 and ratio.min() > 0.5

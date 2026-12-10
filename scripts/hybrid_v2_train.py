@@ -393,10 +393,15 @@ def main() -> int:
             qat.train()
             state["calibrations"].append({"step": state["step"], "seconds": state["seconds"],
                                           "change": info["max_change_per_pass"],
-                                          "clipped_before": info["clipped_before"]})
+                                          "clipped_before": info["clipped_before"],
+                                          "clipped_median": info["clipped_median"],
+                                          "clipped_worst_channel": info["clipped_worst_channel"]})
+            wc = info["clipped_worst_channel"]
             print(f"  scales recalibrated ({len(state['calibrations']) - 1} of {len(calib_at)}); "
-                  f"clipped before {100 * info['clipped_before']:.3f}% (worst point); change per "
-                  f"pass x{', x'.join(f'{c:.2f}' for c in info['max_change_per_pass'])}", flush=True)
+                  f"clipped before: typical channel {100 * info['clipped_median']:.3f}% (bar 1%), "
+                  f"worst point {100 * info['clipped_before']:.3f}%, worst channel "
+                  f"{100 * wc['share']:.1f}% ({wc['point']} ch{wc['channel']}); change per pass "
+                  f"x{', x'.join(f'{c:.2f}' for c in info['max_change_per_pass'])}", flush=True)
             tick = time.time()
         if state["seconds"] - last_val >= VALIDATE_MINUTES * 60:
             validate()

@@ -517,3 +517,4 @@ full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   step    75000  loss 3.970e-04  1.19 h
   scales recalibrated (7 of 15); clipped before 2.246% (worst point); change per pass x161.51, x260.71, x34.46
   step    76000  loss 4.034e-04  1.20 h
+[12-10 22:25] ---- clipping bar now on the typical (median) channel (user decision); resuming from the 1.0 h save ----

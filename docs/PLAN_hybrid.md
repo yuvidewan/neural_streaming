@@ -539,6 +539,17 @@ gain was +0.164, +0.212 and +0.204 dB at 0.5, 0.75 and 1.0 h. As written, the ba
 share of all values at a point, so one fully clipped channel out of 48 is already about 2%. How
 to go on is the user's decision.
 
+**Decision (the user, 2026-12-10, before the run resumed).**
+- **What is measured.** The clipping bar is read on each point's typical channel: the median
+  over its channels of the share of values past the clamp. The bar fails if, after the first
+  hour, that median is above 1% at any point in any calibration.
+- **Logged too, not part of the bar.** The share over all of a point's values, and the worst
+  single channel.
+- **Resume.** The run resumes from its 1.0 h save.
+- **On that save, before resuming.** Typical channel 0.077%, worst point 2.101%, worst channel
+  r0 channel 0 at 93.1%.
+- **Unchanged.** The 0.5 h held-out bar and the gates.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

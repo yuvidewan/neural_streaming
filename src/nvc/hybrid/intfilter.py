@@ -295,11 +295,12 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
             y, u, v, level = batch[:4]
             prev = tuple(batch[4:7]) if len(batch) > 4 else None
             st = qat.stats_int(y, u, v, level, prev)
-            if pass_no == 0:
+            if pass_no == 0:                         # [points, channels] shares past the clamp
                 sh = qat.s_h.view(1, -1, 1, 1)
-                clipped.append([float((t.abs() > ACT_MAX * sh).float().mean()) for t in st["h"]]
-                               + [float((t > ACT_MAX * qat.s_r[i].view(1, -1, 1, 1)).float().mean())
-                                  for i, t in enumerate(st["r"])])
+                clipped.append(torch.stack(
+                    [(t.abs() > ACT_MAX * sh).float().mean((0, 2, 3)) for t in st["h"]]
+                    + [(t > ACT_MAX * qat.s_r[i].view(1, -1, 1, 1)).float().mean((0, 2, 3))
+                       for i, t in enumerate(st["r"])]).cpu())
             hs.append(torch.cat([chans(t) for t in st["h"]], 1))
             for i, t in enumerate(st["r"]):
                 rs[i].append(chans(t))
@@ -310,9 +311,20 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
         changes.append(float((new / old).log().abs().max().exp()))
         qat.s_h.copy_(new_h)
         qat.s_r.copy_(new_r)
-    share = np.mean(np.asarray(clipped), axis=0)
+    # shares with the scales in force before this calibration: per point, over all its values
+    # (worst point), over its typical channel (the median; the clipping bar, decided by the user
+    # on 2026-12-10 after one revived channel alone put a point at 2.2%), and the worst channel
+    share = torch.stack(clipped).mean(0)
+    n_h = len(qat.base.body) // 2 + 1
+    names = [f"h{i}" for i in range(n_h)] + [f"r{i}" for i in range(qat.s_r.shape[0])]
+    worst = int(share.argmax())
+    point, channel = divmod(worst, share.shape[1])
     return {"s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "quantile": quantile,
-            "max_change_per_pass": changes, "clipped_before": float(share.max())}
+            "max_change_per_pass": changes,
+            "clipped_before": float(share.mean(1).max()),
+            "clipped_median": float(share.median(1).values.max()),
+            "clipped_worst_channel": {"share": float(share.max()), "point": names[point],
+                                      "channel": channel}}
 
 
 # --------------------------------------------------------------------------------------------
