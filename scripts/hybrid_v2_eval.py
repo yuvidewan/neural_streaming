@@ -320,7 +320,7 @@ def cmd_fit_map(args) -> int:
     device = torch.device("cuda")
     model = IntModel(args.model, device)
     observations, per_clip = [], {}
-    for clip in fitting_clips():
+    for clip in fitting_clips()[:args.limit or None]:
         raw, w, h = pilot.davis_sequence(clip)
         if model.up:
             raw, w, h = crop4(raw, w, h)
@@ -329,7 +329,7 @@ def cmd_fit_map(args) -> int:
             coded_raw, cw, ch = raw, w, h
         src = fair.split_planes(raw, w, h)
         per_clip[clip] = {}
-        for value in MAP_POINTS:
+        for value in MAP_POINTS[:args.limit or None]:
             stream, decoded = map_stream(args.base, clip, value, coded_raw, cw, ch, model.up)
             pictures = h264.parse_stream(stream)
             dec = fair.split_planes(decoded, cw, ch)
@@ -348,7 +348,7 @@ def cmd_fit_map(args) -> int:
             per_clip[clip][value] = {"qp": qps, "choice": choices}
             print(f"[{args.model}/{args.base}] {clip} {value}: levels {sorted(set(choices))}", flush=True)
     fit = sender.fit_map(observations)
-    write_json(map_path(args.model, args.base), {
+    write_json(args.out or map_path(args.model, args.base), {
         "_comment": "QP-to-level map (docs/PLAN_hybrid.md amendments 1a, 1b, 1b-2), fitted on "
                     "the 13 map-fitting clips; never on development or test video",
         "model": args.model, "base": args.base, "half_size": model.up, "clips": list(per_clip),
@@ -372,17 +372,19 @@ def cmd_score(args) -> int:
     model = IntModel(args.model, device)
     if model.up:
         raise SystemExit("the upscaler is scored by the resolution-mode run (gate H7)")
-    table = sender.load_map(map_path(args.model, args.base))
+    table = sender.load_map(args.map or map_path(args.model, args.base))
     anchors = read_json(anchors_path(args.set))["points"]
-    path = score_path(args.model, args.base, args.set)
+    path = args.out or score_path(args.model, args.base, args.set)
     results = read_json(path, {"model": args.model, "base": args.base, "set": args.set,
                                "map": str(map_path(args.model, args.base)), "full": args.full,
                                "points": {}})
-    for v in videos(args.set):
+    for v in videos(args.set)[:args.limit or None]:
+        if v.name not in anchors:
+            continue
         source = fair.read_yuv(v)
         src = fair.split_planes(source, v.width, v.height)
         done = {p["value"] for p in results["points"].get(v.name, [])}
-        for anchor in anchors[v.name][args.base]:
+        for anchor in anchors[v.name].get(args.base, [])[:args.limit or None]:
             value = anchor["value"]
             if value in done:
                 continue
@@ -559,12 +561,17 @@ def main(argv=None) -> int:
     p = sub.add_parser("fit-map")
     p.add_argument("--model", choices=list(MODELS), required=True)
     p.add_argument("--base", choices=list(BASES), required=True)
+    p.add_argument("--limit", type=int, default=0, help="smoke tests only")
+    p.add_argument("--out", type=Path, help="smoke tests only")
     p.set_defaults(func=cmd_fit_map)
     p = sub.add_parser("score")
     p.add_argument("--model", choices=list(MODELS), required=True)
     p.add_argument("--base", choices=list(BASES), required=True)
     p.add_argument("--set", choices=list(SETS), required=True)
     p.add_argument("--full", action="store_true", help="also run the 15-level search")
+    p.add_argument("--limit", type=int, default=0, help="smoke tests only")
+    p.add_argument("--map", type=Path, help="smoke tests only")
+    p.add_argument("--out", type=Path, help="smoke tests only")
     p.set_defaults(func=cmd_score)
     sub.add_parser("verdict-h4").set_defaults(func=cmd_verdict_h4)
     sub.add_parser("verdict-h5").set_defaults(func=cmd_verdict_h5)
