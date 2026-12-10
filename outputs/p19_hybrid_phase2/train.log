@@ -418,3 +418,46 @@ Traceback (most recent call last):
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 OSError: [WinError 1450] Insufficient system resources exist to complete the requested service
 [12-10 20:41] ---- first full run discarded (scales; see the third addendum to amendment 1b); restart from scratch ----
+[12-10 20:42] train full start (attempt 1)
+W1210 20:42:24.226000 23188 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+  step-0 scales: float model, then integer path (change per pass x8.42, x1.11, x1.33)
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  [held-out, integer] step 0 (0.00 h): -1.6674 dB  new best
+  step     1000  loss 4.322e-04  0.02 h
+  step     2000  loss 4.330e-04  0.04 h
+  step     3000  loss 4.309e-04  0.05 h
+  scales recalibrated (1 of 15); clipped before 48.790% (worst point); change per pass x385.05, x55.89, x6.53
+  step     4000  loss 4.259e-04  0.07 h
+  step     5000  loss 4.307e-04  0.08 h
+  step     6000  loss 4.250e-04  0.10 h
+  step     7000  loss 4.258e-04  0.11 h
+  scales recalibrated (2 of 15); clipped before 32.559% (worst point); change per pass x1050.30, x3.40, x2.43
+  step     8000  loss 4.278e-04  0.13 h
+  step     9000  loss 4.345e-04  0.14 h
+  step    10000  loss 4.369e-04  0.16 h
+  step    11000  loss 4.282e-04  0.17 h
+  step    12000  loss 4.251e-04  0.19 h
+  step    13000  loss 4.240e-04  0.20 h
+  step    14000  loss 4.229e-04  0.22 h
+  step    15000  loss 4.179e-04  0.23 h
+  scales recalibrated (3 of 15); clipped before 6.656% (worst point); change per pass x172.22, x248.60, x7.08
+  step    16000  loss 4.142e-04  0.25 h
+  [held-out, integer] step 16154 (0.25 h): -0.3054 dB  new best
+  step    17000  loss 4.135e-04  0.26 h
+  step    18000  loss 4.193e-04  0.27 h
+  step    19000  loss 4.202e-04  0.29 h
+  step    20000  loss 4.161e-04  0.31 h
+  step    21000  loss 4.198e-04  0.32 h
+  step    22000  loss 4.158e-04  0.34 h
+  scales recalibrated (4 of 15); clipped before 2.615% (worst point); change per pass x150.22, x6.60, x2.35
+  step    23000  loss 4.153e-04  0.36 h
+  step    24000  loss 4.128e-04  0.38 h
+  step    25000  loss 4.177e-04  0.40 h
+  step    26000  loss 4.099e-04  0.41 h
+  step    27000  loss 4.091e-04  0.43 h
+  step    28000  loss 4.161e-04  0.45 h
+  step    29000  loss 4.063e-04  0.47 h
+  scales recalibrated (5 of 15); clipped before 0.126% (worst point); change per pass x11.63, x1.12, x1.19
+  step    30000  loss 4.061e-04  0.49 h
+  [held-out, integer] step 30711 (0.50 h): -0.2169 dB  new best
+  step    31000  loss 4.085e-04  0.51 h

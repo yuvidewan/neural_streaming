@@ -498,6 +498,20 @@ above 0 dB. Also, after the first hour, no calibration may find more than 1% of 
 clamp. If either fails, the chain is stopped and the plan is discussed with the user before
 any further training. The gates themselves do not change.
 
+**Early check result and a correction (2026-12-10, 21:14).** The restarted run failed the
+early check: its held-out integer gain at 0.5 h was −0.217 dB, and the chain was stopped as
+agreed. The cause is the score. It is the mean of per-crop dB gains, and some screen crops are
+already lossless in the decoded stream (PSNR capped at 120 dB). There, a change of one level
+costs 30 to 76 dB on that crop, and a few such crops pull the mean below zero.
+
+On total squared error, which is what the gates measure, the 0.5 h model improves every group:
+camera +0.172 dB, screen +0.152, animation +0.132, all crops +0.164. Its integer path loses
+0.018 dB against its float path. The same flaw also explains the first run's −0.09 dB: on total
+error, that run was at +0.183 dB at 0.5 h, so its quality was not the problem. Its real
+problems were the clipping it depended on and the export crash.
+
+Changing the score, or this check, is now the user's decision.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
