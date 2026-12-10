@@ -304,3 +304,148 @@ frame takes longer than one frame time even when the average speed is close to 3
   filters and this rule, with the same bars and protocol: 60 s, a 100 ms display delay,
   720p30 on this Intel GPU with the light filter, and 1080p60 on the RTX with the full filter.
 - (d) The light filter's quality bar is set in amendment 1b, before it is trained.
+
+## Amendment 1b (2026-12-10, before any phase-2 code, data or run)
+
+This part fixes what phase 2 needs. Phase 1 finished two weeks early, so phase 2 starts now; the
+later phases keep their dates.
+
+**The three phase-2 filters.** All are integer filters in the format of amendment 1a. The widths
+come from the budget alone. Everything not listed keeps the pilot's shape: luma unshuffled by 4,
+chroma by 2, 3 residual blocks, a per-level scale and shift for 15 levels plus "off".
+
+| Filter | Input | Channels | Multiply-adds per pixel | Used for |
+|---|---|---|---|---|
+| full v2 | the decoded frame | 48 | 9,072 | pictures taller than 720 lines |
+| light v2 | the decoded frame | 32 | 4,320 | pictures 720 lines high or less (decision 2) |
+| temporal v2 | the decoded frame and the previous decoded frame in display order (at the first frame and at every IDR frame, the frame itself) | 48 | 9,720 | replaces full v2 only if it passes gate H5 |
+
+**Training** (decision 1: integer-aware from the first step).
+- Fake quantisation is on from step 0, exactly as in the H2 fine-tune.
+- Activation scales are calibrated per channel, at the 0.9999 quantile chosen at H2, on the same
+  fixed training crops (seed 7). This happens at step 0 and again at every 5% of the run until
+  50%; after that the scales are frozen.
+- The pilot's schedule: Adam, learning rate 5e-4, cut to a tenth at 75% of the run, batch 32,
+  crops of 256, seed 0.
+- Hours: full v2 12 GPU hours, temporal v2 12 (gate H5 asks for the same hours), light v2 8. With
+  H2's 1.5 hours that makes 33.5 of the plan's 40.
+- The checkpoint is the best on held-out crops, scored every 15 minutes by the exact integer
+  reference. Held out: the pilot's held-out camera clips (the hash keeps the original set and clip
+  names, so the four DAVIS map-fitting clips stay unseen), plus every tenth screen clip and every
+  tenth animation segment by index. Development clips are never used to pick a checkpoint.
+
+**Training data.** New pair files go to `D:/hybrid_pairs` (D is a partition of the same NVMe
+drive, with 267 GB free). Nothing comes from development or test video.
+- Camera: the pilot's sources, already on disk inside its pair files: the DAVIS training clips
+  and Vimeo-90K chunks 4 and 5. No new download. Their x264 low-delay copies are kept.
+- Five new base settings for training: x264 medium default (B-frames), x264 veryfast low-delay,
+  x264 medium default with its visual tuning, NVENC low-latency at constant QP, and NVENC
+  low-latency CBR. Quick Sync is never used in training.
+- Each DAVIS clip gets 2 rate points of each new setting. Each Vimeo clip gets 2 copies with
+  settings drawn at random from the five. CRF or QP is drawn uniformly from 18 to 46. A CBR
+  bitrate is the bitrate x264 low-delay reaches on that clip at a CRF drawn the same way. All
+  draws use fixed seeds.
+- Smaller pictures: each DAVIS clip at 640x360 (the ladder's downscale method), with 3 copies
+  drawn from the six settings.
+- Screen: a new generator, `scripts/make_screen_train.py`. It is written only after the test
+  generator `scripts/make_screen_clips.py` (fair-eval amendment 1, check C) is committed.
+  - Content: text from Python's own standard library (installed with Python, PSF licence) in
+    several fonts, sizes and colour themes; terminals; spreadsheets of random numbers; slides of
+    random charts and shapes; web-style pages; a mouse cursor.
+  - Motion: scrolling at 2 to 24 pixels per frame, typing at 2 to 10 characters per frame,
+    window drags, slide cuts, and the cursor moving alone.
+  - It never uses the test clips' sources: the paper, this repository's files and the paper's
+    figures. It does use the same system fonts as the test clips; that overlap cannot be avoided
+    and the write-up says so.
+  - Size: 80 clips of 32 frames at 30 frames/s, 40 at 1920x1080 and 40 at 1280x720, with 3
+    copies of each drawn from the six settings.
+- Animation: Cosmos Laundromat (Blender Foundation, 2015), in the lossless 8-bit PNG frames
+  that media.xiph.org hosts (2048x858, 24 frames/s, 18,191 frames).
+  - It is in no test set; the animation test uses four other films.
+  - Licence: CC BY-SA 4.0. That is fine for research. If released weights count as an
+    adaptation, they carry the same licence, and the release notes say so (R17).
+  - Only a fixed subset is downloaded: 44 segments of 32 frames, evenly spaced over frames 240
+    to 14,399. A segment is skipped if any of its frames is under 200 KB (titles, black, credits).
+  - Two development clips of 96 frames start at frames 4,320 and 10,080. Training segments within
+    480 frames of them are dropped.
+  - About 1,600 frames, roughly 3.5 GB. Asked for first, and deleted once the pairs are made.
+  - Converted to 4:2:0 BT.709 like the other sources, at full size and at half size
+    (1024x428), with 3 copies drawn from the six settings.
+- The pilot found no overfitting (+0.471 dB held out against +0.489 dB on training clips), so
+  more Vimeo chunks are not added.
+
+**Development sets.** Fixed now; never trained on and never in the final test.
+- Camera: the four UVG development videos at 1080p as before, plus their 1280x720 and 854x480
+  downscales (the ladder's method) for the light filter.
+- Screen: 4 clips from the training generator with seeds 1001 to 1004, 1920x1080, 96 frames.
+  Every tenth file in the sorted list of standard-library files is kept for these clips only.
+  They come from the same generator as the training clips, so they flatter the filter; the final
+  test uses other content.
+- Animation: the two Cosmos Laundromat clips above. They are other shots of the training film,
+  so they flatter it too.
+
+**Base settings.** Added to `fair.ARMS` with their exact ffmpeg arguments, committed before any
+stream is made:
+- x264 veryfast low-delay: libx264, preset veryfast, `-tune psnr`, no B-frames, GOP 30, CRF;
+- NVENC low-latency: h264_nvenc, preset p4, low-latency tuning, no B-frames, GOP 30, one QP for I
+  and P frames; and its CBR form, for training only;
+- Quick Sync low-delay: h264_qsv, preset medium, no B-frames, GOP 30, constant QP. It is never
+  in training.
+- Every base has 13 development rate points: CRF or QP 20 to 44 in steps of 2.
+
+**The sender for each base.** Each base gets its own QP-to-level map, fitted as in amendment
+1a on the 13 map-fitting clips coded with that base, using the model being scored. The map is
+committed to `configs/` before that model's development run. The candidates per frame are the
+same as at H1. Quick Sync gets a map too: the map is the sender's own table, fitted on no
+development or test video.
+
+**Side information and the SEI message.**
+- The message is a `user_data_unregistered` SEI message (payload type 5) with UUID
+  `32808766-4699-4a86-a347-7cb10812ce53`.
+- Payload: 1 byte (the model version in the high 4 bits; the level 0 to 14, or 15 for "off", in
+  the low 4 bits), then the CRC-32 of the frame's decoded Y, U and V planes.
+- It is sent in the access unit of every IDR frame, and whenever the level differs from the
+  previous access unit's in decode order. A frame without one keeps the last level.
+- From gate H4 on, the rate counts the real bytes of these NAL units: start code, header and
+  emulation prevention included, not 4 bits per frame.
+- Measured on the phase-1 runs (`diag/`), this costs about 0.1 points at 1080p: the float rule
+  goes from −8.03% to −7.91%, the integer rule from −6.21% to −6.08%. Sending it on every frame
+  would cost 0.7 points.
+- The phase-1 results keep their 4-bit accounting, and this correction is reported beside them.
+
+**Gate H4 details.**
+- H4 scores the exported integer filter with the sender rule and real SEI bytes, which is what
+  ships. The full level search is reported beside it.
+- The camera bars apply per base, as in the gates table. The screen and animation bars (mean
+  ≤ −3%, no clip worse than 0%) apply on each of the four trained bases; Quick Sync is reported.
+- Light filter bar (decision 2d): on the 720p and 480p camera development videos with x264
+  low-delay, mean ≤ −4% and no video worse than −1%. The other bases are reported. Below the
+  bar: report it and re-plan with the user before the final test.
+- Bit-exactness is checked again for every phase-2 model on both GPUs: the 52 development
+  points at 1080p for full and temporal v2, and the 720p points for light v2.
+
+**Gate H5 details.** "The camera mean" is the x264 low-delay camera mean. "No development set
+worse" means: on every trained base, the camera, screen and animation means of the temporal
+filter are no worse than spatial v2's.
+
+**Downloads in phase 2:** only the Cosmos Laundromat subset. The real screen recordings and the
+games set are test-only, so they are chosen and fixed in amendment 1c before phase 4, each
+download asked for first.
+
+**Dates** (phase 2 now starts early; the later phases keep their dates):
+- Dec 10–12: this amendment; the new arms; both screen generators; the pair scripts; the download
+  after the user's yes.
+- Dec 12–14: training pairs and development anchors (CPU, plus NVENC on the RTX).
+- Dec 14–17: training, one run at a time: full v2 (12 h), light v2 (8 h), temporal v2 (12 h).
+- Dec 17–21: the maps for each base, gates H4 and H5, bit-exactness, the H3 rerun.
+- Dec 22 to Jan 24 (the plan's end of phase 2): over four weeks of slack for a failed gate.
+
+**Not in this amendment:** a resolution mode (coding at lower resolution plus a learned
+upscale, as in Hu et al.). The user chose on 2026-12-10 to add it to phase 2. It gets its own
+part, amendment 1b-2, with its own gate, written and approved before any resolution-mode code
+or run. The work above does not wait for it.
+
+**A risk stated before the runs.** H4's camera bar on x264 low-delay (−8%) is above what the
+pilot reaches as an integer filter: −6.21% with the rule, about −6.1% with real SEI bytes. Phase 2
+has to win back about 2 points through integer-aware training and the wider data. If it does
+not, H4's failure action applies; the bar does not move.
