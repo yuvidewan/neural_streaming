@@ -69,11 +69,46 @@ async function sha(bytes) {
   return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function makeDecoder(bytes, onFrame) {
+function makeDecoder(bytes, onFrame, hw = null) {
   const codec = codecString(bytes);
   const decoder = new VideoDecoder({ output: onFrame, error: (e) => { log(`decode error: ${e.message}`); } });
-  decoder.configure({ codec, hardwareAcceleration: q.get("hw") || "prefer-hardware", optimizeForLatency: true });
+  decoder.configure({ codec, hardwareAcceleration: hw || q.get("hw") || "prefer-hardware", optimizeForLatency: true });
   return { decoder, codec };
+}
+
+// The player's decoder rule (docs/PLAN_hybrid.md, decision 2b): at start-up decode the first 30
+// frames both ways, each frame copied to the GPU as soon as it comes out (open frames stall a
+// hardware decoder), and keep the decoder with the shorter time per frame, decode and copy
+// included.
+async function probeDecoder(bytes, units, device) {
+  const times = {};
+  const n = Math.min(30, units.length);
+  for (const hw of ["prefer-hardware", "prefer-software"]) {
+    const queue = [];
+    const { decoder } = makeDecoder(bytes, (f) => queue.push(f), hw);
+    let gpuBuf = null, i = 0, done = 0, flushed = false;
+    const t0 = performance.now();
+    while (done < n) {
+      while (i < n && decoder.decodeQueueSize < 2 && queue.length < 2) {
+        decoder.decode(new EncodedVideoChunk({ type: units[i].key ? "key" : "delta", timestamp: i, data: units[i].data }));
+        i++;
+      }
+      if (i === n && !flushed) { flushed = true; decoder.flush(); }
+      if (!queue.length) { await new Promise((r) => setTimeout(r, 1)); continue; }
+      const f = queue.shift();
+      const { buf } = await readFrame(f);
+      f.close();
+      if (!gpuBuf) gpuBuf = device.createBuffer({ size: buf.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+      device.queue.writeBuffer(gpuBuf, 0, buf);
+      await device.queue.onSubmittedWorkDone();
+      done++;
+    }
+    times[hw] = { frames: n, ms_per_frame: (performance.now() - t0) / n };
+    decoder.close();
+    gpuBuf?.destroy();
+  }
+  const pick = times["prefer-software"].ms_per_frame < times["prefer-hardware"].ms_per_frame ? "prefer-software" : "prefer-hardware";
+  return { pick, times };
 }
 
 async function speed() {
@@ -85,7 +120,9 @@ async function speed() {
   const bytes = new Uint8Array(await (await fetch(q.get("stream"))).arrayBuffer());
   const units = accessUnits(bytes);
   const ready = [];
-  const { decoder, codec } = makeDecoder(bytes, (f) => ready.push(f));
+  // decoder: "probe" (the player's rule), or a fixed choice through hw=
+  const probe = q.get("decoder") === "probe" ? await probeDecoder(bytes, units, device) : null;
+  const { decoder, codec } = makeDecoder(bytes, (f) => ready.push(f), probe?.pick);
   const keyTs = new Set();           // IDR frames: the temporal filter's previous frame is itself
   let next = 0;
   const feed = () => {
@@ -105,7 +142,8 @@ async function speed() {
   const format = navigator.gpu.getPreferredCanvasFormat();
   let draw = null;
   const level = Number(q.get("level") || 6);
-  const results = { gpu, codec, units: units.length, paced, fps, seconds, level, frames: 0, dropped: 0, latency_ms: [] };
+  const results = { gpu, codec, units: units.length, paced, fps, seconds, level, frames: 0, dropped: 0, latency_ms: [],
+                    decoder: probe ? { rule: "probe", ...probe } : { rule: "fixed", hw: q.get("hw") || "prefer-hardware" } };
   // warm-up: compile pipelines on the first frame
   let first = await waitFrame();
   const W = first.displayWidth, H = first.displayHeight;
