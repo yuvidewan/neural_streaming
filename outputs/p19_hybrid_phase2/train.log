@@ -462,3 +462,58 @@ full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   [held-out, integer] step 30711 (0.50 h): -0.2169 dB  new best
   step    31000  loss 4.085e-04  0.51 h
 [12-10 21:22] ---- held-out score switched to total error (user decision); resuming from the 0.5 h save ----
+[12-10 21:22] train full start (attempt 1)
+resumed at step 30711, 0.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  held-out score is now total error; scoring the saved model again
+  [held-out, integer] step 30711 (0.50 h): +0.1642 dB (camera +0.1717, screen +0.1519, animation +0.1319)  new best
+  step    31000  loss 4.030e-04  0.51 h
+  step    32000  loss 4.068e-04  0.52 h
+  step    33000  loss 4.052e-04  0.54 h
+  step    34000  loss 4.032e-04  0.56 h
+  step    35000  loss 4.066e-04  0.58 h
+  step    36000  loss 4.028e-04  0.60 h
+  scales recalibrated (6 of 15); clipped before 0.022% (worst point); change per pass x12.71, x2.07, x1.15
+  step    37000  loss 4.058e-04  0.62 h
+  step    38000  loss 4.033e-04  0.63 h
+  step    39000  loss 4.072e-04  0.65 h
+  step    40000  loss 3.992e-04  0.67 h
+  step    41000  loss 4.151e-04  0.69 h
+  step    42000  loss 4.015e-04  0.71 h
+  step    43000  loss 4.023e-04  0.73 h
+  step    44000  loss 4.052e-04  0.74 h
+  [held-out, integer] step 44526 (0.75 h): +0.2116 dB (camera +0.2204, screen +0.2208, animation +0.1545)  new best
+  step    45000  loss 4.081e-04  0.76 h
+  step    46000  loss 4.061e-04  0.77 h
+  step    47000  loss 4.003e-04  0.79 h
+  step    48000  loss 4.107e-04  0.80 h
+  step    49000  loss 3.997e-04  0.81 h
+  step    50000  loss 4.033e-04  0.83 h
+  step    51000  loss 4.063e-04  0.84 h
+  step    52000  loss 3.996e-04  0.86 h
+  step    53000  loss 4.041e-04  0.87 h
+  step    54000  loss 4.039e-04  0.89 h
+  step    55000  loss 4.022e-04  0.90 h
+  step    56000  loss 3.992e-04  0.91 h
+  step    57000  loss 3.981e-04  0.93 h
+  step    58000  loss 4.025e-04  0.94 h
+  step    59000  loss 4.002e-04  0.96 h
+  step    60000  loss 4.005e-04  0.97 h
+  step    61000  loss 4.026e-04  0.98 h
+  step    62000  loss 4.019e-04  1.00 h
+  [held-out, integer] step 62060 (1.00 h): +0.2035 dB (camera +0.2115, screen +0.2610, animation +0.1138)
+  step    63000  loss 4.033e-04  1.01 h
+  step    64000  loss 4.002e-04  1.03 h
+  step    65000  loss 3.992e-04  1.04 h
+  step    66000  loss 3.992e-04  1.06 h
+  step    67000  loss 4.012e-04  1.07 h
+  step    68000  loss 4.010e-04  1.09 h
+  step    69000  loss 4.036e-04  1.10 h
+  step    70000  loss 3.967e-04  1.12 h
+  step    71000  loss 4.004e-04  1.13 h
+  step    72000  loss 3.991e-04  1.14 h
+  step    73000  loss 4.021e-04  1.16 h
+  step    74000  loss 4.054e-04  1.17 h
+  step    75000  loss 3.970e-04  1.19 h
+  scales recalibrated (7 of 15); clipped before 2.246% (worst point); change per pass x161.51, x260.71, x34.46
+  step    76000  loss 4.034e-04  1.20 h

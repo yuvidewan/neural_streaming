@@ -524,6 +524,21 @@ Changing the score, or this check, is now the user's decision.
 A resume test on a copy of the save ran the extra calibrations at once and reached +0.194 dB.
 Clipping stayed at 0.036%, so the restarted model does not depend on clipped values.
 
+**Clipping bar result (2026-12-10, 22:05).** The resumed run failed the clipping bar. At its
+calibration at 1.19 h, 2.246% of the values at one point (the first block's middle ReLU) were
+past the clamp, against a bar of 1%. The chain was stopped as agreed.
+
+On the 1.0 h save, that share is almost all one channel (channel 0 of that point), with 93.1% of
+its values past the clamp. Its scale was 0.000121, about 2.5% of the point's median: the channel
+was nearly unused when the scales were set at 0.6 h and came back to life afterwards. Two more
+nearly unused channels at the same point are at 5.0% and 1.3%. Every other point is at or below
+0.142%.
+
+The loss did not jump at the recalibration (4.03e-4 against about 4.0e-4 before). The held-out
+gain was +0.164, +0.212 and +0.204 dB at 0.5, 0.75 and 1.0 h. As written, the bar counts the
+share of all values at a point, so one fully clipped channel out of 48 is already about 2%. How
+to go on is the user's decision.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
