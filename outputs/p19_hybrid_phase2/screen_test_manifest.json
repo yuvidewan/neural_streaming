@@ -1,0 +1,59 @@
+{
+ "set": "screen_test",
+ "plan": "docs/PLAN_fair_eval.md amendment 1, check C",
+ "use": "final test only; never trained on, never used for a choice",
+ "preparation": "rendered in RGB, then 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int' to yuv420p",
+ "inputs": {
+  "pdf": {
+   "path": "docs\\research_paper\\Research_Paper_NCC2027_camera_ready.pdf",
+   "sha256": "5cf6086663d85c7121687b8047877652cafcb913ccffb26a41134a5eca12271c"
+  },
+  "code": {
+   "commit": "3916fea",
+   "path": "src/nvc/evaluation/fair.py"
+  },
+  "fonts": {
+   "consola.ttf": "cf00b507b3286870cc5064ebd0633c303f70b491a4af25eec2d32df413db0179",
+   "calibri.ttf": "57e93ff143572bcc092c1f56202d43ddc07bb119aa104c6d7af163470fb551f6",
+   "calibrib.ttf": "0a8296747536ead27d5f48f67e911cc3b207742b3f704e66995251d12fd422e5"
+  }
+ },
+ "videos": [
+  {
+   "name": "paper_scroll",
+   "path": "paper_scroll_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "sha256": "304f5ab7a21fecb08dea12adaf7174f1e98fe9a3c41f67b13de5d95eb311f622"
+  },
+  {
+   "name": "code_scroll",
+   "path": "code_scroll_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "sha256": "edcb1f17e262b85c18548fc2e1801446aafdef6e9a3915b38c856878fc57b3df"
+  },
+  {
+   "name": "slides",
+   "path": "slides_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "sha256": "aa35f2f83462ebbb5e29a5bf7cc46e9022769161d7c4572af03218e4ac239447"
+  },
+  {
+   "name": "typing",
+   "path": "typing_1920x1080_30fps_96f.yuv",
+   "width": 1920,
+   "height": 1080,
+   "fps": 30.0,
+   "frames": 96,
+   "sha256": "a976b959b2d3cab56741b2fc42f384a53167556ddf1d08916bbee827cd171942"
+  }
+ ]
+}
