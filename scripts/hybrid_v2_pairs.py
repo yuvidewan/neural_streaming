@@ -87,9 +87,17 @@ def code(job):
     if low is not None:
         raw = resize(raw, w, h, low[0], low[1])
         w, h = low
-    if value is None:
-        value = draw_value(random.Random(seed), arm, raw, w, h, fps)
-    decoded, size, qps, idr = hp.encode_any(raw, w, h, arm, value, fps)
+    for attempt in range(6):
+        try:
+            v = value if value is not None else draw_value(random.Random(seed), arm, raw, w, h, fps)
+            decoded, size, qps, idr = hp.encode_any(raw, w, h, arm, v, fps)
+            break
+        except RuntimeError:
+            # NVENC can refuse a session when the GPU is busy; the same job is simply retried
+            if attempt == 5:
+                raise
+            time.sleep(5 * (attempt + 1))
+    value = v
     return key, decoded, {"arm": arm, "value": value, "bytes": size, "qps": qps, "idr": idr}
 
 
