@@ -263,3 +263,44 @@ within those 100 ms. This is how a player pipelines its work; the delay is fixed
 and adds 100 ms to the stream's end-to-end delay, inside R8's 2 s. Found while building the test:
 one frame at a time, with no overlap, the copy and the filter run one after the other and every
 frame takes longer than one frame time even when the average speed is close to 30 frames/s.
+
+## Decision record (2026-12-10, after gates H2 and H3, decided by the user before any further run)
+
+**Results** (`outputs/p18_hybrid_phase1/`):
+- H1 passed: −8.03%.
+- H2 failed on quality. The integer filter is −6.38% with the full level search and −6.21% with
+  the sender rule, against −8.28% for the float filter and a bar of −7.28%. All 4 videos still
+  gain, by 4.8% to 9.0%.
+- H2's bit-exactness part passed. The browser output equals the integer reference on all 4,992
+  frames on both the Intel GPU and the RTX 5060, and the browser's hardware decode equals
+  ffmpeg's.
+- H3 failed on the Intel GPU (the 16-EU UHD of the i7-14650HX). At 720p and 30 frames/s,
+  506 of 1,800 frames were dropped (28.1%); unpaced, it reached 31.2 frames/s. The filter alone
+  takes 23.3 ms. In 20 s diagnostics, hardware decode topped out at about 32 frames/s and
+  software decode reached 40.9 frames/s.
+- H3 passed on the RTX at 1080p and 60 frames/s: 0 of 3,600 frames dropped, 160 frames/s
+  unpaced.
+- Diagnosis of the H2 loss (`diag/`): the int8 inputs of the convolutions that read the
+  residual stream cost about 0.027 dB on held-out crops. The fine-tuned weights cost another
+  0.05 dB: their float graph scores 0.420 dB against the pilot's 0.471.
+
+**Decision 1 (H2, R9): the integer filter stays, and R9 keeps its wording.**
+- Phase 2's models are trained with fake quantisation, in the integer format of amendment 1a,
+  for their whole training rather than a short fine-tune at the end.
+- Every gate from H4 on, and the final test, scores the exported integer filter, never the
+  float one.
+- H4's bars do not change. Where H4 says "keep the pilot model", that now means the pilot's
+  integer filter (−6.38%).
+
+**Decision 2 (H3, R7): a lighter filter for small pictures, and the faster decoder.**
+- (a) A light filter for pictures 720 lines high or less. It has the same structure with
+  32 channels instead of 48, which is 4,320 multiply-adds per pixel (48% of the full filter).
+  It is trained the same way, on the same data. The player uses it when the decoded height is
+  720 or less, and the full filter above that.
+- (b) The player decodes in hardware unless software is faster. At start-up it decodes the
+  first 30 frames both ways, timing each frame including its copy to the GPU, and keeps the
+  faster decoder for the session.
+- (c) H3 runs again before the final test, by the end of phase 2. It uses the phase-2 integer
+  filters and this rule, with the same bars and protocol: 60 s, a 100 ms display delay,
+  720p30 on this Intel GPU with the light filter, and 1080p60 on the RTX with the full filter.
+- (d) The light filter's quality bar is set in amendment 1b, before it is trained.
