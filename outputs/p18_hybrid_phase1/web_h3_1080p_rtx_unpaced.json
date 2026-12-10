@@ -1,0 +1,32 @@
+{
+ "gpu": {
+  "vendor": "nvidia",
+  "architecture": "blackwell",
+  "device": "",
+  "description": ""
+ },
+ "codec": "avc1.640028",
+ "units": 384,
+ "paced": false,
+ "fps": 60,
+ "seconds": 60,
+ "level": 6,
+ "frames": 3600,
+ "dropped": 0,
+ "size": [
+  1920,
+  1080
+ ],
+ "format": "NV12",
+ "delay_frames": 6,
+ "inflight": 2,
+ "visible_at_start": true,
+ "hidden_during_run": false,
+ "elapsed_s": 22.45120000000298,
+ "throughput_fps": 160.3477765108111,
+ "dropped_pct": 0,
+ "latency_median_ms": 11.700000002980232,
+ "latency_p95_ms": 16.5,
+ "latency_max_ms": 28.700000002980232,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+}

@@ -1,0 +1,3 @@
+GATE H2 (BD-rate): FAILED  (integer full search -6.38%, float -8.28%, bar -7.28%; integer with the sender rule -6.21%)
+  full: CityAlley -5.61%  FlowerKids -4.81%  RaceNight -6.14%  SunBath -8.97%
+  rule: CityAlley -5.17%  FlowerKids -4.69%  RaceNight -6.11%  SunBath -8.89%

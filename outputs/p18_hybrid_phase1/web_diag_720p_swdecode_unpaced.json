@@ -1,0 +1,32 @@
+{
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp",
+  "device": "",
+  "description": ""
+ },
+ "codec": "avc1.64001f",
+ "units": 384,
+ "paced": false,
+ "fps": 30,
+ "seconds": 20,
+ "level": 6,
+ "frames": 600,
+ "dropped": 0,
+ "size": [
+  1280,
+  720
+ ],
+ "format": "I420",
+ "delay_frames": 3,
+ "inflight": 2,
+ "visible_at_start": true,
+ "hidden_during_run": false,
+ "elapsed_s": 14.67539999999851,
+ "throughput_fps": 40.88474590130838,
+ "dropped_pct": 0,
+ "latency_median_ms": 48.70000000298023,
+ "latency_p95_ms": 51.20000000298023,
+ "latency_max_ms": 61,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+}

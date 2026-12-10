@@ -135,6 +135,11 @@ async function speed() {
   await device.queue.onSubmittedWorkDone();
   status(`${paced ? "paced" : "unpaced"} run: ${W}x${H} for ${seconds} s on ${gpu.vendor} ${gpu.architecture}`);
   const period = 1000 / fps;
+  // a hidden page has its timers throttled, so a run that was hidden at any point is not valid
+  results.visible_at_start = document.visibilityState === "visible";
+  results.hidden_during_run = false;
+  const onHide = () => { if (document.visibilityState !== "visible") results.hidden_during_run = true; };
+  document.addEventListener("visibilitychange", onHide);
   const t0 = performance.now();
   const total = Math.round(seconds * fps);
   const inflight = [];
@@ -154,6 +159,7 @@ async function speed() {
     if (!paced && performance.now() - t0 > seconds * 1000) break;
   }
   while (inflight.length) await settle();
+  document.removeEventListener("visibilitychange", onHide);
   const elapsed = (performance.now() - t0) / 1000;
   const lat = [...results.latency_ms].sort((a, b) => a - b);
   results.elapsed_s = elapsed;

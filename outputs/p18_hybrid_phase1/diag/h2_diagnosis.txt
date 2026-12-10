@@ -1,0 +1,25 @@
+Gate H2 failure diagnosis (2026-12-10, after the verdict; held-out crops, mean gain in dB 6:1:1,
+no training; scripts in this folder, run as: python diag/h2_ablate.py <repo root>)
+
+pilot float filter (before fine-tuning)                 +0.4711
+fine-tuned weights, float graph (no quantisation)       +0.4200
+  one quantiser at a time on the fine-tuned weights:
+  weights int8 only                                     +0.4210
+  block middle ReLU int8 only                           +0.4180
+  residual stream int8 only                             +0.3903
+  tail rounding only                                    +0.4200
+  all (the exported integer filter)                     +0.3924
+  all, residual stream and its conv inputs 12-bit       +0.4185
+  all, residual stream and its conv inputs 16-bit       +0.4187
+  all, residual 16-bit, conv inputs int8                +0.4007
+  all, ReLU 12-bit + residual 16-bit                    +0.4207
+  per-level activation scales (free at run time)        +0.3707 (worse; weights were tuned for one scale)
+pilot weights, freshly calibrated (calibration crops vary between runs):
+  all int8                                              +0.2071 / +0.1352
+  residual stream and its conv inputs 16-bit            +0.2956
+  per-level activation scales                           +0.1431 (vs +0.1352 same calibration)
+
+Reading: the int8 inputs of the convolutions that read the residual stream (each block's first
+conv and the tail, half of all MACs) cost about 0.027 dB; the rest of the gap (0.05 dB) is the
+fine-tuned weights themselves, whose float graph is below the pilot's. Wider inputs for those
+convolutions would need two int8 dot-product passes there, about 1.5x the filter time.

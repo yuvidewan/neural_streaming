@@ -1,0 +1,148 @@
+[12-09 21:07] H2 start
+float filter: +0.4712 dB
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py", line 634, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py", line 630, in main
+    return args.func(args)
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py", line 348, in cmd_calib_int
+    print(f"quantile {q}: integer {gain:+.4f} dB  s_h {scales['s_h']:.5f}", flush=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: unsupported format string passed to list.__format__
+STOPPED: calib failed
+[12-09 21:18] H2 start
+float filter: +0.4712 dB
+quantile 0.999: integer +0.1847 dB  mean s_h 0.01213
+quantile 0.9999: integer +0.2052 dB  mean s_h 0.01972
+quantile 0.99999: integer +0.0728 dB  mean s_h 0.02902
+quantile 1.0: integer -0.0356 dB  mean s_h 0.03729
+chosen quantile 0.9999
+  [held-out, integer] step 0: +0.2108 dB  new best
+C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py:412: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:823.)
+  if not math.isfinite(float(loss)):
+  step    2000  loss 3.965e-04  0.03 h
+  step    4000  loss 4.038e-04  0.06 h
+  step    6000  loss 4.013e-04  0.09 h
+  step    8000  loss 4.018e-04  0.12 h
+  step   10000  loss 4.009e-04  0.15 h
+  step   12000  loss 4.027e-04  0.18 h
+  step   14000  loss 4.007e-04  0.21 h
+  step   16000  loss 4.026e-04  0.24 h
+  [held-out, integer] step 16827: +0.3754 dB  new best
+  step   18000  loss 4.018e-04  0.27 h
+  step   20000  loss 3.975e-04  0.30 h
+  step   22000  loss 4.020e-04  0.33 h
+  step   24000  loss 4.043e-04  0.35 h
+  step   26000  loss 3.992e-04  0.38 h
+  step   28000  loss 4.008e-04  0.41 h
+  step   30000  loss 4.010e-04  0.44 h
+  step   32000  loss 4.018e-04  0.46 h
+  step   34000  loss 4.030e-04  0.49 h
+  [held-out, integer] step 34677: +0.3845 dB  new best
+  step   36000  loss 4.004e-04  0.52 h
+  step   38000  loss 4.004e-04  0.55 h
+  step   40000  loss 4.021e-04  0.57 h
+  step   42000  loss 4.015e-04  0.60 h
+  step   44000  loss 4.036e-04  0.62 h
+  step   46000  loss 3.981e-04  0.65 h
+  step   48000  loss 3.995e-04  0.68 h
+  step   50000  loss 4.026e-04  0.70 h
+  step   52000  loss 3.990e-04  0.73 h
+  [held-out, integer] step 53528: +0.3863 dB  new best
+  step   54000  loss 4.033e-04  0.76 h
+  step   56000  loss 3.994e-04  0.78 h
+  step   58000  loss 4.027e-04  0.81 h
+  step   60000  loss 3.994e-04  0.84 h
+  step   62000  loss 4.026e-04  0.86 h
+  step   64000  loss 3.993e-04  0.89 h
+  step   66000  loss 4.029e-04  0.92 h
+  step   68000  loss 3.990e-04  0.94 h
+  step   70000  loss 4.020e-04  0.97 h
+  step   72000  loss 4.018e-04  0.99 h
+  [held-out, integer] step 72461: +0.3818 dB
+  step   74000  loss 4.004e-04  1.02 h
+  step   76000  loss 3.995e-04  1.05 h
+  step   78000  loss 4.026e-04  1.08 h
+  step   80000  loss 4.007e-04  1.11 h
+  step   82000  loss 4.000e-04  1.14 h
+  step   84000  loss 3.986e-04  1.16 h
+  step   86000  loss 4.029e-04  1.19 h
+  step   88000  loss 4.002e-04  1.22 h
+  step   90000  loss 4.013e-04  1.24 h
+  [held-out, integer] step 90493: +0.3921 dB  new best
+  step   92000  loss 4.007e-04  1.27 h
+  step   94000  loss 3.991e-04  1.30 h
+  step   96000  loss 4.006e-04  1.33 h
+  step   98000  loss 4.034e-04  1.36 h
+  step  100000  loss 3.996e-04  1.39 h
+  step  102000  loss 4.015e-04  1.42 h
+  step  104000  loss 3.989e-04  1.45 h
+  step  106000  loss 4.006e-04  1.48 h
+  [held-out, integer] step 107611: +0.3868 dB
+integer fine-tuning done: 107611 steps; best held-out integer gain +0.3921 dB
+C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py:84: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return tuple(torch.from_numpy(np.ascontiguousarray(p[f])).to(device)[None, None]
+[CityAlley] crf 20: base 44.510  full 44.542  rule 44.542  same 96/96  156 s
+[CityAlley] crf 22: base 43.690  full 43.753  rule 43.753  same 96/96  154 s
+[CityAlley] crf 24: base 42.797  full 42.897  rule 42.897  same 96/96  153 s
+[CityAlley] crf 26: base 41.891  full 42.026  rule 42.025  same 86/96  154 s
+[CityAlley] crf 28: base 40.991  full 41.163  rule 41.162  same 84/96  154 s
+[CityAlley] crf 30: base 40.118  full 40.328  rule 40.325  same 75/96  154 s
+[CityAlley] crf 32: base 39.209  full 39.455  rule 39.445  same 32/96  154 s
+[CityAlley] crf 34: base 38.296  full 38.581  rule 38.572  same 50/96  153 s
+[CityAlley] crf 36: base 37.409  full 37.729  rule 37.718  same 45/96  154 s
+[CityAlley] crf 38: base 36.504  full 36.852  rule 36.810  same 4/96  154 s
+[CityAlley] crf 40: base 35.534  full 35.923  rule 35.911  same 34/96  154 s
+[CityAlley] crf 42: base 34.635  full 35.037  rule 34.931  same 4/96  154 s
+[CityAlley] crf 44: base 33.570  full 34.034  rule 33.957  same 32/96  154 s
+[FlowerKids] crf 20: base 43.554  full 43.608  rule 43.607  same 89/96  154 s
+[FlowerKids] crf 22: base 42.454  full 42.539  rule 42.538  same 86/96  154 s
+[FlowerKids] crf 24: base 41.343  full 41.458  rule 41.454  same 44/96  154 s
+[FlowerKids] crf 26: base 40.260  full 40.411  rule 40.410  same 82/96  154 s
+[FlowerKids] crf 28: base 39.164  full 39.350  rule 39.349  same 81/96  154 s
+[FlowerKids] crf 30: base 38.135  full 38.357  rule 38.345  same 25/96  154 s
+[FlowerKids] crf 32: base 37.008  full 37.262  rule 37.260  same 76/96  154 s
+[FlowerKids] crf 34: base 36.040  full 36.320  rule 36.318  same 73/96  154 s
+[FlowerKids] crf 36: base 35.109  full 35.409  rule 35.383  same 11/96  154 s
+[FlowerKids] crf 38: base 34.209  full 34.521  rule 34.516  same 47/96  154 s
+[FlowerKids] crf 40: base 33.245  full 33.579  rule 33.576  same 67/96  155 s
+[FlowerKids] crf 42: base 32.488  full 32.828  rule 32.816  same 58/96  156 s
+[FlowerKids] crf 44: base 31.580  full 31.957  rule 31.957  same 93/96  156 s
+[RaceNight] crf 20: base 41.915  full 41.939  rule 41.939  same 96/96  155 s
+[RaceNight] crf 22: base 41.109  full 41.154  rule 41.154  same 96/96  155 s
+[RaceNight] crf 24: base 40.295  full 40.369  rule 40.369  same 96/96  154 s
+[RaceNight] crf 26: base 39.481  full 39.590  rule 39.590  same 96/96  155 s
+[RaceNight] crf 28: base 38.610  full 38.764  rule 38.764  same 96/96  154 s
+[RaceNight] crf 30: base 37.802  full 38.002  rule 37.998  same 53/96  154 s
+[RaceNight] crf 32: base 36.952  full 37.217  rule 37.217  same 96/96  154 s
+[RaceNight] crf 34: base 36.130  full 36.441  rule 36.441  same 96/96  154 s
+[RaceNight] crf 36: base 35.303  full 35.669  rule 35.667  same 73/96  155 s
+[12-10 00:21] STOPPED by user request (resume tomorrow: eval-h1 resumes from h2_results.json)
+[12-10 12:43] H2 start (resumed: dev run, verdict, export)
+C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid.py:84: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  return tuple(torch.from_numpy(np.ascontiguousarray(p[f])).to(device)[None, None]
+[RaceNight] crf 38: base 34.446  full 34.870  rule 34.870  same 96/96  160 s
+[RaceNight] crf 40: base 33.477  full 33.937  rule 33.934  same 76/96  155 s
+[RaceNight] crf 42: base 32.475  full 32.947  rule 32.944  same 86/96  155 s
+[RaceNight] crf 44: base 31.490  full 31.972  rule 31.972  same 96/96  155 s
+[SunBath] crf 20: base 44.978  full 45.262  rule 45.256  same 54/96  157 s
+[SunBath] crf 22: base 43.997  full 44.351  rule 44.347  same 73/96  155 s
+[SunBath] crf 24: base 42.987  full 43.410  rule 43.402  same 55/96  155 s
+[SunBath] crf 26: base 41.953  full 42.430  rule 42.424  same 83/96  154 s
+[SunBath] crf 28: base 40.868  full 41.399  rule 41.393  same 84/96  155 s
+[SunBath] crf 30: base 39.778  full 40.347  rule 40.341  same 85/96  154 s
+[SunBath] crf 32: base 38.683  full 39.273  rule 39.268  same 87/96  155 s
+[SunBath] crf 34: base 37.605  full 38.209  rule 38.205  same 87/96  154 s
+[SunBath] crf 36: base 36.502  full 37.116  rule 37.113  same 85/96  154 s
+[SunBath] crf 38: base 35.360  full 35.991  rule 35.985  same 89/96  154 s
+[SunBath] crf 40: base 34.200  full 34.822  rule 34.817  same 85/96  154 s
+[SunBath] crf 42: base 33.057  full 33.693  rule 33.687  same 83/96  154 s
+[SunBath] crf 44: base 31.900  full 32.505  rule 32.499  same 89/96  154 s
+GATE H2 (BD-rate): FAILED  (integer full search -6.38%, float -8.28%, bar -7.28%; integer with the sender rule -6.21%)
+  full: CityAlley -5.61%  FlowerKids -4.81%  RaceNight -6.14%  SunBath -8.97%
+  rule: CityAlley -5.17%  FlowerKids -4.69%  RaceNight -6.11%  SunBath -8.89%
+exported 8 layers, sha256 97ebde6e9ae7342c
+[12-10 13:28] H2 chain done

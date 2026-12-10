@@ -1,0 +1,207 @@
+{
+ "bar": "720p >= 30 fps with < 1% dropped over 60 s on the Intel GPU; 1080p >= 60 fps (same drop rule) on the RTX 5060",
+ "display_delay_ms": 100,
+ "intel_720p": {
+  "paced": {
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1280,
+    720
+   ],
+   "format": "NV12",
+   "fps": 30,
+   "seconds": 60,
+   "frames": 1800,
+   "dropped": 506,
+   "dropped_pct": 28.11111111111111,
+   "throughput_fps": 29.9981001203272,
+   "latency_median_ms": 58.899999998509884,
+   "latency_p95_ms": 67.60000000149012,
+   "latency_max_ms": 188.79999999701977,
+   "delay_frames": 3,
+   "inflight": 2,
+   "visible_at_start": true,
+   "hidden_during_run": false,
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+  },
+  "unpaced": {
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1280,
+    720
+   ],
+   "format": "NV12",
+   "fps": 30,
+   "seconds": 60,
+   "frames": 1800,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 31.157824768394306,
+   "latency_median_ms": 63.600000001490116,
+   "latency_p95_ms": 68.79999999701977,
+   "latency_max_ms": 84.20000000298023,
+   "delay_frames": 3,
+   "inflight": 2,
+   "visible_at_start": true,
+   "hidden_during_run": false,
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+  },
+  "passed": false
+ },
+ "rtx_1080p": {
+  "paced": {
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "format": "NV12",
+   "fps": 60,
+   "seconds": 60,
+   "frames": 3600,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 60.00840117617063,
+   "latency_median_ms": 9.100000001490116,
+   "latency_p95_ms": 13,
+   "latency_max_ms": 19.399999998509884,
+   "delay_frames": 6,
+   "inflight": 2,
+   "visible_at_start": true,
+   "hidden_during_run": false,
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+  },
+  "unpaced": {
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "format": "NV12",
+   "fps": 60,
+   "seconds": 60,
+   "frames": 3600,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 160.3477765108111,
+   "latency_median_ms": 11.700000002980232,
+   "latency_p95_ms": 16.5,
+   "latency_max_ms": 28.700000002980232,
+   "delay_frames": 6,
+   "inflight": 2,
+   "visible_at_start": true,
+   "hidden_during_run": false,
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+  },
+  "passed": true,
+  "browser": "Chrome 158, temporary profile, --force-high-performance-gpu --disable-background-timer-throttling"
+ },
+ "passed": false,
+ "diagnostics_not_part_of_the_gate": {
+  "filter_only_720p_intel_ms": 23.3,
+  "runs": {
+   "diag_720p_hidden_unpaced": {
+    "gpu": {
+     "vendor": "intel",
+     "architecture": "gen-12lp",
+     "device": "",
+     "description": ""
+    },
+    "size": [
+     1280,
+     720
+    ],
+    "format": "NV12",
+    "fps": 30,
+    "seconds": 20,
+    "frames": 600,
+    "dropped": 0,
+    "dropped_pct": 0,
+    "throughput_fps": 31.927800600245185,
+    "latency_median_ms": 62.29999999701977,
+    "latency_p95_ms": 65.79999999701977,
+    "latency_max_ms": 83.79999999701977,
+    "delay_frames": 3,
+    "inflight": 2,
+    "visible_at_start": true,
+    "hidden_during_run": false,
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+   },
+   "diag_720p_swdecode_unpaced": {
+    "gpu": {
+     "vendor": "intel",
+     "architecture": "gen-12lp",
+     "device": "",
+     "description": ""
+    },
+    "size": [
+     1280,
+     720
+    ],
+    "format": "I420",
+    "fps": 30,
+    "seconds": 20,
+    "frames": 600,
+    "dropped": 0,
+    "dropped_pct": 0,
+    "throughput_fps": 40.88474590130838,
+    "latency_median_ms": 48.70000000298023,
+    "latency_p95_ms": 51.20000000298023,
+    "latency_max_ms": 61,
+    "delay_frames": 3,
+    "inflight": 2,
+    "visible_at_start": true,
+    "hidden_during_run": false,
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+   },
+   "diag_720p_hwdecode_unpaced_2": {
+    "gpu": {
+     "vendor": "intel",
+     "architecture": "gen-12lp",
+     "device": "",
+     "description": ""
+    },
+    "size": [
+     1280,
+     720
+    ],
+    "format": "NV12",
+    "fps": 30,
+    "seconds": 20,
+    "frames": 600,
+    "dropped": 0,
+    "dropped_pct": 0,
+    "throughput_fps": 31.92423315331613,
+    "latency_median_ms": 62.30000000447035,
+    "latency_p95_ms": 65.89999999850988,
+    "latency_max_ms": 85.20000000298023,
+    "delay_frames": 3,
+    "inflight": 2,
+    "visible_at_start": true,
+    "hidden_during_run": false,
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+   }
+  },
+  "note": "20 s unpaced runs after the official ones: hardware decode 31.9 fps twice, software decode 40.9 fps; last night's unofficial paced run (hardware decode, RTX training at the same time) had a 39.8 ms median latency, today 58.9-63.6 ms with nothing else running; the filter alone is unchanged (23.3 ms)"
+ }
+}

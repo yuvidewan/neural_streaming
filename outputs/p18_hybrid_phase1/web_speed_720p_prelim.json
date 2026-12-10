@@ -1,0 +1,28 @@
+{
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp",
+  "device": "",
+  "description": ""
+ },
+ "codec": "avc1.64001f",
+ "units": 384,
+ "paced": false,
+ "fps": 30,
+ "seconds": 15,
+ "level": 6,
+ "frames": 84,
+ "dropped": 0,
+ "size": [
+  1280,
+  720
+ ],
+ "format": "NV12",
+ "elapsed_s": 15.059200000017881,
+ "throughput_fps": 5.577985550354618,
+ "dropped_pct": 0,
+ "latency_median_ms": 177.69999998807907,
+ "latency_p95_ms": 197.09999999403954,
+ "latency_max_ms": 206.40000000596046,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.35363.2 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+}

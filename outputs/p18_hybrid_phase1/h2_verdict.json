@@ -1,0 +1,37 @@
+{
+ "float_full_mean": -8.28,
+ "bar_mean": -7.279999999999999,
+ "full": {
+  "full": {
+   "videos": 4,
+   "scored": 4,
+   "mean": -6.381870148591309,
+   "median": -5.872346652266608,
+   "wins": 4,
+   "robust_wins": 4
+  },
+  "per_video": {
+   "CityAlley": -5.608437432804747,
+   "FlowerKids": -4.811798309241489,
+   "RaceNight": -6.136255871728469,
+   "SunBath": -8.970988980590533
+  }
+ },
+ "rule": {
+  "full": {
+   "videos": 4,
+   "scored": 4,
+   "mean": -6.212834852457849,
+   "median": -5.63975776716214,
+   "wins": 4,
+   "robust_wins": 4
+  },
+  "per_video": {
+   "CityAlley": -5.167914117017514,
+   "FlowerKids": -4.6864593092943,
+   "RaceNight": -6.111601417306767,
+   "SunBath": -8.885364566212816
+  }
+ },
+ "passed": false
+}
