@@ -446,6 +446,24 @@ def _conv_t(x: torch.Tensor, w: torch.Tensor, fp32: bool = False, pad: int = 0) 
     return torch.round(out).long()
 
 
+def _conv_i8(x: torch.Tensor, w: torch.Tensor, pad: int = 0) -> torch.Tensor:
+    """Exact 3x3 convolution as an int8 matrix product with int32 sums (`torch._int_mm`, CUDA):
+    exact by construction, and several times faster than `_conv_t`. x holds int8-range values
+    [N, I, H, W]; w [O, I, 3, 3] holds int8 values (any dtype)."""
+    n, i, h, wd = x.shape
+    xp = F.pad(x.to(torch.int16), (1, 1, 1, 1), value=pad).to(torch.int8)
+    cols = torch.stack([xp[:, :, dy:dy + h, dx:dx + wd] for dy in range(3) for dx in range(3)], 2)
+    cols = cols.reshape(n, i * 9, h * wd).permute(0, 2, 1).reshape(n * h * wd, i * 9)
+    wm = w.to(torch.int8).reshape(w.shape[0], i * 9).t()
+    k = i * 9
+    if k % 8:                                    # _int_mm needs k divisible by 8: pad with zeros
+        extra = 8 - k % 8
+        cols = F.pad(cols, (0, extra))
+        wm = F.pad(wm, (0, 0, 0, extra))
+    out = torch._int_mm(cols.contiguous(), wm.contiguous())
+    return out.reshape(n, h, wd, -1).permute(0, 3, 1, 2).long()
+
+
 def _requant_t(acc, layer, level, lo=None, hi=None, shift=True):
     m, k, c = layer["M"], layer["k"], layer["C"]
     if m.dim() == 2:
@@ -474,11 +492,16 @@ def _filter_planes_t(cfg, y, u, v):
 @torch.no_grad()
 def int_forward_torch(tt: dict[str, Any], y: torch.Tensor, u: torch.Tensor, v: torch.Tensor,
                       level: torch.Tensor, fp32: bool = False,
-                      prev: tuple[torch.Tensor, ...] | None = None
+                      prev: tuple[torch.Tensor, ...] | None = None, int8: bool = False
                       ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Batched exact integer network: uint8 y [N, 1, H, W], u and v [N, 1, H/2, W/2], level
     long [N] -> uint8 planes. Same numbers as `int_forward_numpy` (`fp32`: see `_conv_t`),
-    with the same `prev` (temporal) and half-size input (upscaler) conventions."""
+    with the same `prev` (temporal) and half-size input (upscaler) conventions. `int8`: the
+    convolutions run as exact int8 matrix products on CUDA (`_conv_i8`)."""
+
+    def conv(x, w, pad=0):
+        return _conv_i8(x, w, pad) if int8 else _conv_t(x, w, fp32, pad)
+
     cfg = tt["config"]
     if cfg.get("up"):
         height, width = 2 * y.shape[-2], 2 * y.shape[-1]
@@ -496,13 +519,12 @@ def int_forward_torch(tt: dict[str, Any], y: torch.Tensor, u: torch.Tensor, v: t
             p = _filter_planes_t(cfg, *(prev if prev is not None else (y, u, v)))
             head_in = torch.cat([head_in, p - 128], 1)
     L = tt["layers"]
-    h = _requant_t(_conv_t(head_in, L["head"]["w"], fp32, pad=-128), L["head"], level, 0, ACT_MAX)
+    h = _requant_t(conv(head_in, L["head"]["w"], pad=-128), L["head"], level, 0, ACT_MAX)
     for i in range(0, 2 * tt["blocks"], 2):
-        r = _requant_t(_conv_t(h, L[f"body{i}"]["w"], fp32), L[f"body{i}"], level, 0,
-                       ACT_MAX)
-        d = _requant_t(_conv_t(r, L[f"body{i + 1}"]["w"], fp32), L[f"body{i + 1}"], level)
+        r = _requant_t(conv(h, L[f"body{i}"]["w"]), L[f"body{i}"], level, 0, ACT_MAX)
+        d = _requant_t(conv(r, L[f"body{i + 1}"]["w"]), L[f"body{i + 1}"], level)
         h = (h + d).clamp(-128, ACT_MAX)
-    corr = _requant_t(_conv_t(h.clamp(min=0), L["tail"]["w"], fp32), L["tail"], level, shift=False)
+    corr = _requant_t(conv(h.clamp(min=0), L["tail"]["w"]), L["tail"], level, shift=False)
     out = (((planes << FRAC) + corr + (1 << (FRAC - 1))) >> FRAC).clamp(0, 255).to(torch.uint8)
     ny, nc = s * s, cs * cs
     return (F.pixel_shuffle(out[:, :ny], s)[..., :height, :width],

@@ -265,3 +265,32 @@ def test_up_unrounded_graph_is_the_float_upscaler():
     with torch.no_grad():
         for a, b in zip(ref(y, u, v, level), qat(y, u, v, level)):
             assert torch.allclose(a, b, atol=1e-5)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+@pytest.mark.parametrize("make", ["filter", "temporal", "up"])
+def test_int8_matmul_path_is_identical(make):
+    qat = {"filter": calibrated, "temporal": temporal_model, "up": up_model}[make]()
+    tt = qi.tables_to_torch(qi.export_int(qat), "cuda")
+    size = (32, 40) if make == "up" else (38, 70)
+    y, u, v = (t.cuda() for t in frames(3, *size, seed=12))
+    prev = tuple(t.cuda() for t in frames(3, *size, seed=13)) if make == "temporal" else None
+    level = torch.tensor([0, 7, 14], device="cuda")
+    a = qi.int_forward_torch(tt, y, u, v, level, fp32=True, prev=prev)
+    b = qi.int_forward_torch(tt, y, u, v, level, prev=prev, int8=True)
+    for x, z in zip(a, b):
+        assert torch.equal(x, z)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+def test_int8_matmul_path_is_exact_at_full_range():
+    tables = qi.export_int(calibrated())
+    for layer in tables["layers"].values():
+        layer["w"] = np.where(layer["w"] >= 0, 127, -127).astype(np.int8)
+    tt = qi.tables_to_torch(tables, "cuda")
+    y, u, v = (t.cuda() for t in frames(2, 128, 192, seed=11))
+    level = torch.tensor([0, 14], device="cuda")
+    a = qi.int_forward_torch(tt, y, u, v, level)                 # float64, exact
+    b = qi.int_forward_torch(tt, y, u, v, level, int8=True)
+    for x, z in zip(a, b):
+        assert torch.equal(x, z)
