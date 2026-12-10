@@ -441,6 +441,8 @@ def export_web(tables, out: Path) -> dict[str, Any]:
     for name in names:
         L = tables["layers"][name]
         w = np.asarray(L["w"], dtype=np.int8)                     # [O, I, 3, 3]
+        if w.shape[1] % 4:          # the upscaler's head has 6 inputs: zero weights pad it to 8
+            w = np.concatenate([w, np.zeros((w.shape[0], 4 - w.shape[1] % 4, 3, 3), np.int8)], 1)
         o, i = w.shape[:2]
         packed = np.ascontiguousarray(w.transpose(0, 2, 3, 1).reshape(o, 9, i // 4, 4))
         words = packed.view(np.uint32).reshape(-1)                 # little-endian bytes
@@ -502,8 +504,11 @@ def cmd_verify_web(args) -> int:
     """Gate H2: compare the browser's SHA-256 of every decoded and every filtered frame (level
     f % 15) with ffmpeg's decode and the exact integer reference."""
     device = torch.device(args.device)
-    run = int_runner(load_tables(args.tables), device) if device.type == "cuda" else None
-    tt = qi.tables_to_torch(load_tables(args.tables), device)
+    tables = load_tables(args.tables)
+    temporal, up = bool(tables["config"].get("temporal")), bool(tables["config"].get("up"))
+    # the phase-2 forms (temporal filter, upscaler) take the exact int8 path on CUDA
+    run = int_runner(tables, device) if device.type == "cuda" and not (temporal or up) else None
+    tt = qi.tables_to_torch(tables, device)
     web = json.loads(Path(args.results).read_text(encoding="utf-8"))
     report = {"gpu": web.get("gpu"), "streams": {}, "frames": 0, "decode_mismatch": 0,
               "filter_mismatch": 0}
@@ -524,7 +529,12 @@ def cmd_verify_web(args) -> int:
             if run is not None:
                 out = run(y, u, v, level)
             else:
-                out = qi.int_forward_torch(tt, y, u, v, level)
+                prev = None
+                if temporal:   # the previous frame in display order; itself at f = 0 and IDR
+                    g = f if f == 0 or pics[f].idr_period != pics[f - 1].idr_period else f - 1
+                    prev = frame_tensors(planes, g, device)
+                out = qi.int_forward_torch(tt, y, u, v, level, prev=prev,
+                                           int8=device.type == "cuda")
             flat = np.concatenate([o[0, 0].cpu().numpy().ravel() for o in out])
             if hashlib.sha256(flat.tobytes()).hexdigest() != row["out"]:
                 bad_out += 1

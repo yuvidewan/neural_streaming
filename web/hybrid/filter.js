@@ -1,4 +1,7 @@
-// The integer post-filter in WebGPU (docs/PLAN_hybrid.md, gates H2 and H3).
+// The integer post-filter in WebGPU (docs/PLAN_hybrid.md, gates H2 and H3), and its phase-2
+// forms (amendments 1b, 1b-2): the temporal filter, whose head also reads the previous decoded
+// frame, and the 2x upscaler, which takes a half-size decoded frame and adds its correction to
+// an exact integer bilinear upscale.
 //
 // Same arithmetic as src/nvc/hybrid/intfilter.py (int_forward_numpy): int8 activations packed
 // four to a u32, dot4I8Packed sums, mulshift(sum, M, k) + C with 32-bit wrapping, an arithmetic
@@ -134,10 +137,11 @@ function reorderWeights(words, outCh, inWords) {
   return out;
 }
 
-// pixels -> packed int8 planes at 1/4 resolution (24 channels, 6 words per position)
-const PACK_SHADER = /* wgsl */ `
+// pixels -> packed int8 planes at 1/4 resolution (24 channels, 6 words per position; the
+// temporal filter keeps 12 words per position: this frame's 6, then the previous frame's 6)
+const packShader = (stride) => /* wgsl */ `
 requires packed_4x8_integer_dot_product;
-struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32 }
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32, iw: u32, ih: u32, pad: u32 }
 @group(0) @binding(0) var<storage, read> pix: array<u32>;
 @group(0) @binding(1) var<storage, read_write> dst: array<u32>;
 @group(0) @binding(2) var<uniform> f: Frame;
@@ -166,13 +170,112 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
   let pos = gid.y * f.lw + gid.x;
   for (var g = 0u; g < 6u; g++) {
-    dst[pos * 6u + g] = pack4xI8(vec4<i32>(c[g * 4u], c[g * 4u + 1u], c[g * 4u + 2u], c[g * 4u + 3u]));
+    dst[pos * ${stride}u + g] = pack4xI8(vec4<i32>(c[g * 4u], c[g * 4u + 1u], c[g * 4u + 2u], c[g * 4u + 3u]));
   }
+}`;
+
+// temporal filter: this frame's packed words become the previous frame's (words 0..5 -> 6..11)
+const SHIFT_SHADER = /* wgsl */ `
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32, iw: u32, ih: u32, pad: u32 }
+@group(0) @binding(0) var<storage, read_write> x: array<u32>;
+@group(0) @binding(1) var<uniform> f: Frame;
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let i = gid.x;
+  if (i >= f.lw * f.lh * 6u) { return; }
+  let pos = i / 6u;
+  let g = i % 6u;
+  x[pos * 12u + 6u + g] = x[pos * 12u + g];
+}`;
+
+// upscaler: the half-size frame -> 6 packed int8 channels per position (its luma unshuffled by
+// 2, then U and V), padded to 2 words; positions are 4x4 blocks of the full-size output
+const UP_PACK_SHADER = /* wgsl */ `
+requires packed_4x8_integer_dot_product;
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32, iw: u32, ih: u32, pad: u32 }
+@group(0) @binding(0) var<storage, read> pix: array<u32>;
+@group(0) @binding(1) var<storage, read_write> dst: array<u32>;
+@group(0) @binding(2) var<uniform> f: Frame;
+fn byteAt(i: u32) -> i32 { return i32((pix[i >> 2u] >> ((i & 3u) * 8u)) & 0xFFu); }
+fn lumaAt(y: u32, x: u32) -> i32 { return byteAt(y * f.ystride + x); }
+fn chromaAt(plane: u32, y: u32, x: u32) -> i32 {
+  if (f.nv12 == 1u) { return byteAt(f.coff + y * f.cstride + x * 2u + plane); }
+  return byteAt(select(f.coff, f.voff, plane == 1u) + y * f.cstride + x);
+}
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  if (gid.x >= f.lw || gid.y >= f.lh) { return; }
+  let y = gid.y * 2u;
+  let x = gid.x * 2u;
+  let pos = gid.y * f.lw + gid.x;
+  dst[pos * 2u] = pack4xI8(vec4<i32>(lumaAt(y, x), lumaAt(y, x + 1u), lumaAt(y + 1u, x), lumaAt(y + 1u, x + 1u)) - vec4<i32>(128));
+  dst[pos * 2u + 1u] = pack4xI8(vec4<i32>(chromaAt(0u, gid.y, gid.x) - 128, chromaAt(1u, gid.y, gid.x) - 128, 0, 0));
+}`;
+
+// upscaler: corrections + the exact integer bilinear 2x upscale of the half-size frame
+// ((9a + 3b + 3c + d + 8) >> 4, edges replicated) -> full-size I420 bytes
+const UP_COMPOSE_SHADER = /* wgsl */ `
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32, iw: u32, ih: u32, pad: u32 }
+@group(0) @binding(0) var<storage, read> pix: array<u32>;
+@group(0) @binding(1) var<storage, read> corr: array<i32>;
+@group(0) @binding(2) var<storage, read_write> outp: array<u32>;
+@group(0) @binding(3) var<uniform> f: Frame;
+fn byteAt(i: u32) -> i32 { return i32((pix[i >> 2u] >> ((i & 3u) * 8u)) & 0xFFu); }
+// plane 0 luma (iw x ih), 1 U, 2 V (iw/2 x ih/2), at a clamped position
+fn src(plane: u32, y: i32, x: i32) -> i32 {
+  var pw = f.iw;
+  var ph = f.ih;
+  if (plane > 0u) { pw = f.iw / 2u; ph = f.ih / 2u; }
+  let cy = u32(clamp(y, 0, i32(ph) - 1));
+  let cx = u32(clamp(x, 0, i32(pw) - 1));
+  if (plane == 0u) { return byteAt(cy * f.ystride + cx); }
+  if (f.nv12 == 1u) { return byteAt(f.coff + cy * f.cstride + cx * 2u + plane - 1u); }
+  return byteAt(select(f.coff, f.voff, plane == 2u) + cy * f.cstride + cx);
+}
+fn bilinear(plane: u32, y: u32, x: u32) -> i32 {
+  let i = i32(y / 2u);
+  let j = i32(x / 2u);
+  let vi = select(i + 1, i - 1, (y & 1u) == 0u);
+  let vj = select(j + 1, j - 1, (x & 1u) == 0u);
+  return (9 * src(plane, i, j) + 3 * src(plane, vi, j) + 3 * src(plane, i, vj) + src(plane, vi, vj) + 8) >> 4u;
+}
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let yWords = f.w * f.h / 4u;
+  let cWords = (f.w / 2u) * (f.h / 2u) / 4u;
+  let i = gid.x;
+  if (i >= yWords + 2u * cWords) { return; }
+  var word = 0u;
+  for (var b = 0u; b < 4u; b++) {
+    var p: i32;
+    var ch: u32;
+    var pos: u32;
+    if (i < yWords) {
+      let e = i * 4u + b;
+      let y = e / f.w;
+      let x = e % f.w;
+      p = bilinear(0u, y, x);
+      ch = (y % 4u) * 4u + (x % 4u);
+      pos = (y / 4u) * f.lw + x / 4u;
+    } else {
+      let plane = (i - yWords) / cWords;
+      let e = ((i - yWords) % cWords) * 4u + b;
+      let cw = f.w / 2u;
+      let y = e / cw;
+      let x = e % cw;
+      p = bilinear(1u + plane, y, x);
+      ch = 16u + plane * 4u + (y % 2u) * 2u + (x % 2u);
+      pos = (y / 2u) * f.lw + x / 2u;
+    }
+    let v = clamp(((p << ${FRAC}u) + corr[pos * 24u + ch] + ${1 << (FRAC - 1)}) >> ${FRAC}u, 0, 255);
+    word |= u32(v) << (b * 8u);
+  }
+  outp[i] = word;
 }`;
 
 // corrections + decoded pixels -> filtered I420 bytes, one thread per output u32 word
 const COMPOSE_SHADER = /* wgsl */ `
-struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32 }
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32, iw: u32, ih: u32, pad: u32 }
 @group(0) @binding(0) var<storage, read> pix: array<u32>;
 @group(0) @binding(1) var<storage, read> corr: array<i32>;
 @group(0) @binding(2) var<storage, read_write> outp: array<u32>;
@@ -217,7 +320,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 
 // filtered I420 in a storage buffer -> RGB on a canvas (BT.709, limited range)
 const DRAW_SHADER = /* wgsl */ `
-struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32 }
+struct Frame { w: u32, h: u32, lw: u32, lh: u32, nv12: u32, ystride: u32, cstride: u32, coff: u32, voff: u32, iw: u32, ih: u32, pad: u32 }
 @group(0) @binding(0) var<storage, read> img: array<u32>;
 @group(0) @binding(1) var<uniform> f: Frame;
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -253,6 +356,7 @@ export class IntFilter {
     if (options.tile) setTile(...options.tile);
     this.tile = [TW, TH];
     this.meta = meta;
+    this.kind = meta.config.up ? "up" : meta.config.temporal ? "temporal" : "filter";
     this.layers = meta.layers.map((L) => {
       const wts = this.buffer(reorderWeights(new Uint32Array(bin, L.w_offset, L.w_words), L.out_ch, L.in_words), this.uniformWeights ? GPUBufferUsage.UNIFORM : GPUBufferUsage.STORAGE);
       const qp = this.buffer(new Int32Array(bin, L.q_offset, L.q_words), GPUBufferUsage.STORAGE);
@@ -262,8 +366,9 @@ export class IntFilter {
     });
     const mk = (code) => device.createComputePipeline({
       layout: "auto", compute: { module: device.createShaderModule({ code }), entryPoint: "main" } });
-    this.pack = mk(PACK_SHADER);
-    this.compose = mk(COMPOSE_SHADER);
+    this.pack = mk(this.kind === "up" ? UP_PACK_SHADER : packShader(this.kind === "temporal" ? 12 : 6));
+    this.compose = mk(this.kind === "up" ? UP_COMPOSE_SHADER : COMPOSE_SHADER);
+    if (this.kind === "temporal") this.shift = mk(SHIFT_SHADER);
     this.size = null;
   }
 
@@ -273,18 +378,25 @@ export class IntFilter {
     return buf;
   }
 
-  // Allocate per-size buffers. layout: {nv12, ystride, cstride, coff, voff, bytes}
+  // Allocate per-size buffers for decoded frames of w x h. layout: {nv12, ystride, cstride,
+  // coff, voff, bytes}. The upscaler's output is 2w x 2h (outW, outH).
   setFrame(w, h, layout) {
     const d = this.device;
-    const lw = Math.ceil(w / 4), lh = Math.ceil(h / 4);
+    const up = this.kind === "up";
+    if (up && (w % 2 || h % 2)) throw new Error("the upscaler needs a half-size frame with even sides");
+    const W = up ? 2 * w : w, H = up ? 2 * h : h;
+    const lw = Math.ceil(W / 4), lh = Math.ceil(H / 4);
     const key = `${w}x${h}:${JSON.stringify(layout)}`;
     if (this.size === key) return;
     this.size = key;
-    this.w = w; this.h = h; this.lw = lw; this.lh = lh;
+    this.w = W; this.h = H; this.lw = lw; this.lh = lh;
+    this.outW = W; this.outH = H;
+    this.fresh = true;                   // the temporal filter's previous frame is not set yet
     const S = GPUBufferUsage.STORAGE;
     this.pix = d.createBuffer({ size: Math.ceil(layout.bytes / 4) * 4, usage: S | GPUBufferUsage.COPY_DST });
     const words = lw * lh * 12;
-    this.x = d.createBuffer({ size: lw * lh * 6 * 4, usage: S });
+    const xWords = up ? 2 : this.kind === "temporal" ? 12 : 6;
+    this.x = d.createBuffer({ size: lw * lh * xWords * 4, usage: S });
     this.a = d.createBuffer({ size: words * 4, usage: S });
     this.b = d.createBuffer({ size: words * 4, usage: S });
     // the residual stream ping-pongs between two buffers, so an add layer reads one and writes
@@ -292,14 +404,15 @@ export class IntFilter {
     this.h0 = d.createBuffer({ size: words * 4, usage: S });
     this.h1 = d.createBuffer({ size: words * 4, usage: S });
     this.corr = d.createBuffer({ size: lw * lh * 24 * 4, usage: S });
-    this.outBytes = w * h * 3 / 2;
+    this.outBytes = W * H * 3 / 2;
     this.out = d.createBuffer({ size: this.outBytes, usage: S | GPUBufferUsage.COPY_SRC });
-    const frame = new Uint32Array([w, h, lw, lh, layout.nv12 ? 1 : 0, layout.ystride, layout.cstride, layout.coff, layout.voff, 0, 0, 0]);
+    const frame = new Uint32Array([W, H, lw, lh, layout.nv12 ? 1 : 0, layout.ystride, layout.cstride, layout.coff, layout.voff, w, h, 0]);
     this.frameU = this.buffer(frame, GPUBufferUsage.UNIFORM);
     this.dims = this.meta.layers.map((L) => this.buffer(new Uint32Array([lw, lh, 0, L.levels]), GPUBufferUsage.UNIFORM));
     const bg = (p, entries) => d.createBindGroup({ layout: p.getBindGroupLayout(0),
       entries: entries.map((buffer, binding) => ({ binding, resource: { buffer } })) });
     this.packBG = bg(this.pack, [this.pix, this.x, this.frameU]);
+    if (this.shift) this.shiftBG = bg(this.shift, [this.x, this.frameU]);
     // ping-pong: head reads x; body0 reads relu(h) = a; body1 reads r = b; ...
     let cur = this.x;
     let hcur = this.h0;
@@ -332,12 +445,23 @@ export class IntFilter {
     });
   }
 
-  // Encode the filter for the frame already in this.pix.
-  encode(encoder) {
+  // Encode the filter for the frame already in this.pix. Temporal filter: `prevIsSelf` at the
+  // first frame and at IDR frames (the previous frame is then the frame itself); otherwise the
+  // previous call's frame is the previous frame in display order.
+  encode(encoder, { prevIsSelf = false } = {}) {
     const pass = encoder.beginComputePass();
+    const shift = () => {
+      pass.setPipeline(this.shift);
+      pass.setBindGroup(0, this.shiftBG);
+      pass.dispatchWorkgroups(Math.ceil(this.lw * this.lh * 6 / 64));
+    };
+    const self = prevIsSelf || this.fresh;
+    this.fresh = false;
+    if (this.shift && !self) shift();                 // the last frame becomes the previous one
     pass.setPipeline(this.pack);
     pass.setBindGroup(0, this.packBG);
     pass.dispatchWorkgroups(Math.ceil(this.lw / 8), Math.ceil(this.lh / 8));
+    if (this.shift && self) shift();                  // the previous frame is this one
     this.layers.forEach((L, i) => {
       pass.setPipeline(L.pipeline);
       pass.setBindGroup(0, this.layerBGs[i]);

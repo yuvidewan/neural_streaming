@@ -86,11 +86,14 @@ async function speed() {
   const units = accessUnits(bytes);
   const ready = [];
   const { decoder, codec } = makeDecoder(bytes, (f) => ready.push(f));
+  const keyTs = new Set();           // IDR frames: the temporal filter's previous frame is itself
   let next = 0;
   const feed = () => {
     while (decoder.decodeQueueSize < 4 && ready.length < 6) {
       const u = units[next % units.length];
-      decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: next * 1e6 / fps, data: u.data }));
+      const ts = Math.round(next * 1e6 / fps);
+      if (u.key) keyTs.add(ts);
+      decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: ts, data: u.data }));
       next++;
     }
   };
@@ -106,9 +109,12 @@ async function speed() {
   // warm-up: compile pipelines on the first frame
   let first = await waitFrame();
   const W = first.displayWidth, H = first.displayHeight;
-  canvas.width = W; canvas.height = H;
+  const scale = filter.kind === "up" ? 2 : 1;          // the upscaler shows a 2x frame
+  canvas.width = scale * W; canvas.height = scale * H;
   ctx.configure({ device, format, alphaMode: "opaque" });
-  results.size = [W, H];
+  results.kind = filter.kind;
+  results.size = [scale * W, scale * H];
+  results.decoded_size = [W, H];
   results.format = first.format;
   // A player overlaps work: while the GPU filters one frame, the next is copied in. Frames are
   // shown with a fixed delay of `delay` frame times after they arrive; a frame is dropped if
@@ -121,10 +127,11 @@ async function speed() {
     const { buf, planes } = await readFrame(frame);
     filter.setFrame(W, H, frameLayout(frame, planes, buf.byteLength));
     if (!draw) { draw = filter.drawer(ctx, format); filter.setLevel(level); }
+    const prevIsSelf = keyTs.has(frame.timestamp);
     frame.close();
     device.queue.writeBuffer(filter.pix, 0, buf);
     const enc = device.createCommandEncoder();
-    filter.encode(enc);
+    filter.encode(enc, { prevIsSelf });
     draw(enc);
     device.queue.submit([enc.finish()]);
     // wrapped so that awaiting submit() waits for the copy and submission, not the GPU
@@ -179,7 +186,7 @@ async function verify() {
   const { device, filter, gpu } = await setup();
   const name = q.get("name") || "verify";
   const list = await (await fetch(q.get("list"))).json();
-  const results = { gpu, streams: {} };
+  const results = { gpu, kind: filter.kind, streams: {} };
   let readback = null;
   for (const item of list.streams) {
     const bytes = new Uint8Array(await (await fetch(item.url)).arrayBuffer());
@@ -187,11 +194,13 @@ async function verify() {
     const queue = [];
     const { decoder } = makeDecoder(bytes, (fr) => queue.push(fr));
     const units = accessUnits(bytes);
+    const keyTs = new Set();
     let ui = 0, flushed = false;
     const nextFrame = async () => {
       for (;;) {
         while (ui < units.length && decoder.decodeQueueSize < 4 && queue.length < 4) {
           const u = units[ui];
+          if (u.key) keyTs.add(ui * 33333);
           decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: ui * 33333, data: u.data }));
           ui++;
         }
@@ -206,6 +215,7 @@ async function verify() {
       const W = frame.displayWidth, H = frame.displayHeight;
       const { buf, planes } = await readFrame(frame);
       const layout = frameLayout(frame, planes, buf.byteLength);
+      const prevIsSelf = f === 0 || keyTs.has(frame.timestamp);
       frame.close();
       filter.setFrame(W, H, layout);
       if (!readback || readback.size !== filter.outBytes) {
@@ -215,7 +225,7 @@ async function verify() {
       filter.setLevel(level);
       device.queue.writeBuffer(filter.pix, 0, buf);
       const enc = device.createCommandEncoder();
-      filter.encode(enc);
+      filter.encode(enc, { prevIsSelf });
       enc.copyBufferToBuffer(filter.out, 0, readback, 0, filter.outBytes);
       device.queue.submit([enc.finish()]);
       await readback.mapAsync(GPUMapMode.READ);
