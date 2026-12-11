@@ -590,6 +590,17 @@ resumed at 18:17 from the 6.25 h save. **The clipping bar passed:** all 15 calib
 the last (6.0 h) with the typical channel at 0.006%, and none after the first hour above 0.153%.
 Held-out gain: +0.276 dB at 6.0 h (best so far), +0.269 dB at 6.25 h. No criterion changed.
 
+**Run note (2026-12-12, 00:04): full v2 is done.** The run reached its 12 h budget at 00:03
+(837,715 steps). The last attempt, resumed at 18:17 on the read-based dataset with 2 workers,
+ran its 5.75 h with no GPU error and no loader error, against four GPU errors in the 5 h before.
+That is one clean stretch, not proof that memory was the cause. The checkpoint kept is the best
+on held-out crops: +0.3155 dB at 12.0 h (camera +0.308, screen +0.554, animation +0.176). The
+gain rose from about +0.27 dB at 6 h to about +0.31 dB from 9.25 h on, and was still at its best
+in the final validation. This number is for picking the checkpoint only; it is not comparable to
+the pilot's +0.471 dB, which used other crops, camera only, in float. Light v2 started at 00:03,
+by the chain. H4 judges full v2 on the development sets after the light run, the anchors and the
+maps.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
