@@ -264,11 +264,16 @@ def main() -> int:
     qat.train()
     val = validation_crops(args.pairs)
     data = dataset(args.pairs, "exclude")
-    # 4 workers, no pinned memory: on Windows each worker reserves about 2.4 GB of commit, and
-    # with 6 workers the run hit "paging file too small" (error 1455) when anything else ran
+    # No pinned memory, few workers: on Windows each worker reserves about 2.4 GB of commit and
+    # 0.4-0.6 GB of RAM. With 6 workers the run hit "paging file too small" (error 1455); with 4,
+    # on 2026-12-11 the PC was down to 0.8 GB free RAM, with error 1450 in the loader and four
+    # GPU errors in 13 h, so 2 now (HYBRID_WORKERS overrides it)
+    workers = int(os.environ.get("HYBRID_WORKERS", "2"))
+
     def make_loader():
         sampler = EndlessSampler(sample_weights(data), seed=state["step"])
-        return torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler, num_workers=4,
+        return torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler,
+                                           num_workers=workers,
                                            collate_fn=collate, drop_last=True,
                                            persistent_workers=True, pin_memory=False)
 

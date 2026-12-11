@@ -180,15 +180,42 @@ class PairDataset:
         if not self.items:
             raise ValueError("no record is large enough for the crop")
         self.cumulative = np.cumsum(counts)
-        self._maps: dict[int, np.memmap] = {}
+        self._files: dict[int, Any] = {}
 
     def __len__(self) -> int:
         return int(self.cumulative[-1])
 
-    def _map(self, s: int) -> np.memmap:
-        if s not in self._maps:      # opened lazily, so each DataLoader worker has its own
-            self._maps[s] = np.memmap(self.root / f"{self.names[s]}.bin", dtype=np.uint8, mode="r")
-        return self._maps[s]
+    def __getstate__(self) -> dict:
+        state = self.__dict__.copy()
+        state["_files"] = {}         # each DataLoader worker opens its own
+        return state
+
+    # The pair files are read, not memory-mapped: mapped pages stay counted in each worker's
+    # memory, and on 2026-12-11 four workers at about 3.5 GB each left the PC with 0.1 GB of free
+    # RAM (errors 1450 in the loader and GPU errors in training). Read pages go to the Windows
+    # file cache, which is given back whenever memory is needed. The crops are the same bytes.
+    def _rows(self, s: int, offset: int, stride: int, row0: int, row1: int) -> np.ndarray:
+        """Rows row0..row1 (exclusive) of the plane of `stride`-byte rows at byte `offset`."""
+        if s not in self._files:
+            self._files[s] = open(self.root / f"{self.names[s]}.bin", "rb")
+        fh = self._files[s]
+        fh.seek(offset + row0 * stride)
+        size = (row1 - row0) * stride
+        buf = fh.read(size)
+        if len(buf) != size:
+            raise EOFError(f"pair set {self.names[s]}: {len(buf)} of {size} bytes at {offset}")
+        return np.frombuffer(buf, dtype=np.uint8).reshape(row1 - row0, stride)
+
+    def _crop(self, s: int, base: int, fw: int, fh: int, yy: int, xx: int, cc: int,
+              flip: bool) -> list[np.ndarray]:
+        """Y, U, V crops (cc luma pixels from luma (yy, xx)) of the fw x fh 4:2:0 frame at byte
+        `base`, flipped left-right if asked; the same views `fair.split_planes` would give."""
+        luma, chroma, half = fw * fh, (fw // 2) * (fh // 2), fw // 2
+        r0, r1, c0, c1 = yy // 2, (yy + cc) // 2, xx // 2, (xx + cc) // 2
+        out = [self._rows(s, base, fw, yy, yy + cc)[:, xx:xx + cc],
+               self._rows(s, base + luma, half, r0, r1)[:, c0:c1],
+               self._rows(s, base + luma + chroma, half, r0, r1)[:, c0:c1]]
+        return [p[:, ::-1] if flip else p for p in out]
 
     def __getitem__(self, index: int):
         import torch
@@ -197,28 +224,22 @@ class PairDataset:
         s, version, record = self.items[item]
         w, h, n = record["width"], record["height"], record["frames"]
         frame = w * h * 3 // 2
-        data = self._map(s)
-        src = data[record["offset"] + f * frame: record["offset"] + (f + 1) * frame]
         start = record["offset"] + ((1 + version) * n + f) * frame
-        dec = data[start:start + frame]
         c, a = self.crop, self.align
         y0 = random.randint(0, (h - c) // a) * a
         x0 = random.randint(0, (w - c) // a) * a
         flip = random.random() < 0.5
 
-        def cut(flat):
-            yp, up, vp = fair.split_planes(np.asarray(flat), w, h)
-            out = [yp[0, y0:y0 + c, x0:x0 + c], up[0, y0 // 2:(y0 + c) // 2, x0 // 2:(x0 + c) // 2],
-                   vp[0, y0 // 2:(y0 + c) // 2, x0 // 2:(x0 + c) // 2]]
-            return [p[:, ::-1] if flip else p for p in out]
+        def cut(base):
+            return self._crop(s, base, w, h, y0, x0, c, flip)
 
-        ys, us, vs = cut(src)
-        yd, ud, vd = cut(dec)
+        ys, us, vs = cut(record["offset"] + f * frame)
+        yd, ud, vd = cut(start)
         lumas, chromas = [ys, yd], [us, vs, ud, vd]
         info = record["versions"][version] if "versions" in record else None
         if self.temporal:
             g = f if f == 0 or (info is not None and info["idr"][f]) else f - 1
-            yp, up, vp = cut(data[start + (g - f) * frame:start + (g - f + 1) * frame])
+            yp, up, vp = cut(start + (g - f) * frame)
             lumas.append(yp)
             chromas += [up, vp]
         luma = torch.from_numpy(np.ascontiguousarray(np.stack(lumas)))
@@ -256,7 +277,7 @@ class UpPairDataset(PairDataset):
         if not self.items:
             raise ValueError("no upscaler record is large enough for the crop")
         self.cumulative = np.cumsum(counts)
-        self._maps = {}
+        self._files = {}
 
     def __getitem__(self, index: int):
         import torch
@@ -266,24 +287,18 @@ class UpPairDataset(PairDataset):
         w, h, n = record["width"], record["height"], record["frames"]
         lw, lh = record["low_width"], record["low_height"]
         frame, low = w * h * 3 // 2, lw * lh * 3 // 2
-        data = self._map(s)
-        src = data[record["offset"] + f * frame: record["offset"] + (f + 1) * frame]
         start = record["offset"] + n * frame + (version * n + f) * low
-        dec = data[start:start + low]
         c, a = self.crop, self.align
         y0 = random.randint(0, (h - c) // a) * a
         x0 = random.randint(0, (w - c) // a) * a
         flip = random.random() < 0.5
 
-        def cut(flat, fw, fh, scale):
-            yp, up, vp = fair.split_planes(np.asarray(flat), fw, fh)
-            cc, yy, xx = c // scale, y0 // scale, x0 // scale
-            out = [yp[0, yy:yy + cc, xx:xx + cc], up[0, yy // 2:(yy + cc) // 2, xx // 2:(xx + cc) // 2],
-                   vp[0, yy // 2:(yy + cc) // 2, xx // 2:(xx + cc) // 2]]
-            return [np.ascontiguousarray(p[:, ::-1] if flip else p) for p in out]
+        def cut(base, fw, fh, scale):
+            out = self._crop(s, base, fw, fh, y0 // scale, x0 // scale, c // scale, flip)
+            return [np.ascontiguousarray(p) for p in out]
 
-        ys, us, vs = cut(src, w, h, 1)
-        yd, ud, vd = cut(dec, lw, lh, 2)
+        ys, us, vs = cut(record["offset"] + f * frame, w, h, 1)
+        yd, ud, vd = cut(start, lw, lh, 2)
         level = qp_level(record["versions"][version]["qps"][f])
         return (torch.from_numpy(ys[None]), torch.from_numpy(yd[None]),
                 torch.from_numpy(np.stack([us, vs])), torch.from_numpy(np.stack([ud, vd])), level)
