@@ -572,6 +572,24 @@ in a row. A training run may now be retried 20 times instead of 8, and each eval
 training was repeated. No criterion changed. Calibration 10 (2.9 h) found the typical channel at
 0.069%; the held-out gain was +0.255 dB at 2.75 h and +0.243 dB at 3.0 h (best so far +0.256).
 
+**Run note (2026-12-11, evening).** Two more GPU errors ended attempts, at 5.5 h (16:33, cuDNN)
+and 5.96 h (17:08, CUDA out of memory). The guard freed the chain both times without help. While
+training, the PC had 0.1 to 0.8 GB of free RAM (8 GB with no training), and the loader twice hit
+Windows error 1450. Heat and power were ruled out: 62 °C, at the 55 W laptop power cap, no
+thermal slowdown, on mains power. Each loader worker held about 3.5 GB of memory-mapped
+pair-file pages, so the dataset now reads only the rows a crop needs. Checked on 1,772 real items
+(filter, held-out, temporal, upscaler), the crops are byte-identical to the memory-mapped code.
+The loader now uses 2 workers instead of 4, at the same speed (70,588 against 70,175 steps per
+training hour, and 72,727 with the new reads). Free RAM stayed low, because the same pages now sit
+in the Windows file cache (6.1 GB) instead of the workers, so whether memory causes the GPU errors
+is still open. Two mistakes of mine cost about 0.35 h of training. The new dataset code went in
+while a run was going, and when the loader restarted after error 1450, its new workers loaded the
+new code against the old dataset object and stopped the run (17:53). Then a script meant to stop
+the run just after its 6.50 h save stopped the retried run before that save (18:12). The full run
+resumed at 18:17 from the 6.25 h save. **The clipping bar passed:** all 15 calibrations are done,
+the last (6.0 h) with the typical channel at 0.006%, and none after the first hour above 0.153%.
+Held-out gain: +0.276 dB at 6.0 h (best so far), +0.269 dB at 6.25 h. No criterion changed.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

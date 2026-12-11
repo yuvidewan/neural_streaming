@@ -1062,3 +1062,96 @@ full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   step   414000  loss 3.925e-04  6.10 h
   step   415000  loss 3.923e-04  6.12 h
   step   416000  loss 3.959e-04  6.13 h
+  step   417000  loss 3.931e-04  6.15 h
+  step   418000  loss 3.915e-04  6.16 h
+  step   419000  loss 3.905e-04  6.17 h
+  step   420000  loss 3.942e-04  6.19 h
+  step   421000  loss 3.964e-04  6.20 h
+  step   422000  loss 3.958e-04  6.22 h
+  step   423000  loss 3.909e-04  6.23 h
+  step   424000  loss 3.921e-04  6.25 h
+  [held-out, integer] step 424297 (6.25 h): +0.2689 dB (camera +0.2621, screen +0.4801, animation +0.1465)
+  step   425000  loss 3.925e-04  6.26 h
+  step   426000  loss 3.957e-04  6.27 h
+  step   427000  loss 3.945e-04  6.29 h
+  step   428000  loss 3.911e-04  6.30 h
+  step   429000  loss 3.908e-04  6.32 h
+  step   430000  loss 3.951e-04  6.33 h
+  step   431000  loss 3.936e-04  6.35 h
+  step   432000  loss 3.990e-04  6.36 h
+  step   433000  loss 3.967e-04  6.37 h
+  loader stopped at step 433789 (OSError: [WinError 1450] Insufficient system resources exist to complete the requested se); restart 2 in 60 s
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 457, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 338, in main
+    batch = next(batches_in)
+            ^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 725, in __next__
+    data = self._next_data()
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1529, in _next_data
+    return self._process_data(data, worker_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\dataloader.py", line 1567, in _process_data
+    data.reraise()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\_utils.py", line 794, in reraise
+    raise exception
+AttributeError: Caught AttributeError in DataLoader worker process 0.
+Original Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\_utils\worker.py", line 374, in _worker_loop
+    data = fetcher.fetch(index)  # type: ignore[possibly-undefined]
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\_utils\fetch.py", line 54, in fetch
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\data\_utils\fetch.py", line 54, in <listcomp>
+    data = [self.dataset[idx] for idx in possibly_batched_index]
+            ~~~~~~~~~~~~^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\pairs.py", line 236, in __getitem__
+    ys, us, vs = cut(record["offset"] + f * frame)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\pairs.py", line 234, in cut
+    return self._crop(s, base, w, h, y0, x0, c, flip)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\pairs.py", line 215, in _crop
+    out = [self._rows(s, base, fw, yy, yy + cc)[:, xx:xx + cc],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\pairs.py", line 199, in _rows
+    if s not in self._files:
+                ^^^^^^^^^^^
+AttributeError: 'PairDataset' object has no attribute '_files'
+
+[12-11 17:59] train full start (attempt 4)
+resumed at step 424297, 6.25 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step   425000  loss 3.871e-04  6.26 h
+  step   426000  loss 3.910e-04  6.28 h
+  step   427000  loss 3.940e-04  6.29 h
+  step   428000  loss 3.983e-04  6.31 h
+  step   429000  loss 3.893e-04  6.32 h
+  step   430000  loss 3.933e-04  6.33 h
+  step   431000  loss 3.896e-04  6.35 h
+  step   432000  loss 3.948e-04  6.36 h
+  step   433000  loss 3.929e-04  6.37 h
+  step   434000  loss 3.942e-04  6.39 h
+  step   435000  loss 3.947e-04  6.40 h
+  step   436000  loss 3.939e-04  6.42 h
+  step   437000  loss 3.946e-04  6.43 h
+  step   438000  loss 3.951e-04  6.44 h
+  step   439000  loss 3.935e-04  6.46 h
+[12-11 18:17] train full start (attempt 5)
+resumed at step 424297, 6.25 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step   425000  loss 3.871e-04  6.26 h
+  step   426000  loss 3.908e-04  6.28 h
+  step   427000  loss 3.940e-04  6.29 h
+  step   428000  loss 3.983e-04  6.30 h
+  step   429000  loss 3.893e-04  6.32 h
+  step   430000  loss 3.934e-04  6.33 h
+  step   431000  loss 3.900e-04  6.34 h
+  step   432000  loss 3.947e-04  6.36 h
+  step   433000  loss 3.929e-04  6.37 h
+  step   434000  loss 3.942e-04  6.39 h
+  step   435000  loss 3.947e-04  6.40 h
