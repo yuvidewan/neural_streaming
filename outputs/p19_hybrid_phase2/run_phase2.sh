@@ -10,22 +10,35 @@ L=$O/phase2.log
 T=$O/train.log
 E="$PY -u scripts/hybrid_v2_eval.py"
 log() { echo "[$(date '+%m-%d %H:%M')] $*" >> $L; }
-# python processes only (the PowerShell query's own command line contains the script name)
-running() { powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { \$_.CommandLine -match 'hybrid_v2_train' }) { exit 0 } else { exit 1 }"; }
+# python processes only (the PowerShell query's own command line contains the script name);
+# a run that has exited but is still listed (see guard.ps1) does not count
+running() { powershell.exe -NoProfile -Command "if (Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { \$_.CommandLine -match 'hybrid_v2_train' -and (\$g = Get-Process -Id \$_.ProcessId -ErrorAction SilentlyContinue) -and -not \$g.HasExited }) { exit 0 } else { exit 1 }"; }
+# every minute: free the chain from a run stuck on exit after a GPU error (guard.ps1)
+guard() { while true; do powershell.exe -NoProfile -File "$(cygpath -w $O/guard.ps1)" -State "C:\hybrid_scratch\guard.state" >> $L 2>&1; sleep 60; done; }
 train() {
   m=$1
   grep -q "\"done\": true" C:/hybrid_scratch/v2_$m/state.json 2>/dev/null && return 0
-  for attempt in 1 2 3 4 5 6 7 8; do
+  for attempt in $(seq 1 20); do
     log "train $m (attempt $attempt)"
     echo "[$(date '+%m-%d %H:%M')] train $m start (attempt $attempt)" >> $T
     $PY -u scripts/hybrid_v2_train.py --model $m --out C:/hybrid_scratch/v2_$m >> $T 2>&1 && { cp C:/hybrid_scratch/v2_$m/state.json $O/train_${m}_state.json; return 0; }
     log "train $m attempt $attempt failed; resuming in 5 min"
     sleep 300
   done
-  log "STOPPED: train $m failed 8 times"; exit 1
+  log "STOPPED: train $m failed 20 times"; exit 1
 }
-step() { log "$*"; $E "$@" >> $O/eval.log 2>&1 || { log "STOPPED: $*"; exit 1; }; }
+# eval steps resume where they stopped, so a failed one is tried again (three times in all)
+step() {
+  for attempt in 1 2 3; do
+    log "$*"
+    $E "$@" >> $O/eval.log 2>&1 && return 0
+    [ $attempt -lt 3 ] && { log "failed (attempt $attempt): $*; again in 5 min"; sleep 300; }
+  done
+  log "STOPPED: $*"; exit 1
+}
 log "phase 2 chain start"
+guard & GUARD=$!
+trap 'kill $GUARD 2>/dev/null' EXIT
 while running; do sleep 60; done          # a training run started by the earlier chain
 train full
 train light

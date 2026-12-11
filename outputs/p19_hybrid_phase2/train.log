@@ -685,3 +685,69 @@ full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
   step   175000  loss 3.978e-04  2.63 h
   step   176000  loss 3.975e-04  2.65 h
 [12-11 00:19] stopped by the user at about 2.66 h; the next start resumes from the 2.50 h save
+[12-11 12:47] train full start (attempt 1)
+resumed at step 165884, 2.50 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step   166000  loss 4.150e-04  2.50 h
+  step   167000  loss 3.964e-04  2.52 h
+  step   168000  loss 3.984e-04  2.54 h
+  step   169000  loss 3.990e-04  2.55 h
+  step   170000  loss 3.966e-04  2.57 h
+  step   171000  loss 3.986e-04  2.59 h
+  step   172000  loss 4.006e-04  2.60 h
+  step   173000  loss 3.931e-04  2.62 h
+  step   174000  loss 3.957e-04  2.64 h
+  step   175000  loss 3.978e-04  2.65 h
+  step   176000  loss 3.975e-04  2.66 h
+  step   177000  loss 4.004e-04  2.68 h
+  step   178000  loss 4.021e-04  2.69 h
+  step   179000  loss 3.928e-04  2.71 h
+  step   180000  loss 3.943e-04  2.72 h
+  step   181000  loss 3.989e-04  2.73 h
+  step   182000  loss 4.026e-04  2.75 h
+  [held-out, integer] step 182067 (2.75 h): +0.2553 dB (camera +0.2606, screen +0.3435, animation +0.1571)
+  step   183000  loss 3.963e-04  2.76 h
+  step   184000  loss 3.988e-04  2.78 h
+  step   185000  loss 3.992e-04  2.79 h
+  step   186000  loss 3.982e-04  2.81 h
+  step   187000  loss 3.955e-04  2.82 h
+  step   188000  loss 3.952e-04  2.83 h
+  step   189000  loss 3.962e-04  2.85 h
+  step   190000  loss 3.999e-04  2.86 h
+  step   191000  loss 3.987e-04  2.88 h
+  step   192000  loss 3.991e-04  2.89 h
+  step   193000  loss 4.021e-04  2.91 h
+  step   194000  loss 3.971e-04  2.92 h
+  step   195000  loss 3.953e-04  2.93 h
+  step   196000  loss 3.936e-04  2.95 h
+  step   197000  loss 3.941e-04  2.96 h
+  step   198000  loss 3.974e-04  2.98 h
+  step   199000  loss 3.951e-04  2.99 h
+  scales recalibrated (10 of 15); clipped before: typical channel 0.069% (bar 1%), worst point 0.076%, worst channel 0.2% (h3 ch36); change per pass x14.65, x1.98, x1.48
+  [held-out, integer] step 199655 (3.00 h): +0.2434 dB (camera +0.2477, screen +0.3439, animation +0.1414)
+  step   200000  loss 3.934e-04  3.01 h
+  step   201000  loss 3.949e-04  3.02 h
+  step   202000  loss 3.971e-04  3.03 h
+  step   203000  loss 3.929e-04  3.05 h
+  step   204000  loss 3.966e-04  3.06 h
+  step   205000  loss 4.035e-04  3.08 h
+  step   206000  loss 3.950e-04  3.09 h
+  step   207000  loss 3.950e-04  3.11 h
+Traceback (most recent call last):
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 452, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 358, in main
+    loss.backward()
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\_tensor.py", line 623, in backward
+    torch.autograd.backward(
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\autograd\__init__.py", line 395, in backward
+    _engine_run_backward(
+  File "C:\Users\Aditya\OneDrive\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\autograd\graph.py", line 979, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: cuDNN error: CUDNN_STATUS_EXECUTION_FAILED
+[12-11 13:49] train full start (attempt 1)
+resumed at step 199655, 3.00 h
+full: 48 channels, 9072 MAC/pixel, 479671 training frame items, 12.0 h
+  step   200000  loss 3.982e-04  3.01 h

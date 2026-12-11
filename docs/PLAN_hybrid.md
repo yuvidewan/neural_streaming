@@ -560,6 +560,18 @@ clean-up fails, and leaves without waiting on exit after any error. No criterion
 Calibrations 7 to 9 (1.19 to 2.4 h) found the typical channel at 0.153%, 0.016% and 0.039%,
 and the held-out gain reached +0.256 dB at 2.5 h.
 
+**Run note (2026-12-11, 13:25).** The user stopped all jobs at 00:19 and started them again at
+12:47 (from the 2.50 h save). At 3.11 h a second GPU error ended the run (cuDNN: "execution
+failed", again inside a training step, again with no Windows event). This time the process kept
+one thread inside the graphics driver after exiting, so its launcher never returned and the chain
+waited for 20 minutes. A fresh process could still use the GPU normally. Stopping the launcher
+freed both the chain and the GPU memory. The chain now runs a guard every minute (guard.ps1) that
+does this by itself, but only for a hybrid_v2 run that has exited and stays listed on two checks
+in a row. A training run may now be retried 20 times instead of 8, and each eval step 3 times
+(both resume from their saves). The run resumed at 13:49 from the 3.00 h save, so 0.11 h of
+training was repeated. No criterion changed. Calibration 10 (2.9 h) found the typical channel at
+0.069%; the held-out gain was +0.255 dB at 2.75 h and +0.243 dB at 3.0 h (best so far +0.256).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
