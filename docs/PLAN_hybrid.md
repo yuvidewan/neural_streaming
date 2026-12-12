@@ -608,6 +608,14 @@ watchers were stopped at 0.93 h of the light run. Light v2 resumes from its 0.75
 criterion changed. **Resumed at 12:50 on 2026-12-12** (the user said start): both chains were
 relaunched, and the light run reports "resumed at step 85893, 0.75 h".
 
+**Run note (2026-12-12, 20:09): light v2 is done.** The run reached its 8 h budget at 20:08
+(915,531 steps) with no GPU or loader error in its 7.25 h after the restart. Since the dataset
+change, training has now run 13 h with no error, against about one error every 1 to 3 h before.
+The checkpoint kept is the best on held-out crops: +0.2543 dB at 6.75 h (camera +0.248, screen
++0.428, animation +0.156); the last validation (8.0 h) was +0.246 dB. Full v2 scored +0.3155 dB
+on the same crops, so the 32-channel filter gives up about 0.06 dB for less than half the
+compute. The H4 steps started at 20:08 with the camera 1080p anchors.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
