@@ -616,6 +616,14 @@ The checkpoint kept is the best on held-out crops: +0.2543 dB at 6.75 h (camera 
 on the same crops, so the 32-channel filter gives up about 0.06 dB for less than half the
 compute. The H4 steps started at 20:08 with the camera 1080p anchors.
 
+**Run note (2026-12-13, 01:52): stopped by the user.** Both chains and the watcher were stopped.
+Done before the stop: every development anchor (camera 1080p, 720p and 480p, screen, animation)
+and the full-filter maps for x264 low-delay, x264 default and x264 veryfast. The NVENC map for
+the full filter was about 23 minutes into its roughly 80; it restarts from its first clip (the
+encoded streams are cached, the scoring is not). Still to do for H4: the full-filter maps for
+NVENC, Quick Sync and x264 visual tuning, the five light-filter maps, the scores and the verdict,
+about 23 h after a restart. Nothing has been scored yet. No criterion changed.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
