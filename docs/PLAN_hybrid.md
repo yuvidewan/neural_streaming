@@ -605,7 +605,8 @@ maps.
 watchers were stopped at 0.93 h of the light run. Light v2 resumes from its 0.75 h save (step
 85,893); about 0.18 h repeats. Held-out integer gain so far: +0.197 dB at 0.5 h, +0.207 dB at
 0.75 h. Full v2 is finished (`done` in its state file), so the chain skips it on restart. No
-criterion changed.
+criterion changed. **Resumed at 12:50 on 2026-12-12** (the user said start): both chains were
+relaunched, and the light run reports "resumed at step 85893, 0.75 h".
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 

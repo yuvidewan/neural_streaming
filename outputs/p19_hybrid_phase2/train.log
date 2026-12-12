@@ -1701,3 +1701,7 @@ light: 32 channels, 4320 MAC/pixel, 479671 training frame items, 8.0 h
   step   103000  loss 4.084e-04  0.91 h
   step   104000  loss 4.044e-04  0.92 h
   step   105000  loss 4.015e-04  0.93 h
+[12-12 12:50] train light start (attempt 1)
+resumed at step 85893, 0.75 h
+light: 32 channels, 4320 MAC/pixel, 479671 training frame items, 8.0 h
+  step    86000  loss 3.823e-04  0.75 h
