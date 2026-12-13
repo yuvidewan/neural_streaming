@@ -626,6 +626,30 @@ about 23 h after a restart. Nothing has been scored yet. No criterion changed. *
 12:55 on 2026-12-13** (the user said start): both chains were relaunched, the finished anchors
 were skipped in a minute, and the NVENC map restarted from its first clip at 12:56.
 
+**Run note (2026-12-14, 01:22): stopped by the user, and the first H4 number is bad.** Both
+chains and the watcher were stopped during the second score. Done: all 11 maps (full v2 on six
+bases, light v2 on five) and one score, full v2 on camera 1080p with x264 low-delay, with the full
+level search beside the rule. The score for x264 default was about 30 minutes in; it resumes from
+its saved points. Still to do for H4: nine more full-v2 scores (four camera bases, screen and
+animation on five bases), ten light-v2 scores, and the verdict, about 11 h after a restart.
+
+After the stop I read the one finished score (CPU only, nothing rerun). On camera 1080p with x264
+low-delay, full v2 with the sender rule and real SEI bytes is **−4.14%** (CityAlley −2.66,
+FlowerKids −2.69, RaceNight −4.87, SunBath −6.33), and −4.27% with the full level search. The bar
+is −8%, so this camera bar will fail at H4. Worse, it is about 2 points behind the pilot's
+integer filter on the same four videos (−6.21% with the rule, about −6.1% with real SEI bytes,
+−6.38% with the full search). Phase 2 was meant to win 2 points back and lost 2 more. The rule
+costs only 0.13 points against the full search, so the maps are not the cause; the model itself
+is weaker on camera video. The held-out crops gave an early sign that I set aside: full v2's camera
+gain there was +0.308 dB, against the pilot's +0.471 dB. I called the two "not comparable", which
+was right about the numbers but wrong as a reason to ignore the gap. Likely causes, none tested:
+30% of the training batches are screen and animation, the camera share is split across six base
+encoders, and the model trained with fake quantisation from step 0 instead of in float first.
+H4's failure action is fixed: report it, keep the pilot's integer filter for any setting below
+its bar, and re-plan with the user before the final test. The bar does not move. Because the next
+chain steps (temporal v2, then H5 against this spatial v2, then the upscalers) all build on full
+v2, whether to run them as planned is the user's decision before the chain restarts.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
