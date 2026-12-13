@@ -622,7 +622,9 @@ and the full-filter maps for x264 low-delay, x264 default and x264 veryfast. The
 the full filter was about 23 minutes into its roughly 80; it restarts from its first clip (the
 encoded streams are cached, the scoring is not). Still to do for H4: the full-filter maps for
 NVENC, Quick Sync and x264 visual tuning, the five light-filter maps, the scores and the verdict,
-about 23 h after a restart. Nothing has been scored yet. No criterion changed.
+about 23 h after a restart. Nothing has been scored yet. No criterion changed. **Resumed at
+12:55 on 2026-12-13** (the user said start): both chains were relaunched, the finished anchors
+were skipped in a minute, and the NVENC map restarted from its first clip at 12:56.
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
