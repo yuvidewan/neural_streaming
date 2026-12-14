@@ -1,0 +1,18 @@
+GATE H4: FAILED (camera/x264_lowdelay, camera/x264_default, camera/x264_veryfast_lowdelay, camera/nvenc_lowlatency, screen/x264_lowdelay, screen/x264_default, screen/x264_veryfast_lowdelay, screen/nvenc_lowlatency, light)
+  camera x264_lowdelay            mean  -4.14% (bar -8.0%)  FAIL
+  camera x264_default             mean  -3.38% (bar -5.0%)  FAIL
+  camera x264_veryfast_lowdelay   mean  -3.88% (bar -5.0%)  FAIL
+  camera nvenc_lowlatency         mean  -2.94% (bar -5.0%)  FAIL
+  camera qsv_lowdelay             mean  -3.75% (bar -3.0%)  PASS
+  screen x264_lowdelay            mean  -1.55% worst  -0.32%  FAIL
+  screen x264_default             mean  -1.40% worst  -0.20%  FAIL
+  screen x264_veryfast_lowdelay   mean  -1.80% worst  -0.18%  FAIL
+  screen nvenc_lowlatency         mean  -1.56% worst  -0.66%  FAIL
+  screen qsv_lowdelay             mean  -1.85% worst  -0.68%  reported
+  anim   x264_lowdelay            mean  -6.08% worst  -5.46%  PASS
+  anim   x264_default             mean  -6.60% worst  -6.31%  PASS
+  anim   x264_veryfast_lowdelay   mean  -6.33% worst  -6.33%  PASS
+  anim   nvenc_lowlatency         mean  -3.86% worst  -3.55%  PASS
+  anim   qsv_lowdelay             mean  -5.42% worst  -4.70%  reported
+  VMAF NEG (x264 default visual)    mean  -4.52%  PASS
+  light 720p+480p x264 low-delay    mean  -2.39% worst  -0.77%  FAIL

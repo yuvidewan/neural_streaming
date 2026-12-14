@@ -1,0 +1,218 @@
+{
+ "bars": {
+  "camera": {
+   "x264_lowdelay": -8.0,
+   "x264_default": -5.0,
+   "x264_veryfast_lowdelay": -5.0,
+   "nvenc_lowlatency": -5.0,
+   "qsv_lowdelay": -3.0
+  },
+  "screen_animation": "mean <= -3%, no clip worse than 0%, on each trained base",
+  "vmaf_neg": "mean <= 0% (x264 default visual tuning)",
+  "light": "720p and 480p, x264 low-delay: mean <= -4%, every video <= -1%"
+ },
+ "results": {
+  "camera/x264_lowdelay": {
+   "per_video": {
+    "CityAlley": -2.657206811487589,
+    "FlowerKids": -2.688367748174858,
+    "RaceNight": -4.872754094429821,
+    "SunBath": -6.327013239135071
+   },
+   "mean": -4.1363354733068345,
+   "bar": -8.0,
+   "passed": false
+  },
+  "camera/x264_default": {
+   "per_video": {
+    "CityAlley": -0.5210504705961072,
+    "FlowerKids": -2.497332591936552,
+    "RaceNight": -4.48516626027261,
+    "SunBath": -6.014148305848865
+   },
+   "mean": -3.3794244071635333,
+   "bar": -5.0,
+   "passed": false
+  },
+  "camera/x264_veryfast_lowdelay": {
+   "per_video": {
+    "CityAlley": -1.6353179135222051,
+    "FlowerKids": -2.9371937378436463,
+    "RaceNight": -5.563399172029282,
+    "SunBath": -5.383851616748392
+   },
+   "mean": -3.879940610035881,
+   "bar": -5.0,
+   "passed": false
+  },
+  "camera/nvenc_lowlatency": {
+   "per_video": {
+    "CityAlley": -2.098174574900169,
+    "FlowerKids": -1.8776096534770526,
+    "RaceNight": -2.945479155888975,
+    "SunBath": -4.853682424837913
+   },
+   "mean": -2.9437364522760276,
+   "bar": -5.0,
+   "passed": false
+  },
+  "camera/qsv_lowdelay": {
+   "per_video": {
+    "CityAlley": -2.586438837449745,
+    "FlowerKids": -2.511642458994179,
+    "RaceNight": -3.63196245089481,
+    "SunBath": -6.259405335721258
+   },
+   "mean": -3.747362270764998,
+   "bar": -3.0,
+   "passed": true
+  },
+  "screen/x264_lowdelay": {
+   "per_video": {
+    "screen1001_typing": -0.632229467519374,
+    "screen1002_terminal": -1.997052449544412,
+    "screen1003_spreadsheet": -3.2511307731538874,
+    "screen1004_slides": -0.3248066069839961
+   },
+   "mean": -1.5513048243004173,
+   "worst": -0.3248066069839961,
+   "counts": true,
+   "passed": false
+  },
+  "screen/x264_default": {
+   "per_video": {
+    "screen1001_typing": -0.4685691095675071,
+    "screen1002_terminal": -2.5117456088173062,
+    "screen1003_spreadsheet": -2.4035417075355725,
+    "screen1004_slides": -0.20426294773563392
+   },
+   "mean": -1.397029843414005,
+   "worst": -0.20426294773563392,
+   "counts": true,
+   "passed": false
+  },
+  "screen/x264_veryfast_lowdelay": {
+   "per_video": {
+    "screen1001_typing": -0.17958645953667363,
+    "screen1002_terminal": -3.036241221628133,
+    "screen1003_spreadsheet": -3.49549597462786,
+    "screen1004_slides": -0.47020025459466597
+   },
+   "mean": -1.795380977596833,
+   "worst": -0.17958645953667363,
+   "counts": true,
+   "passed": false
+  },
+  "screen/nvenc_lowlatency": {
+   "per_video": {
+    "screen1001_typing": -0.7265282429696263,
+    "screen1002_terminal": -0.6556430773107413,
+    "screen1003_spreadsheet": -3.6899407817256202,
+    "screen1004_slides": -1.1682176121586285
+   },
+   "mean": -1.560082428541154,
+   "worst": -0.6556430773107413,
+   "counts": true,
+   "passed": false
+  },
+  "screen/qsv_lowdelay": {
+   "per_video": {
+    "screen1001_typing": -1.588817901309103,
+    "screen1002_terminal": -0.6823634029271552,
+    "screen1003_spreadsheet": -4.13631838247367,
+    "screen1004_slides": -1.0106050854606363
+   },
+   "mean": -1.8545261930426409,
+   "worst": -0.6823634029271552,
+   "counts": false,
+   "passed": false
+  },
+  "anim/x264_lowdelay": {
+   "per_video": {
+    "cosmos_dev_04320": -6.706288196745048,
+    "cosmos_dev_10080": -5.458208033979551
+   },
+   "mean": -6.082248115362299,
+   "worst": -5.458208033979551,
+   "counts": true,
+   "passed": true
+  },
+  "anim/x264_default": {
+   "per_video": {
+    "cosmos_dev_04320": -6.885226253911448,
+    "cosmos_dev_10080": -6.308984597707923
+   },
+   "mean": -6.597105425809685,
+   "worst": -6.308984597707923,
+   "counts": true,
+   "passed": true
+  },
+  "anim/x264_veryfast_lowdelay": {
+   "per_video": {
+    "cosmos_dev_04320": -6.32909767340375,
+    "cosmos_dev_10080": -6.332248255715056
+   },
+   "mean": -6.330672964559403,
+   "worst": -6.32909767340375,
+   "counts": true,
+   "passed": true
+  },
+  "anim/nvenc_lowlatency": {
+   "per_video": {
+    "cosmos_dev_04320": -4.163439536737934,
+    "cosmos_dev_10080": -3.553666695171509
+   },
+   "mean": -3.858553115954722,
+   "worst": -3.553666695171509,
+   "counts": true,
+   "passed": true
+  },
+  "anim/qsv_lowdelay": {
+   "per_video": {
+    "cosmos_dev_04320": -6.140101805425157,
+    "cosmos_dev_10080": -4.702159425851304
+   },
+   "mean": -5.421130615638231,
+   "worst": -4.702159425851304,
+   "counts": false,
+   "passed": true
+  },
+  "vmaf_neg": {
+   "per_video": {
+    "CityAlley": -5.074400131049661,
+    "FlowerKids": -1.8175129908825194,
+    "RaceNight": -4.740294513636966,
+    "SunBath": -6.4293440508343185
+   },
+   "mean": -4.515387921600866,
+   "passed": true
+  },
+  "light": {
+   "per_video": {
+    "720p/CityAlley": -1.3306466703026487,
+    "720p/FlowerKids": -2.0241082403276045,
+    "720p/RaceNight": -3.237926955670589,
+    "720p/SunBath": -4.715805474368495,
+    "480p/CityAlley": -0.7739327608861202,
+    "480p/FlowerKids": -1.244339341378653,
+    "480p/RaceNight": -2.199818966267708,
+    "480p/SunBath": -3.5645068321376705
+   },
+   "mean": -2.3863856551674365,
+   "worst": -0.7739327608861202,
+   "passed": false
+  }
+ },
+ "failed": [
+  "camera/x264_lowdelay",
+  "camera/x264_default",
+  "camera/x264_veryfast_lowdelay",
+  "camera/nvenc_lowlatency",
+  "screen/x264_lowdelay",
+  "screen/x264_default",
+  "screen/x264_veryfast_lowdelay",
+  "screen/nvenc_lowlatency",
+  "light"
+ ],
+ "passed": false
+}

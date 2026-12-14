@@ -656,6 +656,56 @@ chain runs the remaining H4 scores and the verdict, then stops (`run_phase2.sh` 
 relaunched. The rest of H4 (the other bases, screen, animation, the light filter) shows whether
 the loss is camera-only or everywhere, which the re-plan needs. No criterion changed.
 
+**Gate H4 (2026-12-14, 21:20): FAILED.** The chain finished every score and the verdict, then
+stopped itself as decided. From `outputs/p19_hybrid_phase2/h4_verdict.txt` (BD-rate against the
+same base encoder, sender rule, real SEI bytes):
+
+| Set | Base | Mean | Worst clip | Bar | Result |
+|---|---|---|---|---|---|
+| camera 1080p | x264 low-delay | −4.14% | −2.66% | −8% | FAIL |
+| camera 1080p | x264 default | −3.38% | −0.52% | −5% | FAIL |
+| camera 1080p | x264 veryfast low-delay | −3.88% | −1.64% | −5% | FAIL |
+| camera 1080p | NVENC low-latency | −2.94% | −1.88% | −5% | FAIL |
+| camera 1080p | Quick Sync (never trained on) | −3.75% | −2.51% | −3% | pass |
+| screen | x264 low-delay | −1.55% | −0.32% | −3%, none > 0% | FAIL |
+| screen | x264 default | −1.40% | −0.20% | same | FAIL |
+| screen | x264 veryfast low-delay | −1.80% | −0.18% | same | FAIL |
+| screen | NVENC low-latency | −1.56% | −0.66% | same | FAIL |
+| screen | Quick Sync | −1.85% | −0.68% | reported | (would fail) |
+| animation | x264 low-delay | −6.08% | −5.46% | −3%, none > 0% | pass |
+| animation | x264 default | −6.60% | −6.31% | same | pass |
+| animation | x264 veryfast low-delay | −6.33% | −6.33% | same | pass |
+| animation | NVENC low-latency | −3.86% | −3.55% | same | pass |
+| animation | Quick Sync | −5.42% | −4.70% | reported | (would pass) |
+| camera, VMAF NEG | x264 default, visual tuning | −4.52% | −1.82% | ≤ 0% | pass |
+| camera 720p + 480p, light v2 | x264 low-delay | −2.39% | −0.77% | −4%, every video ≤ −1% | FAIL |
+
+What it shows:
+
+- The loss is not camera-only. Camera misses on all four trained bases (by 1.1 to 3.9 points),
+  screen misses on all four, and the light filter misses both parts of its bar. Animation passes
+  on every base, but it is the smallest set (two clips).
+- All 62 per-video numbers are below zero. On no base, set or metric did the filter make a
+  development clip worse than its own base encoder. VMAF NEG passing (−4.52%) says the PSNR gain
+  is not blur that a perceptual metric punishes.
+- Screen gains are small everywhere (typing and slides clips −0.18% to −1.59%; the spreadsheet
+  clip −2.4% to −4.1%).
+- The light filter's gain shrinks with picture size: 720p mean −2.83%, 480p mean −1.95%.
+- The pilot's integer filter has a measured number on one setting only, camera with x264
+  low-delay (−6.21% with the rule), where full v2 is 2 points behind it. On every other setting
+  the pilot was never run, so whether full v2 is behind the pilot there is not known.
+- One harmless error: at 21:04 Windows refused to rename a finished score file ("Access is
+  denied", most likely OneDrive holding it). The chain retried after 5 minutes and the step
+  finished from its saved points. An earlier anchors file had the same error and the same retry.
+
+The fixed failure action ("report it, keep the pilot model for that setting, and re-plan with
+the user before the final test") cannot be applied exactly as written in two places. For the
+camera bases other than x264 low-delay and for screen, the pilot's integer filter has no number;
+keeping it needs it scored there first, on the development sets, which exist for decisions like
+this. For the light setting (pictures 720 lines high or less, on the Intel GPU) the pilot is the
+9,072 MAC/pixel filter that failed gate H3 on that GPU (28% dropped frames at 720p30), so it
+cannot be kept there. How to settle both is part of the re-plan. No bar moved.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
