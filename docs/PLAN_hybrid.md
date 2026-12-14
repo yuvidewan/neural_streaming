@@ -738,6 +738,16 @@ camera and screen setting of gate H4. Fixed before the run:
 - After the check, the user decides what comes next (retraining, which recipe, or moving on).
   Temporal v2, H5, the upscalers and H7 stay on hold until then.
 
+**Run note (2026-12-15, 01:34): sanity check passed, then stopped by the user.** The chain
+started at 23:11 on Dec 14. The pilot's map for x264 low-delay was fitted, and its camera score
+came out at **−6.07%** with this tool against −6.21% at gate H2 (0.14 points apart; the bar for
+going on was 0.5). Per video: CityAlley −4.72, FlowerKids −4.50, RaceNight −6.08, SunBath −8.97,
+against full v2's −2.66, −2.69, −4.87, −6.33, so on its own base the pilot is ahead on every
+video. The user then stopped everything at 01:34, about 20 minutes into the pilot's map for x264
+default. Map fitting has no per-clip resume, so that map starts again from its first clip (its
+encodes are cached on disk). Left: four maps, eight scores and the comparison, about 11 h after a
+restart. `run_pilot_check.sh` skips the finished map and the finished score's points.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
