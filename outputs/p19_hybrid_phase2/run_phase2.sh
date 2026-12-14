@@ -64,6 +64,10 @@ for s in camera720 camera480; do for b in x264_lowdelay x264_default x264_veryfa
 done; done
 $E verdict-h4 >> $L 2>&1
 log "H4 DONE"
+# The user's decision (2026-12-14): full v2 scored -4.14% on camera x264 low-delay, behind the
+# pilot, so the chain stops after the H4 verdict and the rest waits for the re-plan.
+log "stopped after H4: re-plan with the user before the temporal run"
+exit 0
 train temporal
 for b in x264_lowdelay x264_default x264_veryfast_lowdelay nvenc_lowlatency; do
   [ -f configs/hybrid_v2_map_temporal_$b.json ] || step fit-map --model temporal --base $b

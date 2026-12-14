@@ -650,6 +650,12 @@ its bar, and re-plan with the user before the final test. The bar does not move.
 chain steps (temporal v2, then H5 against this spatial v2, then the upscalers) all build on full
 v2, whether to run them as planned is the user's decision before the chain restarts.
 
+**Decision (the user, 2026-12-14, before the chain restarted): finish H4, then re-plan.** The
+chain runs the remaining H4 scores and the verdict, then stops (`run_phase2.sh` now exits after
+"H4 DONE"). Temporal v2, H5, the upscalers and H7 wait for the re-plan; the H7 chain is not
+relaunched. The rest of H4 (the other bases, screen, animation, the light filter) shows whether
+the loss is camera-only or everywhere, which the re-plan needs. No criterion changed.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
