@@ -706,6 +706,38 @@ this. For the light setting (pictures 720 lines high or less, on the Intel GPU) 
 9,072 MAC/pixel filter that failed gate H3 on that GPU (28% dropped frames at 720p30), so it
 cannot be kept there. How to settle both is part of the re-plan. No bar moved.
 
+**Decision (the user, 2026-12-14, after the H4 verdict): test the pilot first.** Before any
+retraining, the pilot's integer filter (gate H2, `C:/hybrid_scratch/h2_int`, 48 channels,
+9,072 MAC/pixel) is scored with the same tool, rule and real SEI bytes as full v2, on every
+camera and screen setting of gate H4. Fixed before the run:
+
+- **What runs** (`outputs/p19_hybrid_phase2/run_pilot_check.sh`, one job at a time, about
+  13 h): QP-to-level maps for the pilot on the five bases (x264 low-delay, x264 default, x264
+  veryfast low-delay, NVENC low-latency, Quick Sync), fitted on the same 13 map-fitting clips;
+  scores on camera 1080p and screen for all five bases; then `hybrid_v2_eval.py compare-pilot`,
+  which writes `h4_pilot_check.txt` and `.json`. Animation is left out, because full v2 passed
+  there on every base. The light setting is left out, because the pilot failed gate H3 at 720p on
+  the Intel GPU. The pilot's tables give bit-identical output between the NumPy reference and the
+  GPU path the tool uses (checked on three levels before the run).
+- **Sanity check first.** The pilot on camera with x264 low-delay is scored first. If its mean
+  differs from gate H2's −6.21% by more than 0.5 points, the chain stops before the long part
+  (the map now comes from this tool, and SEI bytes are real, so a small difference is expected).
+- **Per-setting choice (H4's failure action).** For each failed setting, the model with the
+  lower mean BD-rate is kept for it. This choice is made on development videos, which is what
+  they are for; neither model's bar moves, and whether the kept model meets the bar is reported.
+- **How the camera result is read, to aim any retraining.** With d = pilot mean minus full v2
+  mean on each trained camera base: (a) if d ≤ −0.5 on all four, including the three bases only
+  v2 trained on (x264 default, veryfast, NVENC), training on many bases did not help even there,
+  so the recipe (camera share, fake quantisation from step 0) is the likelier cause; (b) if d ≤
+  −0.5 on x264 low-delay but d ≥ −0.5 on the three v2-only bases, training on many bases paid off
+  there and cost on low-delay; anything else is "mixed". This check cannot tell the camera share
+  from fake quantisation from step 0; a retrain plan would have to.
+- **How the screen result is read.** (c) If the pilot, never trained on screen, is within 0.5
+  points of full v2 or ahead on all four trained bases, v2's screen batches bought nothing
+  measurable on screen BD-rate.
+- After the check, the user decides what comes next (retraining, which recipe, or moving on).
+  Temporal v2, H5, the upscalers and H7 stay on hold until then.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

@@ -55,11 +55,14 @@ MAP_POINTS = tuple(range(18, 47, 2))             # amendment 1a's map-fitting ra
 BASES = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency",
          "qsv_lowdelay", "x264_default_visual")
 TRAINED = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency")
-MODELS = {"full": 1, "light": 2, "temporal": 3, "up_full": 4, "up_light": 5}  # SEI version nibble
+MODELS = {"full": 1, "light": 2, "temporal": 3, "up_full": 4, "up_light": 5,  # SEI version nibble
+          "pilot": 6}       # the phase-1 integer filter (gate H2), for the H4 pilot check
 SEI_UUID = bytes.fromhex("3280876646994a86a3477cb10812ce53")
 
 
 def models_dir(model: str) -> Path:
+    if model == "pilot":
+        return Path("C:/hybrid_scratch/h2_int")
     return Path(f"C:/hybrid_scratch/v2_{model}")
 
 
@@ -523,6 +526,54 @@ def cmd_verdict_h4(args) -> int:
     return 0
 
 
+PILOT_H2_RULE = -6.21     # gate H2: the pilot's integer filter, sender rule, camera x264 low-delay
+V2_ONLY = ("x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency")
+
+
+def cmd_compare_pilot(args) -> int:
+    """The H4 pilot check (docs/PLAN_hybrid.md, decision of 2026-12-14): the pilot's integer
+    filter against full v2 on every camera and screen setting of gate H4, same tool and rule."""
+    if args.check:
+        x = mean(bd_rates("pilot", "x264_lowdelay", "camera1080").values())
+        ok = abs(x - PILOT_H2_RULE) <= 0.5
+        print(f"pilot check: camera x264 low-delay {x:+.2f}% here vs {PILOT_H2_RULE:+.2f}% at gate H2 "
+              f"-> {'OK' if ok else 'STOP: more than 0.5 points apart'}", flush=True)
+        return 0 if ok else 1
+    report: dict[str, Any] = {"settings": {}}
+    lines, diff = [], {}
+    for set_name, bases in (("camera1080", tuple(H4_CAMERA)), ("screen", TRAINED + ("qsv_lowdelay",))):
+        for base in bases:
+            v2, pl = bd_rates("full", base, set_name), bd_rates("pilot", base, set_name)
+            mv, mp = mean(v2.values()), mean(pl.values())
+            kept = "pilot" if mp < mv else "full v2"
+            diff[(set_name, base)] = mp - mv
+            report["settings"][f"{set_name}/{base}"] = {"full_v2": v2, "pilot": pl, "mean_full_v2": mv,
+                                                        "mean_pilot": mp, "pilot_minus_v2": mp - mv,
+                                                        "kept": kept}
+            lines.append(f"  {set_name:10s} {base:24s} full v2 {mv:+6.2f}%  pilot {mp:+6.2f}%  "
+                         f"pilot - v2 {mp - mv:+6.2f}  kept: {kept}")
+    cam = {b: diff[("camera1080", b)] for b in TRAINED}
+    if all(d <= -0.5 for d in cam.values()):
+        reading = "(a) the pilot is ahead by 0.5 points or more on every trained camera base, " \
+                  "including the three only v2 trained on: the recipe is the likelier cause"
+    elif cam["x264_lowdelay"] <= -0.5 and all(cam[b] >= -0.5 for b in V2_ONLY):
+        reading = "(b) v2 is level with or ahead of the pilot on the bases only it trained on and " \
+                  "behind on x264 low-delay: training on many bases paid off there and cost on low-delay"
+    else:
+        reading = "mixed: neither (a) nor (b)"
+    scr = all(diff[("screen", b)] <= 0.5 for b in TRAINED)
+    screen_reading = ("(c) holds: the pilot, never trained on screen, is within 0.5 points of v2 or ahead "
+                      "on every trained base" if scr else "(c) does not hold: v2's screen batches bought "
+                      "more than 0.5 points on at least one trained base")
+    report["camera_reading"], report["screen_reading"] = reading, screen_reading
+    text = "H4 PILOT CHECK (BD-rate vs the same base, sender rule, real SEI bytes)\n" + "\n".join(lines) \
+        + f"\n  camera: {reading}\n  screen: {screen_reading}"
+    print(text)
+    write_json(OUT / "h4_pilot_check.json", report)
+    (OUT / "h4_pilot_check.txt").write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
 def cmd_verdict_h5(args) -> int:
     lines, failed = [], []
     full = bd_rates("full", "x264_lowdelay", "camera1080")
@@ -779,6 +830,9 @@ def main(argv=None) -> int:
     p.set_defaults(func=cmd_score)
     sub.add_parser("verdict-h4").set_defaults(func=cmd_verdict_h4)
     sub.add_parser("verdict-h5").set_defaults(func=cmd_verdict_h5)
+    p = sub.add_parser("compare-pilot")
+    p.add_argument("--check", action="store_true", help="only the camera x264 low-delay sanity check")
+    p.set_defaults(func=cmd_compare_pilot)
     p = sub.add_parser("h7")
     p.add_argument("--set", choices=list(H7_SETS), required=True)
     p.add_argument("--base", choices=list(BASES), required=True)
