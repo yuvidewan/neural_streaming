@@ -814,6 +814,14 @@ they are trained with the weights (learned step sizes). Fixed before the run:
 - Screen, animation, the light filter and the temporal filter are not part of this run. If the
   method works, applying it to them is the user's decision.
 
+**Run note (2026-12-16, 01:16): stopped by the user during the fine-tune.** The chain started
+at 00:35 and was stopped at 0.66 h of the 2 h fine-tune (step 36,000). Held-out integer gain so
+far: +0.2108 dB at step 0, +0.4106 dB at step 14,022, +0.4127 dB at step 28,181. That is above
+gate H2's best (+0.3921 dB) but below this run's bar (+0.43165 dB), and it is not the result:
+the gate reads the best of the whole 2 h run. The fine-tune has no resume, so after a restart it
+runs again from the float pilot with the same settings (about 2 h 10 min before the gate); the
+partial run's files in `C:/hybrid_scratch/h2_lsq` are overwritten at its first check.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
