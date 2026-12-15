@@ -747,6 +747,8 @@ video. The user then stopped everything at 01:34, about 20 minutes into the pilo
 default. Map fitting has no per-clip resume, so that map starts again from its first clip (its
 encodes are cached on disk). Left: four maps, eight scores and the comparison, about 11 h after a
 restart. `run_pilot_check.sh` skips the finished map and the finished score's points.
+Resumed at 12:40 on 2026-12-15 (the user said start): the finished score and the sanity check
+were re-read in under a minute, and the x264 default map started again from its first clip.
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
