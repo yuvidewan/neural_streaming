@@ -1,0 +1,13 @@
+H4 PILOT CHECK (BD-rate vs the same base, sender rule, real SEI bytes)
+  camera1080 x264_lowdelay            full v2  -4.14%  pilot  -6.07%  pilot - v2  -1.93  kept: pilot
+  camera1080 x264_default             full v2  -3.38%  pilot  -5.32%  pilot - v2  -1.94  kept: pilot
+  camera1080 x264_veryfast_lowdelay   full v2  -3.88%  pilot  -5.14%  pilot - v2  -1.26  kept: pilot
+  camera1080 nvenc_lowlatency         full v2  -2.94%  pilot  -4.65%  pilot - v2  -1.71  kept: pilot
+  camera1080 qsv_lowdelay             full v2  -3.75%  pilot  -5.39%  pilot - v2  -1.64  kept: pilot
+  screen     x264_lowdelay            full v2  -1.55%  pilot  -0.41%  pilot - v2  +1.14  kept: full v2
+  screen     x264_default             full v2  -1.40%  pilot  +0.12%  pilot - v2  +1.51  kept: full v2
+  screen     x264_veryfast_lowdelay   full v2  -1.80%  pilot  -0.39%  pilot - v2  +1.40  kept: full v2
+  screen     nvenc_lowlatency         full v2  -1.56%  pilot  -0.30%  pilot - v2  +1.26  kept: full v2
+  screen     qsv_lowdelay             full v2  -1.85%  pilot  -1.20%  pilot - v2  +0.66  kept: full v2
+  camera: (a) the pilot is ahead by 0.5 points or more on every trained camera base, including the three only v2 trained on: the recipe is the likelier cause
+  screen: (c) does not hold: v2's screen batches bought more than 0.5 points on at least one trained base

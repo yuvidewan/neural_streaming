@@ -1,0 +1,186 @@
+{
+ "settings": {
+  "camera1080/x264_lowdelay": {
+   "full_v2": {
+    "CityAlley": -2.657206811487589,
+    "FlowerKids": -2.688367748174858,
+    "RaceNight": -4.872754094429821,
+    "SunBath": -6.327013239135071
+   },
+   "pilot": {
+    "CityAlley": -4.718395811558063,
+    "FlowerKids": -4.501218669908957,
+    "RaceNight": -6.084468898706207,
+    "SunBath": -8.967950735316599
+   },
+   "mean_full_v2": -4.1363354733068345,
+   "mean_pilot": -6.068008528872456,
+   "pilot_minus_v2": -1.9316730555656214,
+   "kept": "pilot"
+  },
+  "camera1080/x264_default": {
+   "full_v2": {
+    "CityAlley": -0.5210504705961072,
+    "FlowerKids": -2.497332591936552,
+    "RaceNight": -4.48516626027261,
+    "SunBath": -6.014148305848865
+   },
+   "pilot": {
+    "CityAlley": -2.7096660180211285,
+    "FlowerKids": -4.300819712447179,
+    "RaceNight": -6.011650436041971,
+    "SunBath": -8.246425901068477
+   },
+   "mean_full_v2": -3.3794244071635333,
+   "mean_pilot": -5.317140516894689,
+   "pilot_minus_v2": -1.9377161097311557,
+   "kept": "pilot"
+  },
+  "camera1080/x264_veryfast_lowdelay": {
+   "full_v2": {
+    "CityAlley": -1.6353179135222051,
+    "FlowerKids": -2.9371937378436463,
+    "RaceNight": -5.563399172029282,
+    "SunBath": -5.383851616748392
+   },
+   "pilot": {
+    "CityAlley": -2.766797215494765,
+    "FlowerKids": -4.252848052207692,
+    "RaceNight": -6.432722053317486,
+    "SunBath": -7.09411054604031
+   },
+   "mean_full_v2": -3.879940610035881,
+   "mean_pilot": -5.1366194667650635,
+   "pilot_minus_v2": -1.2566788567291827,
+   "kept": "pilot"
+  },
+  "camera1080/nvenc_lowlatency": {
+   "full_v2": {
+    "CityAlley": -2.098174574900169,
+    "FlowerKids": -1.8776096534770526,
+    "RaceNight": -2.945479155888975,
+    "SunBath": -4.853682424837913
+   },
+   "pilot": {
+    "CityAlley": -4.035083926229444,
+    "FlowerKids": -3.291282722506983,
+    "RaceNight": -3.9474778237990615,
+    "SunBath": -7.334379037084393
+   },
+   "mean_full_v2": -2.9437364522760276,
+   "mean_pilot": -4.652055877404971,
+   "pilot_minus_v2": -1.708319425128943,
+   "kept": "pilot"
+  },
+  "camera1080/qsv_lowdelay": {
+   "full_v2": {
+    "CityAlley": -2.586438837449745,
+    "FlowerKids": -2.511642458994179,
+    "RaceNight": -3.63196245089481,
+    "SunBath": -6.259405335721258
+   },
+   "pilot": {
+    "CityAlley": -4.425495245510714,
+    "FlowerKids": -4.0049275110048965,
+    "RaceNight": -4.446299209021632,
+    "SunBath": -8.671565121515135
+   },
+   "mean_full_v2": -3.747362270764998,
+   "mean_pilot": -5.387071771763095,
+   "pilot_minus_v2": -1.639709500998097,
+   "kept": "pilot"
+  },
+  "screen/x264_lowdelay": {
+   "full_v2": {
+    "screen1001_typing": -0.632229467519374,
+    "screen1002_terminal": -1.997052449544412,
+    "screen1003_spreadsheet": -3.2511307731538874,
+    "screen1004_slides": -0.3248066069839961
+   },
+   "pilot": {
+    "screen1001_typing": -0.38224515812838034,
+    "screen1002_terminal": -1.0448645682625157,
+    "screen1003_spreadsheet": -0.0023922770059359166,
+    "screen1004_slides": -0.2043514337540686
+   },
+   "mean_full_v2": -1.5513048243004173,
+   "mean_pilot": -0.40846335928772515,
+   "pilot_minus_v2": 1.1428414650126921,
+   "kept": "full v2"
+  },
+  "screen/x264_default": {
+   "full_v2": {
+    "screen1001_typing": -0.4685691095675071,
+    "screen1002_terminal": -2.5117456088173062,
+    "screen1003_spreadsheet": -2.4035417075355725,
+    "screen1004_slides": -0.20426294773563392
+   },
+   "pilot": {
+    "screen1001_typing": 1.1125779720249085,
+    "screen1002_terminal": -0.9640956534431644,
+    "screen1003_spreadsheet": 0.31455470777872474,
+    "screen1004_slides": 0.007908817519197697
+   },
+   "mean_full_v2": -1.397029843414005,
+   "mean_pilot": 0.11773646096991663,
+   "pilot_minus_v2": 1.5147663043839215,
+   "kept": "full v2"
+  },
+  "screen/x264_veryfast_lowdelay": {
+   "full_v2": {
+    "screen1001_typing": -0.17958645953667363,
+    "screen1002_terminal": -3.036241221628133,
+    "screen1003_spreadsheet": -3.49549597462786,
+    "screen1004_slides": -0.47020025459466597
+   },
+   "pilot": {
+    "screen1001_typing": -0.29857479666013376,
+    "screen1002_terminal": -0.7256427778711272,
+    "screen1003_spreadsheet": 0.013255159462954857,
+    "screen1004_slides": -0.564290223796704
+   },
+   "mean_full_v2": -1.795380977596833,
+   "mean_pilot": -0.3938131597162525,
+   "pilot_minus_v2": 1.4015678178805806,
+   "kept": "full v2"
+  },
+  "screen/nvenc_lowlatency": {
+   "full_v2": {
+    "screen1001_typing": -0.7265282429696263,
+    "screen1002_terminal": -0.6556430773107413,
+    "screen1003_spreadsheet": -3.6899407817256202,
+    "screen1004_slides": -1.1682176121586285
+   },
+   "pilot": {
+    "screen1001_typing": -0.41177136552099647,
+    "screen1002_terminal": -0.006659708098888384,
+    "screen1003_spreadsheet": 0.020819750649492264,
+    "screen1004_slides": -0.8007917092207717
+   },
+   "mean_full_v2": -1.560082428541154,
+   "mean_pilot": -0.29960075804779107,
+   "pilot_minus_v2": 1.260481670493363,
+   "kept": "full v2"
+  },
+  "screen/qsv_lowdelay": {
+   "full_v2": {
+    "screen1001_typing": -1.588817901309103,
+    "screen1002_terminal": -0.6823634029271552,
+    "screen1003_spreadsheet": -4.13631838247367,
+    "screen1004_slides": -1.0106050854606363
+   },
+   "pilot": {
+    "screen1001_typing": -1.3984827041397585,
+    "screen1002_terminal": -0.8779762776316091,
+    "screen1003_spreadsheet": -0.17037906309073092,
+    "screen1004_slides": -2.336743700636512
+   },
+   "mean_full_v2": -1.8545261930426409,
+   "mean_pilot": -1.1958954363746526,
+   "pilot_minus_v2": 0.6586307566679883,
+   "kept": "full v2"
+  }
+ },
+ "camera_reading": "(a) the pilot is ahead by 0.5 points or more on every trained camera base, including the three only v2 trained on: the recipe is the likelier cause",
+ "screen_reading": "(c) does not hold: v2's screen batches bought more than 0.5 points on at least one trained base"
+}

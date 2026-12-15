@@ -750,6 +750,44 @@ restart. `run_pilot_check.sh` skips the finished map and the finished score's po
 Resumed at 12:40 on 2026-12-15 (the user said start): the finished score and the sanity check
 were re-read in under a minute, and the x264 default map started again from its first clip.
 
+**Pilot check result (2026-12-15, 23:55).** The chain finished and stopped itself. From
+`outputs/p19_hybrid_phase2/h4_pilot_check.txt` (mean BD-rate against the same base encoder,
+sender rule, real SEI bytes):
+
+| Set | Base | Full v2 | Pilot | Pilot − v2 | Kept (lower mean) | Kept model vs H4 bar |
+|---|---|---|---|---|---|---|
+| camera | x264 low-delay | −4.14% | −6.07% | −1.93 | pilot | misses −8% |
+| camera | x264 default | −3.38% | −5.32% | −1.94 | pilot | meets −5% |
+| camera | x264 veryfast low-delay | −3.88% | −5.14% | −1.26 | pilot | meets −5% |
+| camera | NVENC low-latency | −2.94% | −4.65% | −1.71 | pilot | misses −5% |
+| camera | Quick Sync | −3.75% | −5.39% | −1.64 | pilot | meets −3% |
+| screen | x264 low-delay | −1.55% | −0.41% | +1.14 | full v2 | misses −3% |
+| screen | x264 default | −1.40% | +0.12% | +1.51 | full v2 | misses −3% |
+| screen | x264 veryfast low-delay | −1.80% | −0.39% | +1.40 | full v2 | misses −3% |
+| screen | NVENC low-latency | −1.56% | −0.30% | +1.26 | full v2 | misses −3% |
+| screen | Quick Sync | −1.85% | −1.20% | +0.66 | full v2 | (reported) |
+
+- **Camera, reading (a).** The pilot is ahead on every base by 1.3 to 1.9 points, including the
+  four it never trained on. Every one of its 20 camera numbers is below zero (worst −2.71%,
+  CityAlley on x264 default). Training on many base encoders was not needed for camera video; the
+  recipe is the likelier cause of full v2's loss. This check cannot say which part of the recipe:
+  the 30% of batches that were screen and animation (sharing a 9,072 MAC/pixel filter between
+  content types), or fake quantisation from step 0.
+- **Screen, (c) does not hold.** Full v2's screen batches bought 0.7 to 1.5 points on screen.
+  The pilot makes some screen clips worse than plain H.264 (typing +1.11% and spreadsheet +0.31%
+  on x264 default), so it cannot be used for screen at all.
+- **By the fixed rule:** the pilot is kept for camera on all five bases; full v2 is kept for
+  screen (still below its bar) and for animation (passed). The pilot meets the camera bar on
+  x264 default, veryfast and Quick Sync, and misses it on x264 low-delay (−6.07% against −8%) and
+  NVENC (−4.65% against −5%). No bar moved.
+- **What a longer integer fine-tune of the pilot could give.** Gate H2's fine-tune log
+  (`outputs/p18_hybrid_phase1/h2_train_state.json`) shows the held-out integer gain flat from
+  0.5 h to 1.5 h (+0.384, +0.386, +0.382, +0.392, +0.387 dB) against +0.471 dB for the float
+  filter. The roughly 2-point loss from float (−8.28%) to integer (−6.38%) looks like a limit
+  of the integer format, not of training time.
+- Running two models means a way to pick between them in the sender and the player. That is a
+  design change and needs the user's approval and its own pre-registration.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
