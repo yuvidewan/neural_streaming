@@ -365,14 +365,21 @@ def cmd_train_int(args) -> int:
     qat = fresh_qat(args.checkpoint, device)
     scales = qi.calibrate(qat.eval(), calibration_batches(args.pairs, device),
                           quantile=calib["chosen_quantile"])
+    if args.learn_scales:                       # learned step sizes (decision of 2026-12-16)
+        qat.learn_scales()
     qat.train()
     val = pilot.validation_crops(args.pairs, list(SETS), 256)
     data = hp.PairDataset(args.pairs, list(SETS), 256, holdout="exclude")
-    loader = torch.utils.data.DataLoader(data, batch_size=32, shuffle=True, num_workers=6,
-                                         drop_last=True, persistent_workers=True, pin_memory=True)
-    params = [p for p in qat.parameters() if p.requires_grad]
-    optimizer = torch.optim.Adam(params, lr=INT_LR)
-    state = {"seconds": 0.0, "step": 0, "validation": [], "best": -math.inf, "scales": scales}
+    loader = torch.utils.data.DataLoader(data, batch_size=32, shuffle=True, num_workers=args.workers,
+                                         drop_last=True, persistent_workers=args.workers > 0,
+                                         pin_memory=not args.no_pin)
+    params = [p for n, p in qat.named_parameters() if p.requires_grad and not n.startswith("log_s_")]
+    groups = [{"params": params, "base_lr": INT_LR}]
+    if args.learn_scales:
+        groups.append({"params": [qat.log_s_h, qat.log_s_r], "base_lr": args.scale_lr})
+    optimizer = torch.optim.Adam(groups, lr=INT_LR)
+    state = {"seconds": 0.0, "step": 0, "validation": [], "best": -math.inf, "scales": scales,
+             "learn_scales": bool(args.learn_scales), "scale_lr": args.scale_lr, "hours": args.hours}
 
     def validate() -> None:
         qat.eval()
@@ -393,14 +400,14 @@ def cmd_train_int(args) -> int:
         write_json(out / "state.json", state)
 
     validate()
-    budget = INT_HOURS * 3600
+    budget = args.hours * 3600
     tick = last = time.time()
     window = []
     while state["seconds"] < budget:
         for luma, chroma, level in loader:
-            lr = INT_LR * (0.1 if state["seconds"] >= INT_DECAY_AT * budget else 1.0)
+            decay = 0.1 if state["seconds"] >= INT_DECAY_AT * budget else 1.0
             for group in optimizer.param_groups:
-                group["lr"] = lr
+                group["lr"] = group["base_lr"] * decay
             luma, chroma = luma.to(device, non_blocking=True), chroma.to(device, non_blocking=True)
             src, dec = pilot.split_batch(luma, chroma)
             optimizer.zero_grad(set_to_none=True)
@@ -409,6 +416,7 @@ def cmd_train_int(args) -> int:
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             optimizer.step()
+            qat.sync_scales()
             if not math.isfinite(float(loss)):
                 raise RuntimeError(f"non-finite loss at step {state['step']}")
             now = time.time()
@@ -626,6 +634,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("train-int")
     for name in ("checkpoint", "calib", "pairs", "out"):
         p.add_argument(f"--{name}", type=Path, required=True)
+    p.add_argument("--learn-scales", action="store_true", help="learned activation step sizes")
+    p.add_argument("--scale-lr", type=float, default=1e-4, help="Adam lr of the log scales")
+    p.add_argument("--hours", type=float, default=INT_HOURS)
+    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--no-pin", action="store_true")
     p.set_defaults(func=cmd_train_int)
     p = sub.add_parser("verdict-h1")
     for name in ("anchors", "results", "out"):

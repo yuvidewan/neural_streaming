@@ -370,3 +370,45 @@ def test_integer_network_follows_fake_quant_after_calibrate_int():
         assert moved.float().mean() > 0.5
         assert diff.float().mean() < 0.05 * moved.float().mean() + 0.05
         assert diff.max() <= 3
+
+
+def test_learned_scales_train_stay_in_their_spread_and_export_exactly():
+    """Learned step sizes (decision of 2026-12-16): the log scales get gradients, an optimiser
+    step moves them, `sync_scales` keeps them within the spread and copies them to the buffers
+    that `export_int` reads, and the exported network is still exact and follows fake quant."""
+    qat = calibrated()
+    s_h0, s_r0 = qat.s_h.clone(), qat.s_r.clone()
+    qat.learn_scales(spread=2.0)
+    qat.train()
+    opt = torch.optim.Adam([qat.log_s_h, qat.log_s_r], lr=0.5)    # large: hit the spread limit
+    y, u, v = frames(2, 32, 32, seed=5)
+    src = [t.float() / 255 for t in frames(2, 32, 32, seed=6)]
+    level = torch.tensor([2, 9])
+    for _ in range(5):
+        opt.zero_grad()
+        out = qat(y.float() / 255, u.float() / 255, v.float() / 255, level)
+        sum(((o - s) ** 2).mean() for o, s in zip(out, src)).backward()
+        assert qat.log_s_h.grad is not None and qat.log_s_h.grad.abs().sum() > 0
+        assert qat.log_s_r.grad.abs().sum() > 0
+        opt.step()
+        qat.sync_scales()
+    ratio_h, ratio_r = qat.s_h / s_h0, qat.s_r / s_r0
+    assert not torch.allclose(qat.s_h, s_h0)
+    assert ratio_h.min() >= 0.5 - 1e-5 and ratio_h.max() <= 2.0 + 1e-5
+    assert ratio_r.min() >= 0.5 - 1e-5 and ratio_r.max() <= 2.0 + 1e-5
+    assert torch.allclose(qat.s_h, qat.log_s_h.exp())
+    qat.eval()
+    tables = qi.export_int(qat)
+    assert np.allclose(tables["scales"]["s_h"], qat.s_h.double().numpy())
+    tt = qi.tables_to_torch(tables, "cpu")
+    yy, uu, vv = frames(2, 48, 64, seed=8)
+    lv = torch.tensor([0, LEVELS - 1])
+    got = qi.int_forward_torch(tt, yy, uu, vv, lv)
+    for n in range(2):
+        ref = qi.int_forward_numpy(tables, yy[n, 0].numpy(), uu[n, 0].numpy(), vv[n, 0].numpy(), int(lv[n]))
+        for r, g in zip(ref, got):
+            assert np.array_equal(r, g[n, 0].numpy())
+    with torch.no_grad():
+        fake = qat(yy.float() / 255, uu.float() / 255, vv.float() / 255, lv)
+    for f, g in zip(fake, got):
+        assert (to_uint8(f).int() - g.int()).abs().max() <= 1

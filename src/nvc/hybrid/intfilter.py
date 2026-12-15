@@ -99,6 +99,35 @@ class QATFilter(nn.Module):
     def config(self) -> dict[str, Any]:
         return self.base.config
 
+    def learn_scales(self, spread: float = 8.0) -> None:
+        """Make the activation scales trainable (learned step sizes), as logs so they stay
+        positive, each kept within a factor `spread` of its calibrated value. The buffers
+        `s_h` and `s_r` follow the learned values, so `export_int` reads them as before."""
+        self.log_s_h = nn.Parameter(self.s_h.detach().log().clone())
+        self.log_s_r = nn.Parameter(self.s_r.detach().log().clone())
+        self.register_buffer("log_s_h0", self.log_s_h.detach().clone())
+        self.register_buffer("log_s_r0", self.log_s_r.detach().clone())
+        self.scale_spread = float(np.log(spread))
+
+    @property
+    def learning_scales(self) -> bool:
+        return "log_s_h" in self._parameters
+
+    def _scales(self) -> tuple[torch.Tensor, torch.Tensor]:
+        if not self.learning_scales:
+            return self.s_h, self.s_r
+        return self.log_s_h.exp(), self.log_s_r.exp()
+
+    @torch.no_grad()
+    def sync_scales(self) -> None:
+        """Keep the learned scales within their spread and copy them into the buffers."""
+        if self.learning_scales:
+            d = self.scale_spread
+            self.log_s_h.copy_(torch.clamp(self.log_s_h, self.log_s_h0 - d, self.log_s_h0 + d))
+            self.log_s_r.copy_(torch.clamp(self.log_s_r, self.log_s_r0 - d, self.log_s_r0 + d))
+            self.s_h.copy_(self.log_s_h.exp())
+            self.s_r.copy_(self.log_s_r.exp())
+
     def _planes(self, y, u, v):
         b = self.base
         height, width = y.shape[-2:]
@@ -195,15 +224,16 @@ class QATFilter(nn.Module):
         film = self._film(level, xc.shape[0])
         q = self.quantize
         fw = fq_weight_in if q else (lambda w, s: w)
-        sh = self.s_h.view(1, -1, 1, 1)
+        s_h, s_r = self._scales()
+        sh = s_h.view(1, -1, 1, 1)
         z = F.conv2d(pad_head(xc), fw(b.head.weight, None), b.head.bias)
         h = F.relu(b._modulate(z, film, 0))
         if q:
-            h = fq_act(h, self.s_h, 0, ACT_MAX)
+            h = fq_act(h, s_h, 0, ACT_MAX)
         for i in range(0, len(b.body), 2):
             conv1, conv2 = b.body[i], b.body[i + 1]
-            sr = self.s_r[i // 2]
-            z = F.conv2d(h, fw(conv1.weight, self.s_h), conv1.bias, padding=1)
+            sr = s_r[i // 2]
+            z = F.conv2d(h, fw(conv1.weight, s_h), conv1.bias, padding=1)
             r = F.relu(b._modulate(z, film, 1 + i // 2))
             if q:
                 r = fq_act(r, sr, 0, ACT_MAX)
@@ -213,7 +243,7 @@ class QATFilter(nn.Module):
                 h = torch.maximum(torch.minimum(h, ACT_MAX * sh), -128 * sh)
             else:
                 h = h + d
-        t = F.conv2d(F.relu(h), fw(b.tail.weight, self.s_h), b.tail.bias, padding=1)
+        t = F.conv2d(F.relu(h), fw(b.tail.weight, s_h), b.tail.bias, padding=1)
         if q:
             step = 255.0 * (1 << FRAC)
             t = round_ste(t * step) / step
@@ -355,6 +385,7 @@ def export_int(qat: QATFilter) -> dict[str, Any]:
     int32, [LEVELS, O] for a layer with a level, else [O]."""
     b = qat.base
     c = b.config["channels"]
+    qat.sync_scales()
     film = b.film.weight.detach().double().cpu().numpy().reshape(LEVELS, b.film_layers, 2, c)
     s_h = qat.s_h.detach().double().cpu().numpy()
     s_r = qat.s_r.detach().double().cpu().numpy()

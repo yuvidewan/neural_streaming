@@ -788,6 +788,32 @@ sender rule, real SEI bytes):
 - Running two models means a way to pick between them in the sender and the player. That is a
   design change and needs the user's approval and its own pre-registration.
 
+**Decision (the user, 2026-12-16, after the pilot check): recover the integer loss first.**
+The fixed integer format stays (int8 weights with one scale per output channel, int8
+activations with one scale per channel, the same (M, k, C) requantisation), so gate H2's
+bit-exactness and gate H3's speed are not reopened. What changes is how the activation scales
+are set: in gate H2 they were fixed once by calibration (quantile 0.9999) and never trained; now
+they are trained with the weights (learned step sizes). Fixed before the run:
+
+- **What runs** (`outputs/p19_hybrid_phase2/run_lsq.sh`): `scripts/hybrid.py train-int
+  --learn-scales` from the float pilot (`outputs/p17_hybrid_pilot/train/best.pt`, +0.4712 dB
+  held-out), calibrated as in gate H2, then 2 h of fine-tuning on the pilot's training pairs
+  (camera only, as in gate H2). The scales are trained as logs with Adam at lr 1e-4, each kept
+  within a factor of 8 of its calibrated value; the weights keep gate H2's lr and schedule. The
+  best checkpoint by held-out integer gain is kept, as in gate H2. One run, no tuning of these
+  settings. A smoke run reproduced gate H2's starting score exactly (+0.2108 dB at step 0).
+- **Gate (held-out crops, the same crops and code as gate H2):** the best integer gain must be
+  at least 0.3921 + (0.4712 − 0.3921) / 2 = **+0.43165 dB**, so at least half of the gap between
+  gate H2's integer filter and the float filter is won back. The exported tables must also match
+  between the NumPy reference and the GPU path on three real frames. If either fails, the chain
+  stops, nothing is scored, and the user decides what comes next.
+- **If it passes:** maps for the new model on the five bases, its camera scores on all five
+  (`compare-lsq`), and for each base the model with the lowest mean among full v2, the pilot and
+  the new model is kept (gate H4's failure action). H4's camera bars are reported against the
+  kept model and do not move. About 12 h in all.
+- Screen, animation, the light filter and the temporal filter are not part of this run. If the
+  method works, applying it to them is the user's decision.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

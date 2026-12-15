@@ -56,13 +56,16 @@ BASES = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowla
          "qsv_lowdelay", "x264_default_visual")
 TRAINED = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency")
 MODELS = {"full": 1, "light": 2, "temporal": 3, "up_full": 4, "up_light": 5,  # SEI version nibble
-          "pilot": 6}       # the phase-1 integer filter (gate H2), for the H4 pilot check
+          "pilot": 6,       # the phase-1 integer filter (gate H2), for the H4 pilot check
+          "pilot_lsq": 7}   # the pilot fine-tuned with learned scales (decision of 2026-12-16)
 SEI_UUID = bytes.fromhex("3280876646994a86a3477cb10812ce53")
 
 
 def models_dir(model: str) -> Path:
     if model == "pilot":
         return Path("C:/hybrid_scratch/h2_int")
+    if model == "pilot_lsq":
+        return Path("C:/hybrid_scratch/h2_lsq")
     return Path(f"C:/hybrid_scratch/v2_{model}")
 
 
@@ -574,6 +577,55 @@ def cmd_compare_pilot(args) -> int:
     return 0
 
 
+LSQ_BAR_DB = 0.3921 + (0.4712 - 0.3921) / 2   # H2's best integer gain plus half the gap to float
+
+
+def cmd_lsq_gate(args) -> int:
+    """The learned-scales check (decision of 2026-12-16): the best held-out integer gain must
+    win back at least half of the gap between gate H2's integer filter and the float pilot; the
+    exported tables must also be exact (NumPy reference = the GPU path) on real frames."""
+    state = json.loads((models_dir("pilot_lsq") / "state.json").read_text(encoding="utf-8"))
+    best = float(state["best"])
+    ok = best >= LSQ_BAR_DB
+    tables = load_tables(models_dir("pilot_lsq") / "int_tables.npz")
+    tt = qi.tables_to_torch(tables, torch.device("cuda"))
+    raw, w, h = pilot.davis_sequence(fitting_clips()[0])
+    planes = fair.split_planes(raw, w, h)
+    bad = 0
+    for f, level in ((0, 0), (5, 7), (10, LEVELS - 1)):
+        y, u, v = (np.ascontiguousarray(p[f]) for p in planes)
+        ref = qi.int_forward_numpy(tables, y, u, v, level)
+        got = qi.int_forward_torch(tt, *(torch.from_numpy(p).cuda()[None, None] for p in (y, u, v)),
+                                   torch.tensor([level], device="cuda"), int8=True)
+        bad += sum(int((np.asarray(r) != g[0, 0].cpu().numpy()).sum()) for r, g in zip(ref, got))
+    print(f"learned-scales check: best held-out integer gain {best:+.4f} dB (bar {LSQ_BAR_DB:+.4f}, "
+          f"gate H2 +0.3921, float +0.4712) -> {'PASS' if ok else 'FAIL'}; exactness on 3 real "
+          f"frames: {bad} samples differ", flush=True)
+    return 0 if ok and bad == 0 else 1
+
+
+def cmd_compare_lsq(args) -> int:
+    """Camera, all five bases: full v2, the pilot and the pilot with learned scales; the model
+    with the lowest mean is kept for each base (gate H4's failure action); bars are reported."""
+    report: dict[str, Any] = {"bases": {}}
+    lines = []
+    for base, bar in H4_CAMERA.items():
+        means = {m: mean(bd_rates(m, base, "camera1080").values()) for m in ("full", "pilot", "pilot_lsq")}
+        per = bd_rates("pilot_lsq", base, "camera1080")
+        kept = min(means, key=means.get)
+        report["bases"][base] = {"means": means, "pilot_lsq_per_video": per, "kept": kept, "bar": bar,
+                                 "kept_meets_bar": means[kept] <= bar}
+        lines.append(f"  camera {base:24s} full v2 {means['full']:+6.2f}%  pilot {means['pilot']:+6.2f}%  "
+                     f"learned scales {means['pilot_lsq']:+6.2f}% (worst {max(per.values()):+6.2f}%)  kept: "
+                     f"{kept}  bar {bar:+.1f}% {'met' if means[kept] <= bar else 'missed'}")
+    text = "LEARNED-SCALES CAMERA CHECK (BD-rate vs the same base, sender rule, real SEI bytes)\n" \
+        + "\n".join(lines)
+    print(text)
+    write_json(OUT / "lsq_camera.json", report)
+    (OUT / "lsq_camera.txt").write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
 def cmd_verdict_h5(args) -> int:
     lines, failed = [], []
     full = bd_rates("full", "x264_lowdelay", "camera1080")
@@ -830,6 +882,8 @@ def main(argv=None) -> int:
     p.set_defaults(func=cmd_score)
     sub.add_parser("verdict-h4").set_defaults(func=cmd_verdict_h4)
     sub.add_parser("verdict-h5").set_defaults(func=cmd_verdict_h5)
+    sub.add_parser("lsq-gate").set_defaults(func=cmd_lsq_gate)
+    sub.add_parser("compare-lsq").set_defaults(func=cmd_compare_lsq)
     p = sub.add_parser("compare-pilot")
     p.add_argument("--check", action="store_true", help="only the camera x264 low-delay sanity check")
     p.set_defaults(func=cmd_compare_pilot)
