@@ -891,6 +891,23 @@ stays FAILED and no bar moves. Fixed before any run:
   Then the bit-exactness check of every kept model on both GPUs, then the live sender (gate H6)
   and the player.
 
+**Run note (2026-12-17, 02:02): stopped by the user, and the upscaler run is broken.** The chain
+started at 23:50 and was stopped at 0.74 h of the upscaler's 12 h (step 47,000). The run was not
+learning:
+- the training loss rose from 9.96e-4 at step 3,000 to about 1.30e-3 from step 20,000 on, and
+  stayed there;
+- at each recalibration the activation scales had to grow by more: ×185 at 5% of the run (19% of
+  activations clipped before it), ×3,102 at 10% (52%), ×16.5 million at 20% (87%), ×32 million
+  at 40% (100%);
+- at both held-out checks (0.25 h and 0.5 h) the integer export failed ("multiplier too large
+  for the integer format"), so both read +0.0000 dB.
+The smoke run (0.02 h) did not show this, because it packs all 15 calibrations into 72 seconds;
+it was too short to test stability. This is a training fault, not a result: the run is set aside
+as `C:/hybrid_scratch/v2_up_full_run1_discarded` (so the chain cannot resume it), and H7's bars
+are untouched. Before the upscaler trains again, the cause is found and fixed in a written
+addendum, and the restarted run is checked at its first 0.25 h. The temporal run uses the same
+trainer, so it is checked the same way. Nothing else changed.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
