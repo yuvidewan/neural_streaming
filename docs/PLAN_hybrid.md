@@ -834,6 +834,22 @@ and the full test suite passes (2,133 passed, 14 skipped). The data outside OneD
 learned-scales chain restarted at 21:01 from the float pilot and reproduced the starting score
 (+0.2108 dB at step 0).
 
+**Result (2026-12-16, 23:02): the learned-scales check FAILED.** The 2 h fine-tune ran to the
+end (107,892 steps). Held-out integer gain at each check:
+
+| Hours | 0 | 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 | 1.75 | 2.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| dB | +0.2108 | +0.4033 | +0.4158 | +0.4204 | +0.4165 | +0.4178 | +0.4195 | **+0.4270** | +0.4262 |
+
+The best is **+0.4270 dB**, 0.0047 dB under the bar of +0.43165 dB. It wins back 0.0349 of the
+0.0791 dB between gate H2's integer filter (+0.3921) and the float pilot (+0.4712), so 44%, where
+the bar asked for 50%. The exactness half passed (0 samples differ between NumPy and the GPU on
+three real frames). The gain stayed flat between 0.5 h and 1.5 h and moved only after the
+learning rate dropped at 1.5 h. As fixed before the run, the chain stopped: no maps, no camera
+scores, and gate H4's verdict stands. The checkpoint is kept in `C:/hybrid_scratch/h2_lsq` and
+the run's record in `outputs/p19_hybrid_phase2/lsq_train_state.json`. What comes next is the
+user's decision.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
