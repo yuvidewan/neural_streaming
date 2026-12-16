@@ -850,6 +850,47 @@ scores, and gate H4's verdict stands. The checkpoint is kept in `C:/hybrid_scrat
 the run's record in `outputs/p19_hybrid_phase2/lsq_train_state.json`. What comes next is the
 user's decision.
 
+**Decision (the user, 2026-12-16, 23:30, after the learned-scales check): freeze the filters,
+start phase 3, and run gates H5 and H7 in the background.** Why: H4's camera bar on x264
+low-delay (−8%) is at the float pilot's own score (−8.28%), so no integer filter of this size is
+likely to reach it, while R1 (a win on every video) holds on all 62 development numbers. Gate H4
+stays FAILED and no bar moves. Fixed before any run:
+
+- **Kept filters** (H4's failure action, the lower development mean per setting, all already
+  measured):
+  - camera, all five bases: the pilot's integer filter (gate H2, `C:/hybrid_scratch/h2_int`):
+    −6.07% x264 low-delay, −5.32% x264 default, −5.14% veryfast, −4.65% NVENC, −5.39% Quick Sync;
+  - screen and animation: full v2;
+  - pictures 720 lines high or less: light v2 (−2.39%, under its −4% bar; the pilot cannot run
+    there, gate H3);
+  - the learned-scales model is not used, because its own check failed.
+  The sender picks the filter from the source type the streaming app already knows: camera
+  capture uses the pilot, screen, window and game capture use full v2. The SEI message already
+  names the model, so the player needs no new field.
+- **Gate H7** (amendment 1b-2, bars unchanged): train the full upscaler (12 h, as fixed there),
+  fit its maps on x264 low-delay and NVENC, run the camera, screen and animation sets on x264
+  low-delay and camera on NVENC, then the verdict. The light upscaler (8 h) is trained only if
+  H7 passes, and its 720p row (only reported in 1b-2) runs after it. H7's bars compare the mode
+  against full v2 alone, as written. If H7 passes, the camera mode is scored again with the
+  pilot as the full-size filter before anything ships, and it ships on camera only if bar 1 also
+  holds against the pilot alone (at least 2 points better, no video worse).
+- **Gate H5** (bars unchanged): train temporal v2 (12 h, the recipe of amendment 1b), fit its
+  maps and score it on the four trained bases (camera, screen, animation), then the verdict
+  against spatial v2, as written. If it passes, it replaces a kept filter only on the settings
+  where its development mean is lower than that filter's (the pilot on camera, v2 on screen and
+  animation), and the H3 rerun and the bit-exactness check then cover it too.
+- **Order**, one heavy job at a time, in `outputs/p19_hybrid_phase2/run_h5h7.sh`: upscaler
+  training, H7, temporal training, H5. Training resumes from its last save after a stop, and the
+  scoring steps resume from their saved points. Smoke runs of both trainings (0.02 h each)
+  finished without error on 2026-12-16. About 48 h of GPU in all (12 + about 10 + 12 + about
+  14). With these two runs, phase 2 uses about 47.5 training hours, over the plan's estimate of
+  about 40.
+- **Phase 3 starts now** as code work while the GPU trains. First the H3 rerun (decision 2c:
+  light v2 at 720p30 on the Intel GPU with the faster-decoder rule, full filter at 1080p60 on the
+  RTX). It runs on a quiet machine, with the chain stopped between steps and restarted after.
+  Then the bit-exactness check of every kept model on both GPUs, then the live sender (gate H6)
+  and the player.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
