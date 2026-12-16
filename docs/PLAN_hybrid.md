@@ -822,6 +822,18 @@ the gate reads the best of the whole 2 h run. The fine-tune has no resume, so af
 runs again from the float pilot with the same settings (about 2 h 10 min before the gate); the
 partial run's files in `C:/hybrid_scratch/h2_lsq` are overwritten at its first check.
 
+**Run note (2026-12-16, 21:01): the project left OneDrive, and the run restarted.** The user
+moved the project out of OneDrive to `C:/Users/Aditya/Desktop/Github/Real-Time Neural Video
+Compression`. The first move left 45,725 files behind (most of the Python packages, the DAVIS
+frames, 547 tracked result files, 6 source files); at the user's request the rest were moved
+with robocopy, never overwriting (0 files left in the OneDrive copy). The editable install now
+points at the new `src`. Checks: git history intact (61710ac), no tracked file missing or
+changed, numpy, scipy, torch (CUDA on the RTX 5060) and the project import from the new folder,
+and the full test suite passes (2,133 passed, 14 skipped). The data outside OneDrive
+(`C:/hybrid_scratch`, `C:/pilot_scratch`, `D:/hybrid_pairs`) was never touched. The
+learned-scales chain restarted at 21:01 from the float pilot and reproduced the starting score
+(+0.2108 dB at step 0).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
