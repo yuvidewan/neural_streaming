@@ -976,6 +976,15 @@ That shows the code works, not that the run stays stable.
 - If any check fails, the chain is stopped and the plan is discussed with the user.
 - The temporal run gets the same checks.
 
+**Run note (2026-12-17, 19:02): the restarted upscaler passed its 0.25 h check.** The chain
+restarted at 18:39. At 0.25 h (step 18,415) the held-out integer gain over the integer bilinear
+upscale is **+1.37 dB** (camera +0.58, screen +4.31, animation +0.10), and the export works. In
+the 29 calibrations after step 1,000, the typical channel past its clamp was at most 0.081%
+(bar 1%) and the largest move of the fixed-crop loss was +9.0% (bar 10%), at step 1,250, when
+a channel that had gone quiet came back. From step 1,500 on, no calibration moved it by more
+than 0.1%. These gains are measured against the bilinear upscale, not against full v2, so they
+say nothing yet about gate H7. The checks stay on until the calibration at 50% of the run.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
