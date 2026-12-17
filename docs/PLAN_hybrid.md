@@ -1496,6 +1496,25 @@ end.**
   - **A test relay.** The relay is a small Python server: no TLS, no scaling to many viewers.
     The player's hardware-or-software decoder probe is not used live yet.
 
+**Live input at 1080p30 on the RTX (2026-12-18, 01:30–01:32).** The chain was paused right
+after the upscaler's 3.25 h save (+1.49 dB) and resumed at 01:32 at step 230,687.
+- **Sender, 60 s:** the four 1080p camera videos, NVENC (the `nvenc_cbr` arm, 6,000 kbit/s), the
+  pilot's WebGPU level rule, streamed live to the relay. 1,800 frames at 29.9 frames/s, the rule
+  10.6 ms per frame (median), and its own player check clean.
+- **Player:** Chrome 159 on the RTX, joining 8 s in with a 300 ms buffer. Its warm-up took
+  0.14 s. It joined at a keyframe 10 frames before the live edge.
+
+| | Result |
+|---|---|
+| end-to-end delay (capture to displayed) | **median 0.524 s**, p95 0.525 s, max 0.536 s; all 1,490 frames under 2 s |
+| of which: sender | median 0.129 s (max 0.179 s) |
+| of which: relay and network (local) | median 0.068 s |
+| of which: player | median 0.326 s (the 300 ms buffer) |
+| frames | 1,490 shown (1,184 filtered, 316 at "off"), **0 late**, none missing, 0 CRC mismatches |
+
+- **What this does not show:** it is still one machine (no real network), video only, and
+  without the H6 fixed load. Sender and player shared the RTX.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
