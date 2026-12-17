@@ -1168,6 +1168,76 @@ all 4,992 frames in the Claude app's browser (Intel UHD, gen-12lp).
   - The Iris Xe or Radeon machine (R7, R9) is still open.
   - The temporal filter and the upscalers are checked only if they pass H5 or H7.
 
+**Gate H6, the live sender: code written, fixed before it runs (2026-12-17, phase 3).** The bars
+are the gate table's and do not change.
+- **What runs** (`src/nvc/hybrid/live.py`, `scripts/hybrid_live.py`):
+  1. Frames come from a file at the frame rate and go to ffmpeg's NVENC encoder.
+  2. The stream is split into access units, and the sender decodes it again (ffmpeg, software,
+     one thread), so it sees exactly what a player will decode.
+  3. For each frame it reads the QP from the slice headers and predicts a level with the
+     filter's NVENC QP-to-level map. It runs the integer filter at that level and its two
+     neighbours, and scores them and "off" against the source with the H1 rule.
+  4. At every IDR frame and every level change it inserts the SEI message (amendment 1b's
+     format: model version, level, CRC-32 of the decoded frame) before the frame's first slice.
+  5. The access unit goes out.
+  The stream may have no B-frames, so decode order equals display order.
+- **The first real SEI messages.** Until now the side message was only counted, never written
+  into a stream. Tests (`tests/test_hybrid_sei.py`, `test_hybrid_live.py`) show:
+  - its bytes equal those gate H4 counted;
+  - inserting it changes no decoded frame, and the player's access-unit rule still sees every
+    frame;
+  - the parser survives 3,000 malformed inputs;
+  - end to end on the CPU (x264, a small picture, a random model), the stream a player
+    receives has a correct CRC in every message, the levels a player tracks equal the sender's
+    choices, and the rule recomputed offline on the player's decoded frames picks the same level
+    on every frame.
+- **A faster exact filter** (`src/nvc/hybrid/fastint.py`). The module proves that the player's
+  split 16-bit arithmetic equals one 64-bit multiply, shift and add, plus a 32-bit wrap where an
+  overflow is possible. Tests show it equals the reference on random models, on the three kept
+  models, and on a layer where wrapping really happens.
+  - **Found on the way:** in full v2 and light v2, the first convolution of two blocks has
+    multipliers up to 2^13. A worst-case input there would wrap 32-bit arithmetic in the player
+    and the reference alike, so they still agree; real frames stay in range (4,992 of 4,992
+    bit-exact).
+  - The pilot never needs the wrap.
+- **Protocol:**
+  - **Source.** The four 1080p camera development videos (`C:/pilot_scratch/dev`), played back
+    to back in a loop at 30 frames/s, for 9,000 frames (5 minutes). A frame's "in" time is its
+    capture slot.
+  - **Encoder.** NVENC, the `nvenc_cbr` arm (preset p4, low-latency tune, high profile, no
+    B-frames, an IDR frame every 30 frames, so every second), at 6,000 kbit/s CBR, with
+    `-zerolatency 1 -delay 0`.
+  - **Filter.** The pilot's integer filter (the camera filter, SEI version 6) with its NVENC map
+    (`configs/hybrid_v2_map_pilot_nvenc_lowlatency.json`). A warm-up of three frames runs
+    before the clock starts.
+  - **Fixed load.** A second process on the RTX does fp16 matrix products for 50 ms of every
+    100 ms.
+    - It is measured alone first, for 30 s. It must read 40 to 60% mean GPU utilisation in
+      nvidia-smi (`h6_load_alone.json`); that is what counts as "about half of the GPU".
+    - It is then started before the sender and runs through the whole run. Its utilisation
+      during the run is recorded too (`h6_load.json`).
+  - **Quiet machine otherwise.** The H5/H7 chain is paused right after a 15-minute save, and
+    nothing else runs.
+- **Bars, as in the gate table:** "30 frames/s or more sustained; under 2 s from frame in to
+  stream out". This is read as: all 9,000 frames are sent, and every frame is out within 2 s of
+  its capture slot. A sender slower than 30 frames/s builds a backlog that passes 2 s within the
+  5 minutes, so the 2 s bound on every frame also covers "sustained".
+- **Valid only if:**
+  - the player check of the sent stream passes: 9,000 decoded frames, every message's CRC
+    equal to the decoded frame's, and the tracked levels equal to the sender's choices;
+  - the load ran as above.
+  An invalid run is repeated.
+- **Reported, not gated:** a 60 s unpaced run with the same load (throughput), latency median,
+  p99 and maximum, the rule's time per frame, the bitrate and the side-message bytes.
+  `scripts/hybrid_live.py verdict` writes `h6_verdict.txt`.
+- **If it fails:** stop and re-plan R8/R21 with the user, as the gate table says.
+- **Not measured yet: speed.** The rule runs the integer filter at three levels on every 1080p
+  frame, on a GPU half taken by the load, inside 33 ms. The RTX is training, so this is untested.
+  If PyTorch is too slow, the same exact arithmetic is already fast in the player's WebGPU
+  kernels (about 4 ms per level at 1080p on the RTX in the H3 rerun). Running them from Python
+  would need a new package (`wgpu`), a download the user decides on. That would be an
+  engine change, not a change to the bars.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
