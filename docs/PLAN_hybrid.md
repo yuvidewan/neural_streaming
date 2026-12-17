@@ -1261,6 +1261,35 @@ not made.**
   rule applies: the way to make the sender fast is decided with the user. The bars stay as
   written.
 
+**Decision (the user, 2026-12-17): the sender runs the player's WebGPU kernels.** It uses
+`wgpu` 0.33.0 (wgpu-native), installed in the project's environment. pip added only wgpu, cffi,
+pycparser and rendercanvas; numpy and torch were unchanged. It is declared as the `sender`
+extra in `pyproject.toml`.
+- **The engine** (`src/nvc/hybrid/wgpu_filter.py`):
+  - The shader generators are a line-for-line Python port of `web/hybrid/filter.js`.
+  - `filter.js` now exports them (`shaderSources`, unused by the page), so a test runs the
+    player's own code under Node and checks the WGSL is **byte-identical**. That holds for every
+    layer shape of the three kept models and for the pack and compose shaders.
+  - The host side follows the player's buffers, ping-pong and dispatch order.
+  - The model is read from the player's own files (`web/hybrid/<model>/filter.json`, `.bin`).
+  - For the rule, one submission packs the frame once and filters it at up to three levels.
+    A small extra shader sums each candidate's and "off"'s squared error against the source,
+    per plane, on the GPU, so only those sums come back.
+- **Checks on the Intel GPU** (Vulkan), while the RTX trains:
+  - pilot, full v2 and light v2 match the NumPy reference at five levels on random frames, and
+    the pilot does at level 9 on a real 1080p frame;
+  - the GPU's squared-error sums equal NumPy's exactly;
+  - end to end with x264 and the pilot's own files and map, the stream a player receives is
+    right on every frame, and the rule recomputed offline on the player's decoded frames makes
+    the same choice every time.
+  - 84 hybrid tests pass.
+- **Unchanged.** The H6 protocol and bars as fixed above. `scripts/hybrid_live.py run` now uses
+  this engine by default (`--engine wgpu`, the RTX adapter); the PyTorch engine stays as
+  `--engine torch`.
+- **Speed on the RTX** is not measured yet. From the H3 rerun (the same kernels: 260 frames/s
+  at 1080p, one level per frame, with decoding and display), three levels should take about
+  12 to 15 ms per frame. The official run needs another pause of the chain.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

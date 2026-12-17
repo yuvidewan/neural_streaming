@@ -154,6 +154,25 @@ class LevelRule:
         return sender.pick(scores), tried
 
 
+class GpuLevelRule:
+    """The same rule on the player's WebGPU filter (`wgpu_filter.GpuFilter`): one submission
+    filters the frame at the candidate levels and sums each candidate's and "off"'s squared
+    error against the source on the GPU. Takes flat tight I420 frames."""
+
+    flat = True
+
+    def __init__(self, gpu_filter, table: list[int]) -> None:
+        self.gf, self.table = gpu_filter, table
+
+    def __call__(self, src, dec, qp: float) -> tuple[int, list[int]]:
+        from nvc.hybrid.wgpu_filter import psnr_from_sse
+        tried = sender.candidates(sender.predicted_level(self.table, qp))
+        psnr = psnr_from_sse(self.gf.scores(src, dec, tried), self.gf.w, self.gf.h)
+        scores = {lv: sender.weighted(psnr[i]) for i, lv in enumerate(tried)}
+        scores[OFF] = sender.weighted(psnr[len(tried)])
+        return sender.pick(scores), tried
+
+
 def _read_exact(stream, n: int) -> bytearray | None:
     buf = bytearray()
     while len(buf) < n:
@@ -252,7 +271,10 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
                 raise RuntimeError("the live sender needs a stream without B-frames")
             dec_planes = split_planes(flat, cfg.width, cfg.height)
             t_rule = time.perf_counter()
-            level, tried = rule(src.planes(i), dec_planes, pic.qp)
+            if getattr(rule, "flat", False):
+                level, tried = rule(src.flat(i), flat, pic.qp)
+            else:
+                level, tried = rule(src.planes(i), dec_planes, pic.qp)
             t_rule = time.perf_counter() - t_rule
             idr = sei.is_idr(au)
             side = 0

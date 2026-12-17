@@ -535,3 +535,8 @@ export function codecString(bytes) {
   }
   throw new Error("no SPS");
 }
+
+// The shader generators, so that another host (the Python sender, src/nvc/hybrid/wgpu_filter.py)
+// can check it runs exactly the player's WGSL (tests/test_hybrid_wgpu.py). Not used by the page.
+export const shaderSources = { convShader, packShader, COMPOSE_SHADER, SHIFT_SHADER, UP_PACK_SHADER,
+                               UP_COMPOSE_SHADER, tile: () => ({ TW, TH, PX, CG48 }) };

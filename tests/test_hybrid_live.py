@@ -117,3 +117,35 @@ def test_h6_verdict_bars_and_validity():
     short = dict(rep, records=recs[:8000], summary=dict(rep["summary"], frames=8000),
                  player_check=dict(rep["player_check"], decoded_frames=8000))
     assert hl.judge(short, load, alone)["valid"] and not hl.judge(short, load, alone)["passed"]
+
+
+def test_stream_with_the_webgpu_rule(setup):
+    """The sender with the player's WebGPU filter (on the integrated GPU) and the pilot's own
+    files and map: the stream a player receives is right on every frame."""
+    pytest.importorskip("wgpu")
+    from nvc.hybrid import sender, wgpu_filter as wf
+    root = Path(__file__).resolve().parents[1]
+    try:
+        adapter = wf.pick_adapter("integrated")
+    except RuntimeError:
+        pytest.skip("no integrated GPU")
+    d, sources, _, _ = setup
+    gf = wf.GpuFilter(root / "web" / "hybrid" / "model", W, H, adapter=adapter)
+    table = sender.load_map(root / "configs" / "hybrid_v2_map_pilot_x264_lowdelay.json")
+    rule = live.GpuLevelRule(gf, table)
+    cfg = live.LiveConfig(sources, W, H, fps=30.0, frames=60, base="x264_lowdelay", value=34,
+                          paced=False, ffmpeg=FFMPEG)
+    out = d / "gpu.264"
+    recs = live.run(cfg, rule, version=6, out_path=out)["records"]
+    stream = out.read_bytes()
+    chk = live.check_stream(stream, W, H, FFMPEG)
+    assert chk["decoded_frames"] == 60 and chk["crc_mismatches"] == 0
+    assert chk["levels"] == [r["level"] for r in recs]
+    raw = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "h264", "-i", "-",
+                          "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], input=stream,
+                         capture_output=True, check=True).stdout
+    src = live.FrameSource(sources, W, H)
+    size = W * H * 3 // 2
+    for r in recs:
+        dec = np.frombuffer(raw[r["i"] * size:(r["i"] + 1) * size], np.uint8)
+        assert rule(src.flat(r["i"]), dec, r["qp"]) == (r["level"], r["tried"])

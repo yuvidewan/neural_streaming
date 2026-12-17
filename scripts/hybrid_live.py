@@ -43,6 +43,7 @@ SOURCES = [Path(f"C:/pilot_scratch/dev/{v}_1920x1080_50fps_96f.yuv")
 MODELS = {"pilot": ("C:/hybrid_scratch/h2_int/int_tables.npz", 6),
           "full": ("C:/hybrid_scratch/v2_full/int_tables.npz", 1),
           "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2)}
+WEB_MODELS = {"pilot": "model", "full": "model_full", "light": "model_light"}   # the player's files
 MAP_BASE = {"nvenc_cbr": "nvenc_lowlatency", "nvenc_lowlatency": "nvenc_lowlatency"}
 LATENCY_BAR_S = 2.0
 FPS = 30.0
@@ -96,11 +97,22 @@ def cmd_run(args) -> int:
     cfg = live.LiveConfig(sources, args.width, args.height, fps=args.fps,
                           frames=int(round(args.seconds * args.fps)), base=args.base, value=args.value,
                           paced=not args.unpaced)
-    fast = fastint.FastInt(tables, args.device)
-    rule = live.LevelRule(fast, table, args.device)
     src = live.FrameSource(sources, args.width, args.height)
-    for _ in range(3):                                   # warm-up: kernels, cuBLAS, allocator
-        rule(src.planes(0), src.planes(1), 30.0)
+    if args.engine == "wgpu":
+        from nvc.hybrid import wgpu_filter as wf
+        gf = wf.GpuFilter(ROOT / "web" / "hybrid" / WEB_MODELS[args.model], args.width, args.height,
+                          adapter=wf.pick_adapter(args.adapter))
+        rule = live.GpuLevelRule(gf, table)
+        engine = {"engine": "wgpu", "adapter": gf.info, "model_sha256": gf.meta["sha256"]}
+        for _ in range(3):                               # warm-up: pipelines, buffers
+            rule(src.flat(0), src.flat(1), 30.0)
+    else:
+        fast = fastint.FastInt(tables, args.device)
+        rule = live.LevelRule(fast, table, args.device)
+        engine = {"engine": "torch", "device": args.device,
+                  "fast_path": {"short": fast.short, "wrap": fast.wrap}}
+        for _ in range(3):                               # warm-up: kernels, cuBLAS, allocator
+            rule(src.planes(0), src.planes(1), 30.0)
     STREAMS.mkdir(parents=True, exist_ok=True)
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = Path(args.stream) if args.stream else STREAMS / f"{args.name}.264"
@@ -109,9 +121,7 @@ def cmd_run(args) -> int:
     check = live.check_stream(out.read_bytes(), args.width, args.height)
     levels_ok = check["levels"] == [r["level"] for r in result["records"]]
     extra = {"gate": "H6", "name": args.name, "model": args.model, "tables": str(tables_path),
-             "map": str(map_path.relative_to(ROOT)), "version": version, "device": args.device,
-             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-             "fast_path": {"short": fast.short, "wrap": fast.wrap},
+             "map": str(map_path.relative_to(ROOT)), "version": version, **engine,
              "sources": [str(p) for p in sources], "stream": str(out), "started": t,
              "player_check": {k: v for k, v in check.items() if k != "levels"} | {"levels_match": levels_ok}}
     live.write_report(Path(args.report) if args.report else RESULTS / f"{args.name}.json", result, extra)
@@ -196,7 +206,10 @@ def main() -> int:
     p.add_argument("--stream")
     p.add_argument("--report", help="report path (default outputs/p20_hybrid_phase3/<name>.json)")
     p.add_argument("--unpaced", action="store_true")
-    p.add_argument("--device", default="cuda")
+    p.add_argument("--engine", choices=["wgpu", "torch"], default="wgpu",
+                   help="wgpu: the player's WebGPU kernels (default); torch: fastint")
+    p.add_argument("--adapter", choices=["discrete", "integrated"], default="discrete")
+    p.add_argument("--device", default="cuda", help="torch engine only")
     p.set_defaults(func=cmd_run)
     p = sub.add_parser("verdict")
     p.add_argument("--name", default="h6")
