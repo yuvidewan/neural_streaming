@@ -2,6 +2,14 @@
 //
 //   player.html?stream=/scratch/x.ts|x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
 //              [&seconds=60][&mode=play|verify][&audio=0][&name=N]
+//   player.html?live=/live/<name>.ts[&buffer=300][&decoder=software|hardware][&seconds=0][&name=N]
+//
+// live: the stream is read as it arrives (MPEG-TS over HTTP from the relay in web/hybrid/serve.py,
+// which starts a viewer at the last keyframe) and played on a clock: a frame with timestamp PTS is
+// shown at (arrival of the first frame) + (PTS - first PTS) + `buffer` ms, which covers network
+// jitter and the filter's time. Each frame's arrival, ready, due and drawn wall-clock times are
+// recorded, to join with the sender's capture times (scripts/hybrid_live_check.py). The decoder
+// probe is not used live (it would hold 30 frames before starting); video only for now.
 //
 // Input: MPEG-TS (web/hybrid/ts.js: H.264 + AAC, timestamps from the container, R19) or raw
 // H.264 (Annex B; timestamps made from `fps`). The browser decodes the video (WebCodecs; at
@@ -26,7 +34,7 @@
 
 import { IntFilter, accessUnits, codecString } from "./filter.js";
 import { readSide, LevelTracker, frameCrc, OFF } from "./sei.js";
-import { demuxTS, isTS } from "./ts.js";
+import { demuxTS, isTS, TSDemuxer } from "./ts.js";
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -399,4 +407,172 @@ async function main() {
   status(`done: ${counts.filtered} filtered, ${counts.plain} plain, ${counts.crc_mismatch} CRC mismatches, ${counts.late} late`);
 }
 
-main().catch((e) => { status(`failed: ${e.message}`); log(e.stack); post(q.get("name") || "player_error", { error: String(e), stack: e.stack }); });
+async function liveMain() {
+  const name = q.get("name") || "live";
+  const bufferMs = Number(q.get("buffer") || 300);
+  const seconds = Number(q.get("seconds") || 0);
+  const wall = (t) => performance.timeOrigin + t;                 // ms since the epoch
+  const table = (await (await fetch(q.get("models") || "models.json")).json()).versions;
+  let device = null, gpu = null;
+  if (navigator.gpu && navigator.gpu.wgslLanguageFeatures.has("packed_4x8_integer_dot_product")) {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: q.get("power") || "high-performance" });
+    device = await adapter.requestDevice();
+    device.addEventListener("uncapturederror", (e) => log(`GPU error: ${e.error.message}`));
+    const ai = adapter.info || {};
+    gpu = { vendor: ai.vendor, architecture: ai.architecture };
+  }
+  const models = device ? new Models(device, table) : null;
+  const canvas = $("view");
+  const ctxgpu = device ? canvas.getContext("webgpu") : null;
+  const format = device ? navigator.gpu.getPreferredCanvasFormat() : null;
+  // Warm-up before connecting: every model runs once (filter, "off" and draw) on a tiny frame.
+  // The browser compiles a pipeline on its first use, which took the first live frame 6.4 s on
+  // the Intel GPU (2026-12-18); shaders do not depend on the frame size.
+  let warmMs = 0;
+  if (models) {
+    const t = performance.now();
+    const W = 64, H = 64, tiny = new Uint8Array(W * H * 3 / 2).fill(128);
+    const layout = { nv12: false, ystride: W, cstride: W / 2, coff: W * H, voff: W * H * 5 / 4, bytes: tiny.length };
+    canvas.width = W; canvas.height = H;
+    ctxgpu.configure({ device, format, alphaMode: "opaque" });
+    for (const v of Object.keys(table)) {
+      const f = await models.get(Number(v));
+      f.setFrame(W, H, layout);
+      f.setLevel(7);
+      for (const off of [false, true]) {
+        device.queue.writeBuffer(f.pix, 0, tiny);
+        const e = device.createCommandEncoder();
+        f.encode(e, { off });
+        f.drawer(ctxgpu, format)(e);
+        device.queue.submit([e.finish()]);
+        await device.queue.onSubmittedWorkDone();
+      }
+    }
+    warmMs = performance.now() - t;
+  }
+  const results = { mode: "live", url: q.get("live"), buffer_ms: bufferMs, warmup_ms: warmMs, gpu, user_agent: navigator.userAgent, frames: [] };
+  // read the stream as it arrives
+  const res = await fetch(q.get("live"));
+  if (!res.ok) throw new Error(`live stream: HTTP ${res.status}`);
+  const reader = res.body.getReader();
+  const demux = new TSDemuxer();
+  const arrived = [];
+  let ended = false, wake = null;
+  const notify = () => { if (wake) { const w = wake; wake = null; w(); } };
+  (async () => {
+    for (;;) {
+      const { value, done } = await reader.read();
+      const r = done ? demux.flush() : demux.push(value);
+      const now = performance.now();
+      for (const v of r.video) arrived.push({ ...v, arrival: now });
+      if (done) { ended = true; notify(); return; }
+      notify();
+    }
+  })().catch((e) => { log(`stream read: ${e.message}`); ended = true; notify(); });
+  const nextUnit = async () => {
+    for (;;) {
+      if (arrived.length) return arrived.shift();
+      if (ended) return null;
+      await new Promise((r) => { wake = r; });
+    }
+  };
+  const first = await nextUnit();
+  if (!first) throw new Error("the live stream ended before its first frame");
+  if (!first.key) throw new Error("the live stream did not start at a keyframe");
+  const codec = codecString(first.data);
+  const hw = q.get("decoder") === "hardware" ? "prefer-hardware" : "prefer-software";
+  results.codec = codec; results.decoder = { rule: "fixed", hw };
+  // The relay starts a viewer at the last keyframe, up to a GOP old, in one burst. The clock is
+  // anchored to the newest frame of that burst (the live edge), not the keyframe: anchored to the
+  // keyframe, playback stayed ~1 s behind live (2026-12-18). Frames older than the edge are still
+  // decoded (later frames refer to them) and checked, but not shown.
+  await new Promise((r) => setTimeout(r, 50));                    // let the burst be read
+  const edge = arrived.length ? arrived[arrived.length - 1] : first;
+  const P0 = edge.pts, A0 = edge.arrival;
+  results.join = { keyframe_pts: first.pts, edge_pts: edge.pts, frames_before_edge: arrived.length };
+  const due = (pts) => A0 + (pts - P0) / 90 + bufferMs;            // performance time to show
+  const frames = [];
+  const decoder = makeDecoder(codec, (f) => frames.push(f), hw);
+  const byTs = new Map();
+  const ringSize = Math.ceil(bufferMs / 33) + 4;
+  let ring = null, configured = false, trusted = false;
+  const drawers = new Map();
+  const tracker = new LevelTracker();
+  const counts = { filtered: 0, plain: 0, crc_mismatch: 0, unknown_version: 0, late: 0 };
+  const inflight = [];
+  let n = 0;
+  status(`live: ${results.url}, buffer ${bufferMs} ms, ${gpu ? gpu.vendor + " " + gpu.architecture : "no WebGPU"}`);
+  const t0 = performance.now();
+  for (let unit = first; unit; unit = await nextUnit()) {
+    if (seconds && performance.now() - t0 > seconds * 1000) break;
+    const own = readSide(unit.data);
+    const tracked = tracker.next(own);
+    const ts = Math.round((unit.pts - P0) * 1e6 / 90000);
+    byTs.set(ts, { unit, own, tracked });
+    decoder.decode(new EncodedVideoChunk({ type: unit.key ? "key" : "delta", timestamp: ts, data: unit.data }));
+    while (!frames.length) await new Promise((r) => setTimeout(r, 1));
+    const frame = frames.shift();
+    const meta = byTs.get(frame.timestamp);
+    byTs.delete(frame.timestamp);
+    const W = frame.displayWidth, H = frame.displayHeight;
+    if (!configured) { canvas.width = W; canvas.height = H; if (device) ctxgpu.configure({ device, format, alphaMode: "opaque" }); configured = true; }
+    const { buf, planes } = await readFrame(frame);
+    const layout = frameLayout(frame, planes, buf.byteLength);
+    frame.close();
+    let crcOk = null;
+    if (meta.own) {
+      crcOk = frameCrc(buf, layout, W, H) === meta.own.crc;
+      if (!crcOk) counts.crc_mismatch++;
+      const known = models && models.has(meta.own.version);
+      if (!known) counts.unknown_version++;
+      trusted = crcOk && known;
+    }
+    const filterOn = !!(device && trusted && meta.tracked && meta.tracked.level !== OFF);
+    counts[filterOn ? "filtered" : "plain"]++;
+    const T = due(meta.unit.pts);
+    if (meta.unit.pts < P0) { counts.skipped_at_join = (counts.skipped_at_join || 0) + 1; continue; }   // before the live edge
+    const row = { n, pts: meta.unit.pts, arrival: wall(meta.unit.arrival), due: wall(T),
+                  version: meta.tracked ? meta.tracked.version : null, level: meta.tracked ? meta.tracked.level : null,
+                  message: !!meta.own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
+    if (!device) { results.frames.push(row); n++; continue; }
+    const f = filterOn ? await models.get(meta.tracked.version) : await models.any();
+    f.setFrame(W, H, layout);
+    if (filterOn) f.setLevel(meta.tracked.level);
+    device.queue.writeBuffer(f.pix, 0, buf);
+    if (!ring || ring[0].size !== f.outBytes) {
+      ring = Array.from({ length: ringSize }, () => device.createBuffer({ size: f.outBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }));
+      drawers.clear();
+    }
+    const j = n % ringSize;
+    const enc = device.createCommandEncoder();
+    f.encode(enc, { off: !filterOn });
+    enc.copyBufferToBuffer(f.out, 0, ring[j], 0, f.outBytes);
+    device.queue.submit([enc.finish()]);
+    const key = `${f.meta.sha256}:${j}`;
+    if (!drawers.has(key)) drawers.set(key, f.drawer(ctxgpu, format, ring[j]));
+    const shown = device.queue.onSubmittedWorkDone().then(() => new Promise((resolve) => {
+      const now = performance.now();
+      row.ready = wall(now);
+      if (now > T) { counts.late++; row.late = true; }
+      setTimeout(() => {
+        const e = device.createCommandEncoder(); drawers.get(key)(e); device.queue.submit([e.finish()]);
+        row.drawn = wall(performance.now());
+        resolve();
+      }, Math.max(0, T - now));
+    }));
+    inflight.push(shown);
+    results.frames.push(row);
+    n++;
+    while (inflight.length >= ringSize - 1) await inflight.shift();
+  }
+  await Promise.all(inflight);
+  try { await reader.cancel(); } catch (e) { /* ended */ }
+  decoder.close();
+  results.counts = counts;
+  results.elapsed_s = (performance.now() - t0) / 1000;
+  log(JSON.stringify({ ...results, frames: results.frames.length }, null, 1));
+  await post(name, results);
+  status(`live done: ${n} frames, ${counts.filtered} filtered, ${counts.late} late, ${counts.crc_mismatch} CRC mismatches`);
+}
+
+(q.get("live") ? liveMain() : main()).catch((e) => { status(`failed: ${e.message}`); log(e.stack); post(q.get("name") || "player_error", { error: String(e), stack: e.stack }); });

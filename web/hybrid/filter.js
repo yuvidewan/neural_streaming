@@ -481,11 +481,17 @@ export class IntFilter {
 
   // A drawing pipeline for a canvas context, drawing the filtered frame in `buffer` (by default
   // this.out; the player keeps a ring of output copies so a frame can be shown at its own time)
+  // The render pipeline is compiled once per canvas format (a ring of 13 buffers took 13 shader
+  // compilations, about 3 s on the Intel GPU, at the start of a live stream).
   drawer(context, format, buffer = this.out) {
     const d = this.device;
-    const module = d.createShaderModule({ code: DRAW_SHADER });
-    const pipeline = d.createRenderPipeline({ layout: "auto",
-      vertex: { module, entryPoint: "vs" }, fragment: { module, entryPoint: "fs", targets: [{ format }] } });
+    if (!this.drawPipelines) this.drawPipelines = new Map();
+    if (!this.drawPipelines.has(format)) {
+      const module = d.createShaderModule({ code: DRAW_SHADER });
+      this.drawPipelines.set(format, d.createRenderPipeline({ layout: "auto",
+        vertex: { module, entryPoint: "vs" }, fragment: { module, entryPoint: "fs", targets: [{ format }] } }));
+    }
+    const pipeline = this.drawPipelines.get(format);
     const group = d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
       { binding: 0, resource: { buffer } }, { binding: 1, resource: { buffer: this.frameU } }] });
     return (encoder) => {

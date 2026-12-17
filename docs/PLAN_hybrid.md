@@ -1436,6 +1436,66 @@ extra in `pyproject.toml`.
   - **One machine.** The audio output was this laptop's (32 ms output latency).
   - **Still to come:** MP4, live network input, and long runs.
 
+**Live input (2026-12-18, phase 3; R8, R19): sender to player while it is sent, measured end to
+end.**
+- **Transport.** MPEG-TS over plain HTTP, streamed as it is produced. HLS segments would add
+  seconds, and WebRTC cannot easily carry the side messages.
+- **Sender** (`scripts/hybrid_live.py run --live URL`): each finished access unit, side message
+  included, goes to an ffmpeg MPEG-TS muxer as it comes. The video is copied, frame i gets
+  PTS = i × 3,000, and there is no mux delay. The muxer's output is pushed to the relay as it
+  is produced (a chunked POST). `--encoder-args` passes encoder options: for live x264, lookahead
+  and frame threading are off, as live encoders do.
+- **Relay** (`web/hybrid/serve.py`, POST and GET `/live/<name>`): holds the stream in memory. A
+  viewer gets the latest PAT and PMT, everything from the last video keyframe (the muxer's
+  random-access flag on the video PID, read from the PMT), then the stream as it arrives.
+  `tests/test_hybrid_live_relay.py`: a viewer who joins before any data gets the whole stream; a
+  viewer who joins halfway gets the tables, a keyframe, and then exactly the original from that
+  IDR on.
+- **Player** (`player.html?live=/live/<name>.ts&buffer=300`):
+  - It reads the response as it arrives. `ts.js` is now incremental; fed in chunks of every size
+    from 1 byte to 64 KB, it gives exactly the frames of the whole file.
+  - It plays on a clock: a frame is shown at (arrival of the live-edge frame) + (PTS − that
+    frame's PTS) + the buffer.
+  - The live edge is the newest frame of the join burst. Older frames, from the keyframe on, are
+    decoded (later frames need them) and checked, but not shown.
+  - Every model is run once on a tiny frame before connecting, so all shaders are compiled
+    first.
+  - It records each frame's arrival, ready, due and drawn wall-clock times.
+  - `scripts/hybrid_live_check.py` joins these with the sender's capture times. Both run on one
+    machine, so they share its clock.
+- **Test, 60 s:**
+  - **Sender:** x264 at 640×360 and 30 frames/s, the light filter's rule on the Intel GPU.
+  - **Player:** the Claude app browser on the same Intel GPU, joining a few seconds in, with a
+    300 ms buffer. The RTX is training, so the 1080p30 version with NVENC waits for a pause.
+- **Three runs, two fixes of mine:**
+  - **Slow start.** The first run's first frame took 3.1 s and playback stayed about 1 s behind
+    live. Each of the 13 ring buffers had compiled its own copy of the draw shader (now
+    compiled once per model and format). The clock was anchored to the stale keyframe (now to
+    the live edge).
+  - **Lazy compilation.** The second run's first frame took 6.4 s: the browser compiles a
+    pipeline on its first use. Fixed by the warm-up before connecting, which takes 4 s and adds
+    nothing to the delay.
+  - **The third run:**
+
+  | | Result |
+  |---|---|
+  | end-to-end delay (capture to displayed) | **median 0.53 s**, p95 0.53 s, max 0.74 s; **all 1,292 frames under 2 s** |
+  | of which: sender (capture to sent) | median 0.16 s (max 0.65 s) |
+  | of which: relay and network (local) | median 0.07 s |
+  | of which: player (arrival to drawn) | median 0.31 s (the 300 ms buffer) |
+  | join | at a keyframe 28 frames before the live edge: those 28 decoded and checked, not shown |
+  | frames | 1,292 shown, none missing, 0 CRC mismatches, 1,280 filtered |
+  | late | 27 (2.1%), in one burst, when the sender stalled for 0.65 s (sender and player share the Intel GPU) |
+
+- **What this does not show:**
+  - **No real network.** Sender, relay and player are on one machine, so there is no loss and
+    almost no jitter. Over a real network the buffer has to cover its jitter, and TCP
+    retransmissions can stall the stream.
+  - **Small and slow.** 360p with x264 and the Intel GPU, not 1080p30 with NVENC.
+  - **Video only.** Sound live is not wired yet; sound was checked with files.
+  - **A test relay.** The relay is a small Python server: no TLS, no scaling to many viewers.
+    The player's hardware-or-software decoder probe is not used live yet.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

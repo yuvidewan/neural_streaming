@@ -184,9 +184,12 @@ def _read_exact(stream, n: int) -> bytearray | None:
 
 
 def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
-        on_frame: Callable[[dict], None] | None = None) -> dict[str, Any]:
+        on_frame: Callable[[dict], None] | None = None,
+        tee: Callable[[bytes], None] | None = None) -> dict[str, Any]:
     """Send `cfg.frames` frames. `rule(src_planes, dec_planes, qp) -> (level, tried)`. Writes
-    the stream to `out_path`; returns the per-frame records and a summary."""
+    the stream to `out_path` and hands each finished access unit to `tee` (e.g. a live muxer);
+    returns the per-frame records, a summary and the clock (times in the records are seconds
+    after `t0` on perf_counter; wall time = t0 + t + wall_minus_perf)."""
     src = FrameSource(cfg.sources, cfg.width, cfg.height)
     size = src.size
     enc = subprocess.Popen(encoder_command(cfg), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -196,6 +199,7 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
     t_in = [0.0] * cfg.frames
     errors: list[BaseException] = []
     t0 = time.perf_counter() + 0.5
+    wall_minus_perf = time.time() - time.perf_counter()
 
     def feed() -> None:
         try:
@@ -283,6 +287,8 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
                 au = sei.insert(au, msg)
                 side = len(msg)
             out.write(au)
+            if tee is not None:
+                tee(au)
             t_out = time.perf_counter()
             rec = {"i": i, "in": t_in[i] - t0, "au": t_au - t0, "decoded": t_dec - t0, "out": t_out - t0,
                    "latency": t_out - t_in[i], "rule_ms": 1000 * t_rule, "qp": pic.qp, "type": pic.slice_type,
@@ -300,7 +306,8 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
     if errors:
         raise RuntimeError(f"live sender failed: {errors[0]!r}") from errors[0]
     return {"records": records, "summary": summarize(records, cfg),
-            "encoder": encoder_command(cfg), "decoder": decoder_command(cfg)}
+            "encoder": encoder_command(cfg), "decoder": decoder_command(cfg),
+            "clock": {"t0_perf": t0, "wall_minus_perf": wall_minus_perf}}
 
 
 def summarize(records: list[dict], cfg: LiveConfig, window: float = 10.0) -> dict[str, Any]:
@@ -376,5 +383,5 @@ def check_stream(stream: bytes, width: int, height: int, ffmpeg: str = "ffmpeg")
 
 def write_report(path: Path, result: dict[str, Any], extra: dict[str, Any]) -> None:
     body = {**extra, "summary": result["summary"], "encoder": result["encoder"],
-            "decoder": result["decoder"], "records": result["records"]}
+            "decoder": result["decoder"], "clock": result.get("clock"), "records": result["records"]}
     Path(path).write_text(json.dumps(body, indent=1), encoding="utf-8")

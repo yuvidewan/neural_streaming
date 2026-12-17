@@ -49,7 +49,7 @@ def run_js(tmp: Path, body: str) -> dict:
     for name in ("ts.js", "sei.js"):
         (tmp / name.replace(".js", ".mjs")).write_text((WEB / name).read_text(encoding="utf-8"), encoding="utf-8")
     script = tmp / "t.mjs"
-    script.write_text("import { demuxTS, isTS } from './ts.mjs';\nimport * as sei from './sei.mjs';\n"
+    script.write_text("import { demuxTS, isTS, TSDemuxer } from './ts.mjs';\nimport * as sei from './sei.mjs';\n"
                       "import { readFileSync } from 'fs';\n" + body + "\n", encoding="utf-8")
     out = subprocess.run([NODE, str(script)], capture_output=True, text=True, cwd=tmp)
     assert out.returncode == 0, out.stderr
@@ -114,3 +114,32 @@ for (let it = 0; it < 3000; it++) {
 }
 process.stdout.write(JSON.stringify({ runs, frames }));""")
     assert got["runs"] == 3000 and got["frames"] > 1000
+
+
+def test_chunked_equals_whole(tmp_path):
+    """Live input: the stream in pieces of any size gives the same frames and audio as whole."""
+    make_ts(tmp_path)
+    got = run_js(tmp_path, """
+const all = new Uint8Array(readFileSync('t.ts'));
+const whole = demuxTS(all);
+const key = (d) => JSON.stringify([d.video.map((v) => [Buffer.from(v.data).toString('hex'), v.pts, v.key]),
+                                    d.audio.map((a) => [Buffer.from(a.data).toString('hex'), a.pts])]);
+let s = 5;
+const rnd = (n) => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return (s >>> 8) % n; };
+const same = [];
+for (const maxChunk of [1, 7, 188, 1000, 65536]) {
+  const d = new TSDemuxer();
+  const video = [], audio = [];
+  let firstVideoAt = -1;
+  for (let i = 0; i < all.length;) {
+    const n = 1 + rnd(maxChunk);
+    const r = d.push(all.subarray(i, i + n));
+    video.push(...r.video); audio.push(...r.audio);
+    i += n;
+  }
+  const r = d.flush();
+  video.push(...r.video); audio.push(...r.audio);
+  same.push(key({ video, audio }) === key(whole));
+}
+process.stdout.write(JSON.stringify({ same, frames: whole.video.length }));""")
+    assert got["same"] == [True] * 5 and got["frames"] == 60

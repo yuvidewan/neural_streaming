@@ -1,0 +1,43 @@
+{
+ "frames_sent": 1800,
+ "frames_drawn": 1292,
+ "first_index": 508,
+ "last_index": 1799,
+ "missing_between": 0,
+ "late": 27,
+ "counts": {
+  "filtered": 1308,
+  "plain": 12,
+  "crc_mismatch": 0,
+  "unknown_version": 0,
+  "late": 27,
+  "skipped_at_join": 28
+ },
+ "buffer_ms": 300,
+ "end_to_end_s": {
+  "median": 0.5294015407562256,
+  "p95": 0.5308349132537842,
+  "max": 0.7373349666595459,
+  "min": 0.5281682014465332
+ },
+ "sender_s": {
+  "median": 0.15619337558746338,
+  "p95": 0.23063685894012473,
+  "max": 0.6523904800415039,
+  "min": 0.11712145805358887
+ },
+ "sent_to_arrival_s": {
+  "median": 0.06742274761199951,
+  "p95": 0.07256784439086914,
+  "max": 0.164778470993042,
+  "min": 0.03549599647521973
+ },
+ "arrival_to_drawn_s": {
+  "median": 0.305699951171875,
+  "p95": 0.3095,
+  "max": 0.3712001953125,
+  "min": 0.00939990234375
+ },
+ "under_2s": 1292,
+ "frames_joined": 1292
+}

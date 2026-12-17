@@ -59,6 +59,50 @@ def gpu_utilisation() -> float | None:
         return None
 
 
+class LiveOut:
+    """The sent access units, muxed into MPEG-TS as they come (ffmpeg, video copied, PTS = frame
+    index x 90000 / fps, no mux delay) and streamed to the relay (POST <url>, chunked)."""
+
+    def __init__(self, url: str, fps: float) -> None:
+        import http.client
+        from urllib.parse import urlparse
+        u = urlparse(url)
+        self.conn = http.client.HTTPConnection(u.hostname, u.port or 80)
+        self.conn.putrequest("POST", u.path)
+        self.conn.putheader("Transfer-Encoding", "chunked")
+        self.conn.putheader("Content-Type", "video/mp2t")
+        self.conn.endheaders()
+        self.mux = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts",
+                                     "-probesize", "32", "-analyzeduration", "0", "-r", f"{fps:g}", "-f", "h264",
+                                     "-i", "pipe:0", "-c:v", "copy", "-muxdelay", "0", "-muxpreload", "0",
+                                     "-flush_packets", "1", "-f", "mpegts", "pipe:1"],
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.sent = 0
+        self.pusher = threading.Thread(target=self._push, daemon=True)
+        self.pusher.start()
+
+    def _push(self) -> None:
+        while True:
+            b = self.mux.stdout.read1(1 << 16)
+            if not b:
+                break
+            self.conn.send(f"{len(b):x}\r\n".encode() + b + b"\r\n")
+            self.sent += len(b)
+        self.conn.send(b"0\r\n\r\n")
+
+    def __call__(self, au: bytes) -> None:
+        self.mux.stdin.write(au)
+        self.mux.stdin.flush()
+
+    def close(self) -> int:
+        self.mux.stdin.close()
+        self.mux.wait()
+        self.pusher.join(timeout=30)
+        status = self.conn.getresponse().status
+        self.conn.close()
+        return status
+
+
 def cmd_load(args) -> int:
     """fp16 matrix products for `duty` of every `period`; mean nvidia-smi utilisation logged."""
     dev = torch.device("cuda")
@@ -107,6 +151,7 @@ def cmd_run(args) -> int:
     sources = [Path(p) for p in args.sources] if args.sources else SOURCES
     cfg = live.LiveConfig(sources, args.width, args.height, fps=args.fps,
                           frames=int(round(args.seconds * args.fps)), base=args.base, value=args.value,
+                          extra_encoder_args=args.encoder_args.split() if args.encoder_args else [],
                           paced=not args.unpaced)
     src = live.FrameSource(sources, args.width, args.height)
     if args.engine == "wgpu":
@@ -128,7 +173,10 @@ def cmd_run(args) -> int:
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = Path(args.stream) if args.stream else STREAMS / f"{args.name}.264"
     t = time.time()
-    result = live.run(cfg, rule, version, out)
+    tee = LiveOut(args.live, args.fps) if args.live else None
+    result = live.run(cfg, rule, version, out, tee=tee)
+    if tee is not None:
+        print(f"live: {tee.sent} bytes of MPEG-TS to {args.live} (relay answered {tee.close()})", flush=True)
     report = Path(args.report) if args.report else RESULTS / f"{args.name}.json"
     extra = {"gate": "H6", "name": args.name, "model": args.model, "tables": str(tables_path),
              "map": str(map_path.relative_to(ROOT)), "version": version, **engine,
@@ -253,6 +301,8 @@ def main() -> int:
     p.add_argument("--stream")
     p.add_argument("--report", help="report path (default outputs/p20_hybrid_phase3/<name>.json)")
     p.add_argument("--unpaced", action="store_true")
+    p.add_argument("--encoder-args", help="extra encoder arguments, e.g. '-x264-params rc-lookahead=0:sync-lookahead=0'")
+    p.add_argument("--live", help="also stream MPEG-TS to this relay URL (POST), e.g. http://127.0.0.1:8765/live/h6")
     p.add_argument("--engine", choices=["wgpu", "torch"], default="wgpu",
                    help="wgpu: the player's WebGPU kernels (default); torch: fastint")
     p.add_argument("--adapter", choices=["discrete", "integrated"], default="discrete")
