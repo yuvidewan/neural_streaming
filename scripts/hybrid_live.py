@@ -25,6 +25,7 @@ import argparse
 import json
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -64,8 +65,21 @@ def cmd_load(args) -> int:
     a = torch.randn(2048, 2048, device=dev, dtype=torch.half)
     period, busy = args.period_ms / 1000, args.duty * args.period_ms / 1000
     end = time.perf_counter() + args.seconds
-    samples, next_sample = [], time.perf_counter() + 1
-    while time.perf_counter() < end:
+    # nvidia-smi is sampled from its own thread: called inside the loop (the first version,
+    # 2026-12-18), a slow call stalled the load and alone it fell to 8-37% for 11 of 30 s
+    samples: list[float] = []
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.wait(1.0):
+            u = gpu_utilisation()
+            if u is not None:
+                samples.append(u)
+
+    sampler = threading.Thread(target=sample, daemon=True)
+    sampler.start()
+    stop_file = Path(args.stop_file) if args.stop_file else None
+    while time.perf_counter() < end and not (stop_file and stop_file.exists()):
         t = time.perf_counter()
         while time.perf_counter() - t < busy:
             for _ in range(4):
@@ -74,11 +88,8 @@ def cmd_load(args) -> int:
         rest = period - (time.perf_counter() - t)
         if rest > 0:
             time.sleep(rest)
-        if time.perf_counter() >= next_sample:
-            u = gpu_utilisation()
-            if u is not None:
-                samples.append(u)
-            next_sample += 1
+    stop.set()
+    sampler.join(timeout=5)
     report = {"duty": args.duty, "period_ms": args.period_ms, "seconds": args.seconds,
               "utilisation_samples": samples,
               "utilisation_mean": float(np.mean(samples)) if samples else None}
@@ -118,13 +129,16 @@ def cmd_run(args) -> int:
     out = Path(args.stream) if args.stream else STREAMS / f"{args.name}.264"
     t = time.time()
     result = live.run(cfg, rule, version, out)
-    check = live.check_stream(out.read_bytes(), args.width, args.height)
-    levels_ok = check["levels"] == [r["level"] for r in result["records"]]
+    report = Path(args.report) if args.report else RESULTS / f"{args.name}.json"
     extra = {"gate": "H6", "name": args.name, "model": args.model, "tables": str(tables_path),
              "map": str(map_path.relative_to(ROOT)), "version": version, **engine,
              "sources": [str(p) for p in sources], "stream": str(out), "started": t,
-             "player_check": {k: v for k, v in check.items() if k != "levels"} | {"levels_match": levels_ok}}
-    live.write_report(Path(args.report) if args.report else RESULTS / f"{args.name}.json", result, extra)
+             "player_check": None}
+    live.write_report(report, result, extra)          # the timings first: a failing check keeps them
+    check = live.check_stream(out.read_bytes(), args.width, args.height)
+    levels_ok = check["levels"] == [r["level"] for r in result["records"]]
+    extra["player_check"] = {k: v for k, v in check.items() if k != "levels"} | {"levels_match": levels_ok}
+    live.write_report(report, result, extra)
     s = result["summary"]
     print(f"{args.name}: {s['frames']} frames, {s['throughput_fps']:.1f} frames/s, latency median "
           f"{s['latency_median_s']:.3f} s, max {s['latency_max_s']:.3f} s, rule {s['rule_ms_median']:.1f} ms "
@@ -168,9 +182,9 @@ def cmd_verdict(args) -> int:
     unpaced = RESULTS / f"{args.name}_unpaced.json"
     if unpaced.is_file():
         v["unpaced_throughput_fps"] = json.loads(unpaced.read_text(encoding="utf-8"))["summary"]["throughput_fps"]
-    (RESULTS / "h6_verdict.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
+    (RESULTS / f"{args.name}_verdict.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
     state = "PASSED" if v["passed"] else ("FAILED" if v["valid"] else "NOT VALID")
-    text = (f"GATE H6 (live sender): {state}\n"
+    text = (f"GATE H6 (live sender), run {args.name}: {state}\n"
             f"  {v['frames']} frames; latency median {v['latency_median_s']:.3f} s, p99 {v['latency_p99_s']:.3f} s, "
             f"max {v['latency_max_s']:.3f} s (bar < {LATENCY_BAR_S} s); min 10 s window {v['min_window_fps']} frames/s\n"
             f"  level rule {v['rule_ms_median']:.1f} ms median, {v['rule_ms_p99']:.1f} ms p99; "
@@ -179,7 +193,7 @@ def cmd_verdict(args) -> int:
             f"{v['load_utilisation_mean']}% during the run; unpaced throughput "
             f"{v.get('unpaced_throughput_fps')}\n"
             f"  player check: {v['player_check']}\n")
-    (RESULTS / "h6_verdict.txt").write_text(text, encoding="utf-8")
+    (RESULTS / f"{args.name}_verdict.txt").write_text(text, encoding="utf-8")
     print(text, end="")
     return 0
 
@@ -192,6 +206,7 @@ def main() -> int:
     p.add_argument("--duty", type=float, default=0.5)
     p.add_argument("--period-ms", type=float, default=100)
     p.add_argument("--out", type=Path)
+    p.add_argument("--stop-file", type=Path, help="stop early once this file exists")
     p.set_defaults(func=cmd_load)
     p = sub.add_parser("run")
     p.add_argument("--name", default="h6")

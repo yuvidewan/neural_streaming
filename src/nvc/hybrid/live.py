@@ -332,25 +332,46 @@ def summarize(records: list[dict], cfg: LiveConfig, window: float = 10.0) -> dic
 def check_stream(stream: bytes, width: int, height: int, ffmpeg: str = "ffmpeg") -> dict[str, Any]:
     """What a player sees: decode the sent stream (ffmpeg), track the level from the SEI
     messages (a frame without one keeps the last level) and check every message's CRC against
-    the decoded frame."""
+    the decoded frame. Frames are decoded and checked one at a time (a 5-minute 1080p stream is
+    28 GB decoded: holding it all ran the PC out of memory on 2026-12-18)."""
     sp = sei.AccessUnitSplitter()
     units = sp.feed(stream) + sp.flush()
-    raw = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "h264", "-i", "-",
-                          "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], input=stream,
-                         capture_output=True, check=True).stdout
+    sides = [sei.read_side(au) for au in units]
+    proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "h264", "-i", "-",
+                             "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+    def feed() -> None:
+        try:
+            for i in range(0, len(stream), 1 << 20):
+                proc.stdin.write(stream[i:i + (1 << 20)])
+        except OSError:
+            pass
+        finally:
+            proc.stdin.close()
+
+    writer = threading.Thread(target=feed, daemon=True)
+    writer.start()
     size = width * height * 3 // 2
-    n = len(raw) // size
-    levels, bad_crc, messages, level = [], 0, 0, None
-    for i, au in enumerate(units):
-        side = sei.read_side(au)
+    n = bad_crc = 0
+    while True:
+        data = _read_exact(proc.stdout, size)
+        if data is None:
+            break
+        side = sides[n] if n < len(sides) else None
+        if side is not None and side.crc != sei.frame_crc(*split_planes(np.frombuffer(data, np.uint8), width, height)):
+            bad_crc += 1
+        n += 1
+    writer.join()
+    proc.wait()
+    levels, level = [], None
+    for side in sides:
         if side is not None:
-            messages += 1
             level = side.level
-            if i < n and side.crc != sei.frame_crc(*split_planes(np.frombuffer(raw[i * size:(i + 1) * size], np.uint8), width, height)):
-                bad_crc += 1
         levels.append(level)
-    return {"access_units": len(units), "decoded_frames": n, "messages": messages,
-            "crc_mismatches": bad_crc, "levels": levels}
+    return {"access_units": len(units), "decoded_frames": n,
+            "messages": sum(1 for x in sides if x is not None), "crc_mismatches": bad_crc,
+            "levels": levels}
 
 
 def write_report(path: Path, result: dict[str, Any], extra: dict[str, Any]) -> None:

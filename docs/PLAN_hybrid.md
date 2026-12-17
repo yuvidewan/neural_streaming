@@ -1290,6 +1290,56 @@ extra in `pyproject.toml`.
   at 1080p, one level per frame, with decoding and display), three levels should take about
   12 to 15 ms per frame. The official run needs another pause of the chain.
 
+**Result (2026-12-18, 00:12–00:20): gate H6 PASSED** (`outputs/p20_hybrid_phase3/`,
+`h6_verdict.txt`).
+- **The pause.** The chain was paused right after the upscaler's 2.25 h save (+1.47 dB) and
+  restarted at 00:21, resuming at step 161,760.
+- **Smoke run first** (5 s, no load, not the gate run): the WebGPU rule took 9.5 ms per frame,
+  against 157 ms with PyTorch, and the sender kept 29.6 frames/s.
+- **The first official attempt (00:00) gave no result,** because of two bugs of mine:
+  - **The load lapsed.** Its `nvidia-smi` sampling ran inside the busy loop, and a slow call
+    stalled it. Alone it read 40.4% (inside the bar, but 8 to 37% for 11 of its 30 s), and
+    during the run it dipped to 19 to 38% at times.
+  - **The player check ran out of memory.** It held the whole decoded 5-minute stream (28 GB)
+    in memory, and it ran after the timing had finished, so the timings were lost when I
+    stopped the process.
+  
+  The fixes, made before the second attempt:
+  - the load samples from its own thread;
+  - the check decodes frame by frame;
+  - the run writes its timings before the check.
+  
+  The first attempt's stream checked clean afterwards (9,000 frames, 0 CRC mismatches); its
+  load file is kept as `h6_attempt1_load_alone.json`. As the plan says for a run without a
+  result, the whole sequence was repeated.
+- **The official run** (second attempt, all conditions as pre-registered):
+
+  | | Result | Bar |
+  |---|---|---|
+  | frames sent | 9,000 of 9,000 (5 min at 1080p30) | all 9,000 |
+  | time from capture slot to stream out | median 0.166 s, p99 0.183 s, **max 0.431 s** | every frame under 2 s |
+  | throughput | 29.99 frames/s (lowest 10 s window 29.0) | 30 sustained (covered by the bar above) |
+  | fixed load | 49.5% GPU use alone (every second between 47 and 51%); 65.1% during the run (lowest sample 43%) | 40 to 60% alone |
+  | player check | 9,000 decoded frames, 1,332 SEI messages, 0 CRC mismatches, tracked levels equal the sender's | must pass |
+
+- **Reported, not gated:**
+  - **Time per frame.** The level rule took 15.6 ms median under the load (p99 25 ms,
+    maximum 69 ms). NVENC delivered each access unit 40 ms after capture (median) and the
+    sender's own decode 146 ms after capture.
+  - **Unpaced, with the same load:** 58.6 frames/s.
+  - **Bitrate:** 6,003 kbit/s. The SEI messages were 38,628 bytes in all, about 1 kbit/s.
+  - **Levels chosen:** 0 to 5 on 79% of frames, "off" on 21%.
+- **What this does not show:**
+  - **Only this laptop.** The streamer's PC is assumed to be RTX 3060-class (R8); this is a
+    laptop RTX 5060.
+  - **A synthetic load.** It is fp16 matrix products, not a real game or screen capture (R21).
+  - **The sender alone.** The source comes from a file, so capture costs nothing. The sender's
+    own decode uses one CPU thread of a strong 16-thread CPU.
+  - **Sender-side delay only.** The delay is measured at the sender, without the network or the
+    player's 100 ms display delay.
+  - **Not tested:** 1080p60 and the light filter at 720p (the gate asks for 1080p30), and the
+    full v2 filter for screen content (it has the pilot's shape and cost).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

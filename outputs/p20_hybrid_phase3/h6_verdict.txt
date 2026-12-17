@@ -1,0 +1,5 @@
+GATE H6 (live sender), run h6: PASSED
+  9000 frames; latency median 0.166 s, p99 0.183 s, max 0.431 s (bar < 2.0 s); min 10 s window 29.0 frames/s
+  level rule 15.6 ms median, 25.0 ms p99; 6003 kbit/s, 1332 SEI messages (38628 B)
+  fixed load: 49.48148148148148% GPU use alone (40-60% required), 65.14754098360656% during the run; unpaced throughput 58.64020881260951
+  player check: {'access_units': 9000, 'decoded_frames': 9000, 'messages': 1332, 'crc_mismatches': 0, 'levels_match': True}
