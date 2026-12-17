@@ -2878,3 +2878,146 @@ up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
   step    45000  loss 1.303e-03  0.70 h
   step    46000  loss 1.320e-03  0.72 h
   step    47000  loss 1.301e-03  0.74 h
+[12-17 18:39] train up_full start (attempt 1)
+W1217 18:39:45.820000 34252 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+  step-0 scales: float model, then integer path (change per pass x8.86, x1.40, x1.26)
+up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
+  [held-out, integer] step 0 (0.00 h): -0.0788 dB (camera -0.0803, screen -0.0684, animation -0.1147)  new best
+  scales recalibrated (1 of 50, step 250); clipped before: typical channel 0.386% (bar 1%), worst point 14.235%, worst channel 100.0% (r0 ch2); change per pass x68.07, x14.67, x1.79; loss on fixed crops 1.3062e-03 -> 1.3667e-03 (+4.6%)
+  scales recalibrated (2 of 50, step 500); clipped before: typical channel 0.139% (bar 1%), worst point 13.100%, worst channel 100.0% (r1 ch22); change per pass x254.22, x2.62, x1.16; loss on fixed crops 1.2515e-03 -> 1.2851e-03 (+2.7%)
+  scales recalibrated (3 of 50, step 750); clipped before: typical channel 0.035% (bar 1%), worst point 0.313%, worst channel 5.8% (r2 ch22); change per pass x51.38, x2.47, x2.19; loss on fixed crops 1.2072e-03 -> 1.2054e-03 (-0.1%)
+  step     1000  loss 1.168e-03  0.01 h
+  scales recalibrated (4 of 50, step 1000); clipped before: typical channel 0.028% (bar 1%), worst point 2.120%, worst channel 100.0% (r0 ch12); change per pass x43.62, x10.08, x1.68; loss on fixed crops 1.1690e-03 -> 1.2043e-03 (+3.0%)
+  scales recalibrated (5 of 50, step 1250); clipped before: typical channel 0.049% (bar 1%), worst point 2.109%, worst channel 100.0% (r0 ch11); change per pass x38.67, x15.79, x1.32; loss on fixed crops 1.1434e-03 -> 1.2468e-03 (+9.0%)
+  scales recalibrated (6 of 50, step 1500); clipped before: typical channel 0.042% (bar 1%), worst point 0.354%, worst channel 14.9% (r1 ch23); change per pass x68.56, x1.88, x1.97; loss on fixed crops 1.1225e-03 -> 1.1227e-03 (+0.0%)
+  scales recalibrated (7 of 50, step 1750); clipped before: typical channel 0.029% (bar 1%), worst point 0.045%, worst channel 0.3% (r2 ch1); change per pass x3.94, x1.25, x3.22; loss on fixed crops 1.1030e-03 -> 1.1025e-03 (-0.0%)
+  step     2000  loss 1.039e-03  0.03 h
+  scales recalibrated (8 of 50, step 2000); clipped before: typical channel 0.044% (bar 1%), worst point 0.051%, worst channel 0.2% (r0 ch46); change per pass x5.27, x1.62, x3.79; loss on fixed crops 1.0839e-03 -> 1.0834e-03 (-0.0%)
+  scales recalibrated (9 of 50, step 2250); clipped before: typical channel 0.039% (bar 1%), worst point 0.045%, worst channel 0.3% (r0 ch46); change per pass x9.01, x2.33, x2.29; loss on fixed crops 1.0639e-03 -> 1.0637e-03 (-0.0%)
+  scales recalibrated (10 of 50, step 2500); clipped before: typical channel 0.043% (bar 1%), worst point 0.043%, worst channel 0.1% (r0 ch36); change per pass x3.17, x3.11, x3.20; loss on fixed crops 1.0550e-03 -> 1.0545e-03 (-0.1%)
+  scales recalibrated (11 of 50, step 2750); clipped before: typical channel 0.037% (bar 1%), worst point 0.037%, worst channel 0.3% (r0 ch46); change per pass x2.80, x3.01, x3.00; loss on fixed crops 1.0498e-03 -> 1.0494e-03 (-0.0%)
+  step     3000  loss 9.904e-04  0.04 h
+  scales recalibrated (12 of 50, step 3000); clipped before: typical channel 0.032% (bar 1%), worst point 0.033%, worst channel 0.1% (h3 ch28); change per pass x2.06, x2.84, x1.76; loss on fixed crops 1.0422e-03 -> 1.0413e-03 (-0.1%)
+  scales recalibrated (13 of 50, step 3250); clipped before: typical channel 0.042% (bar 1%), worst point 0.043%, worst channel 0.1% (h3 ch33); change per pass x2.50, x2.68, x2.47; loss on fixed crops 1.0272e-03 -> 1.0272e-03 (+0.0%)
+  scales recalibrated (14 of 50, step 3500); clipped before: typical channel 0.038% (bar 1%), worst point 0.040%, worst channel 0.1% (r0 ch38); change per pass x7.32, x1.25, x1.15; loss on fixed crops 1.0183e-03 -> 1.0180e-03 (-0.0%)
+  scales recalibrated (15 of 50, step 3750); clipped before: typical channel 0.033% (bar 1%), worst point 0.034%, worst channel 0.1% (r0 ch11); change per pass x17.97, x2.07, x1.41; loss on fixed crops 1.0169e-03 -> 1.0161e-03 (-0.1%)
+  step     4000  loss 9.657e-04  0.06 h
+  scales recalibrated (16 of 50, step 4000); clipped before: typical channel 0.058% (bar 1%), worst point 0.055%, worst channel 0.1% (h3 ch36); change per pass x2.72, x1.22, x1.21; loss on fixed crops 1.0094e-03 -> 1.0085e-03 (-0.1%)
+  scales recalibrated (17 of 50, step 4500); clipped before: typical channel 0.036% (bar 1%), worst point 0.038%, worst channel 0.2% (r0 ch11); change per pass x4.26, x1.72, x1.56; loss on fixed crops 9.9798e-04 -> 9.9826e-04 (+0.0%)
+  step     5000  loss 9.571e-04  0.07 h
+  scales recalibrated (18 of 50, step 5000); clipped before: typical channel 0.069% (bar 1%), worst point 0.062%, worst channel 0.1% (h3 ch27); change per pass x3.75, x1.99, x1.18; loss on fixed crops 9.8484e-04 -> 9.8481e-04 (-0.0%)
+  scales recalibrated (19 of 50, step 5500); clipped before: typical channel 0.030% (bar 1%), worst point 0.031%, worst channel 0.3% (r0 ch36); change per pass x1.40, x1.18, x1.12; loss on fixed crops 9.7711e-04 -> 9.7744e-04 (+0.0%)
+  step     6000  loss 9.317e-04  0.08 h
+  scales recalibrated (20 of 50, step 6000); clipped before: typical channel 0.035% (bar 1%), worst point 0.036%, worst channel 0.1% (r0 ch11); change per pass x1.84, x1.41, x1.07; loss on fixed crops 9.7603e-04 -> 9.7587e-04 (-0.0%)
+  scales recalibrated (21 of 50, step 6500); clipped before: typical channel 0.081% (bar 1%), worst point 0.080%, worst channel 0.2% (h3 ch6); change per pass x2.27, x1.17, x1.18; loss on fixed crops 9.5953e-04 -> 9.5919e-04 (-0.0%)
+  step     7000  loss 9.171e-04  0.10 h
+  scales recalibrated (22 of 50, step 7000); clipped before: typical channel 0.038% (bar 1%), worst point 0.040%, worst channel 0.2% (h3 ch44); change per pass x2.63, x1.75, x1.08; loss on fixed crops 9.5955e-04 -> 9.5982e-04 (+0.0%)
+  scales recalibrated (23 of 50, step 7500); clipped before: typical channel 0.049% (bar 1%), worst point 0.054%, worst channel 0.1% (r0 ch30); change per pass x2.23, x2.00, x1.39; loss on fixed crops 9.5127e-04 -> 9.5115e-04 (-0.0%)
+  step     8000  loss 9.248e-04  0.11 h
+  scales recalibrated (24 of 50, step 8000); clipped before: typical channel 0.036% (bar 1%), worst point 0.037%, worst channel 0.6% (r0 ch35); change per pass x17.55, x1.08, x1.12; loss on fixed crops 9.5048e-04 -> 9.5062e-04 (+0.0%)
+  step     9000  loss 9.176e-04  0.12 h
+  scales recalibrated (25 of 50, step 9000); clipped before: typical channel 0.038% (bar 1%), worst point 0.039%, worst channel 0.1% (r0 ch6); change per pass x29.72, x1.11, x1.07; loss on fixed crops 9.4216e-04 -> 9.4210e-04 (-0.0%)
+  step    10000  loss 9.179e-04  0.14 h
+  scales recalibrated (26 of 50, step 10000); clipped before: typical channel 0.034% (bar 1%), worst point 0.039%, worst channel 0.1% (h3 ch7); change per pass x2.60, x1.06, x1.12; loss on fixed crops 9.3025e-04 -> 9.3029e-04 (+0.0%)
+  step    11000  loss 9.093e-04  0.15 h
+  scales recalibrated (27 of 50, step 11000); clipped before: typical channel 0.063% (bar 1%), worst point 0.070%, worst channel 0.1% (h3 ch45); change per pass x4.27, x1.13, x1.07; loss on fixed crops 9.2308e-04 -> 9.2334e-04 (+0.0%)
+  step    12000  loss 9.028e-04  0.16 h
+  scales recalibrated (28 of 50, step 12000); clipped before: typical channel 0.042% (bar 1%), worst point 0.041%, worst channel 0.3% (r0 ch27); change per pass x2.52, x1.06, x1.10; loss on fixed crops 9.1863e-04 -> 9.1807e-04 (-0.1%)
+  step    13000  loss 9.186e-04  0.18 h
+  scales recalibrated (29 of 50, step 13000); clipped before: typical channel 0.032% (bar 1%), worst point 0.033%, worst channel 0.1% (r0 ch27); change per pass x1.50, x1.07, x1.07; loss on fixed crops 9.2119e-04 -> 9.2097e-04 (-0.0%)
+  step    14000  loss 9.120e-04  0.19 h
+  scales recalibrated (30 of 50, step 14000); clipped before: typical channel 0.043% (bar 1%), worst point 0.043%, worst channel 0.3% (r0 ch27); change per pass x1.75, x1.26, x1.11; loss on fixed crops 9.1374e-04 -> 9.1322e-04 (-0.1%)
+  step    15000  loss 8.930e-04  0.20 h
+  scales recalibrated (31 of 50, step 15000); clipped before: typical channel 0.040% (bar 1%), worst point 0.042%, worst channel 0.1% (h3 ch21); change per pass x2.08, x1.09, x2.35; loss on fixed crops 9.1536e-04 -> 9.1434e-04 (-0.1%)
+  step    16000  loss 9.113e-04  0.22 h
+  scales recalibrated (32 of 50, step 16000); clipped before: typical channel 0.051% (bar 1%), worst point 0.054%, worst channel 0.4% (r0 ch15); change per pass x14.87, x1.57, x1.54; loss on fixed crops 9.0431e-04 -> 9.0467e-04 (+0.0%)
+  step    17000  loss 9.026e-04  0.23 h
+  step    18000  loss 8.999e-04  0.24 h
+  scales recalibrated (33 of 50, step 18000); clipped before: typical channel 0.053% (bar 1%), worst point 0.049%, worst channel 0.1% (h3 ch38); change per pass x24.37, x1.38, x2.03; loss on fixed crops 9.0083e-04 -> 8.9921e-04 (-0.2%)
+  [held-out, integer] step 18415 (0.25 h): +1.3736 dB (camera +0.5807, screen +4.3075, animation +0.0950)  new best
+  step    19000  loss 8.991e-04  0.26 h
+  step    20000  loss 8.921e-04  0.27 h
+  scales recalibrated (34 of 50, step 20000); clipped before: typical channel 0.032% (bar 1%), worst point 0.035%, worst channel 0.1% (h3 ch38); change per pass x3.17, x1.11, x1.50; loss on fixed crops 8.9702e-04 -> 8.9721e-04 (+0.0%)
+  step    21000  loss 8.817e-04  0.28 h
+  step    22000  loss 8.931e-04  0.30 h
+  scales recalibrated (35 of 50, step 22000); clipped before: typical channel 0.057% (bar 1%), worst point 0.058%, worst channel 0.1% (h3 ch18); change per pass x2.35, x1.06, x1.07; loss on fixed crops 8.9344e-04 -> 8.9243e-04 (-0.1%)
+  step    23000  loss 8.902e-04  0.31 h
+  step    24000  loss 8.916e-04  0.32 h
+  scales recalibrated (36 of 50, step 24000); clipped before: typical channel 0.036% (bar 1%), worst point 0.036%, worst channel 0.1% (h3 ch17); change per pass x1.18, x1.15, x1.13; loss on fixed crops 8.8957e-04 -> 8.8944e-04 (-0.0%)
+  step    25000  loss 8.823e-04  0.34 h
+  step    26000  loss 8.872e-04  0.35 h
+  scales recalibrated (37 of 50, step 26000); clipped before: typical channel 0.043% (bar 1%), worst point 0.043%, worst channel 0.1% (h3 ch21); change per pass x1.26, x1.10, x1.09; loss on fixed crops 8.8693e-04 -> 8.8815e-04 (+0.1%)
+  step    27000  loss 8.795e-04  0.36 h
+  step    28000  loss 8.772e-04  0.38 h
+  scales recalibrated (38 of 50, step 28000); clipped before: typical channel 0.047% (bar 1%), worst point 0.048%, worst channel 0.1% (h3 ch21); change per pass x9.59, x1.11, x1.11; loss on fixed crops 8.9002e-04 -> 8.8892e-04 (-0.1%)
+  step    29000  loss 8.887e-04  0.39 h
+  step    30000  loss 8.930e-04  0.40 h
+  scales recalibrated (39 of 50, step 30000); clipped before: typical channel 0.038% (bar 1%), worst point 0.041%, worst channel 0.1% (h3 ch40); change per pass x11.01, x1.10, x1.13; loss on fixed crops 8.9963e-04 -> 8.9835e-04 (-0.1%)
+  step    31000  loss 8.827e-04  0.42 h
+  step    32000  loss 8.799e-04  0.43 h
+  scales recalibrated (40 of 50, step 32000); clipped before: typical channel 0.042% (bar 1%), worst point 0.041%, worst channel 0.1% (h3 ch21); change per pass x1.24, x1.07, x1.20; loss on fixed crops 8.8181e-04 -> 8.8148e-04 (-0.0%)
+  step    33000  loss 8.828e-04  0.44 h
+  step    34000  loss 8.816e-04  0.46 h
+  step    35000  loss 8.890e-04  0.47 h
+  step    36000  loss 8.745e-04  0.48 h
+  step    37000  loss 8.917e-04  0.50 h
+  [held-out, integer] step 37267 (0.50 h): +1.4325 dB (camera +0.6057, screen +4.5644, animation +0.1081)  new best
+  step    38000  loss 8.863e-04  0.51 h
+  step    39000  loss 8.785e-04  0.52 h
+  step    40000  loss 8.694e-04  0.54 h
+  step    41000  loss 8.758e-04  0.55 h
+  step    42000  loss 8.767e-04  0.56 h
+  step    43000  loss 8.752e-04  0.58 h
+  step    44000  loss 8.884e-04  0.59 h
+  scales recalibrated (41 of 50, step 44829); clipped before: typical channel 0.058% (bar 1%), worst point 0.072%, worst channel 0.2% (h3 ch33); change per pass x1.32, x1.13, x1.07; loss on fixed crops 8.7503e-04 -> 8.7313e-04 (-0.2%)
+  step    45000  loss 8.738e-04  0.60 h
+  step    46000  loss 8.734e-04  0.62 h
+  step    47000  loss 8.836e-04  0.63 h
+  step    48000  loss 8.727e-04  0.64 h
+  step    49000  loss 8.699e-04  0.66 h
+  step    50000  loss 8.771e-04  0.67 h
+  step    51000  loss 8.733e-04  0.68 h
+  step    52000  loss 8.722e-04  0.69 h
+  step    53000  loss 8.769e-04  0.71 h
+  step    54000  loss 8.801e-04  0.72 h
+  step    55000  loss 8.844e-04  0.73 h
+  step    56000  loss 8.796e-04  0.75 h
+  [held-out, integer] step 56168 (0.75 h): +1.4347 dB (camera +0.6093, screen +4.5634, animation +0.1033)  new best
+  step    57000  loss 8.739e-04  0.76 h
+  step    58000  loss 8.722e-04  0.77 h
+  step    59000  loss 8.766e-04  0.79 h
+  step    60000  loss 8.773e-04  0.80 h
+  step    61000  loss 8.764e-04  0.81 h
+  step    62000  loss 8.838e-04  0.83 h
+  step    63000  loss 8.806e-04  0.84 h
+  step    64000  loss 8.724e-04  0.85 h
+  step    65000  loss 8.707e-04  0.87 h
+  step    66000  loss 8.711e-04  0.88 h
+  step    67000  loss 8.683e-04  0.89 h
+  step    68000  loss 8.664e-04  0.91 h
+  step    69000  loss 8.694e-04  0.92 h
+  step    70000  loss 8.830e-04  0.93 h
+  step    71000  loss 8.605e-04  0.95 h
+  step    72000  loss 8.605e-04  0.96 h
+  step    73000  loss 8.721e-04  0.98 h
+  step    74000  loss 8.765e-04  1.00 h
+  [held-out, integer] step 74288 (1.00 h): +1.4613 dB (camera +0.6205, screen +4.6854, animation +0.1066)  new best
+  step    75000  loss 8.706e-04  1.01 h
+  step    76000  loss 8.723e-04  1.03 h
+  step    77000  loss 8.573e-04  1.04 h
+  step    78000  loss 8.717e-04  1.05 h
+  step    79000  loss 8.686e-04  1.07 h
+  step    80000  loss 8.661e-04  1.08 h
+  step    81000  loss 8.765e-04  1.10 h
+  step    82000  loss 8.678e-04  1.11 h
+  step    83000  loss 8.739e-04  1.13 h
+  step    84000  loss 8.657e-04  1.14 h
+  step    85000  loss 8.625e-04  1.16 h
+  step    86000  loss 8.711e-04  1.17 h
+  step    87000  loss 8.696e-04  1.19 h
+  scales recalibrated (42 of 50, step 87839); clipped before: typical channel 0.120% (bar 1%), worst point 10.279%, worst channel 100.0% (r0 ch3); change per pass x350.00, x84.09, x2.69; loss on fixed crops 8.6119e-04 -> 2.5852e-03 (+200.2%)
+  step    88000  loss 9.321e-04  1.20 h
+  step    89000  loss 1.321e-03  1.22 h
+  step    90000  loss 1.289e-03  1.23 h
+  step    91000  loss 1.305e-03  1.25 h
+  [held-out, integer] step 91250 (1.25 h): +0.0014 dB (camera +0.0017, screen +0.0011, animation +0.0000)

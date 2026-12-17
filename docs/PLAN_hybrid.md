@@ -1029,6 +1029,44 @@ The official run waits for a quiet machine.
   running, so this is not a result.
 - **Not yet tested:** the Chrome launcher for the RTX, because the RTX is training.
 
+**Result (2026-12-17, 20:06–20:11): gate H3 rerun PASSED** (`outputs/p20_hybrid_phase3/`,
+`h3_rerun_verdict.txt`). All six runs are valid, made on a quiet machine with the chain stopped:
+
+| Run | GPU | Model | Dropped (bar < 1%) | Median latency | Unpaced |
+|---|---|---|---|---|---|
+| 720p at 30 frames/s | Intel UHD (gen-12lp), Claude app browser | light v2, 32 channels | **0 of 1,800** | 18.2 ms | 62.2 frames/s |
+| 1080p at 60 frames/s | RTX 5060, Chrome 159 | full v2, 48 channels | **0 of 3,600** | 6.7 ms | 260.5 frames/s |
+| 1080p at 60, reported | RTX 5060, Chrome 159 | the pilot's integer filter | 0 of 3,600 | 6.7 ms | 257.4 frames/s |
+
+- **Decoder.** The probe picked software decode in every run. Per frame, with the copy to the
+  GPU: Intel hardware 8.8 ms against software 1.7 ms; RTX hardware 5.8–16.8 ms against software
+  3.0 ms.
+- **Against phase 1.** Phase 1's Intel run, with the 48-channel filter and hardware decode,
+  dropped 28.1% and reached 31.2 frames/s unpaced.
+- **What this does not show:**
+  - Only this laptop is tested. Its 16-thread CPU does the software decode, so a weaker CPU
+    may not keep up. The check on an Iris Xe or Radeon machine (R7) is still open.
+  - The temporal filter and the upscalers are not covered. They get their own runs if they pass
+    H5 and H7.
+
+**Run note (2026-12-17, 20:03): the restarted upscaler failed its pre-registered check, and the
+chain stays stopped.**
+- **What failed.** The calibration at 10% of the run (step 87,839) came after a gap of about
+  43,000 steps. About five of the first block's middle channels had been silent at the 5%
+  calibration and so were floored at 1% of the live median. They had since come back to life
+  and were 100% clipped (worst point 10.3%; typical channel 0.12%). Freeing them moved the
+  fixed-crop loss by **+200%** (bar 10%). The model died as in the first run: training loss
+  1.3e-3, and held-out gain +0.0014 dB at 1.25 h.
+- **Before that, the run was healthy.** Held-out gain was +1.37, +1.43, +1.43 and +1.46 dB at
+  0.25, 0.5, 0.75 and 1.0 h. Every calibration up to the one at 5% (gaps of 2,000 to 13,000
+  steps) moved the loss by 0.2% or less.
+- **Files.** The chain had just been stopped for the H3 rerun, right after the 1.25 h save, and
+  is not relaunched. The best checkpoint, at 1.0 h (+1.46 dB), is kept in
+  `C:/hybrid_scratch/v2_up_full`. The resume point there holds the dead model and must not be
+  resumed.
+- **Next.** As fixed before the run, the plan is discussed with the user before any further
+  training. The temporal run uses the same trainer, so it waits too.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

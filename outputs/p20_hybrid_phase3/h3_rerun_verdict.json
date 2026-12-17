@@ -1,0 +1,372 @@
+{
+ "bar": "720p >= 30 frames/s with < 1% dropped over 60 s on the Intel GPU (light filter); 1080p >= 60 frames/s, same rule, on the RTX 5060 (full filter); 100 ms display delay, model and decoder rules",
+ "display_delay_ms": 100,
+ "expected": {
+  "streams": {
+   "720p": "689c8db874cf0e4beea9eafdab75a153cea6dd4b86c65252d738c88834820590",
+   "1080p": "9bdaaf034a3587bf2c1cda9f37c0b7bda77c71fbd28b9e93c10e79e8f540cba8"
+  },
+  "sizes": {
+   "720p": [
+    1280,
+    720
+   ],
+   "1080p": [
+    1920,
+    1080
+   ]
+  },
+  "models": {
+   "model_light": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
+   "model_full": "d437daa2a8097a7db2b4c1596952018f5308e20395170f13d075b06d72e70c47",
+   "model": "97ebde6e9ae7342c6d7bfb9c0b0445d6ccc291be8b9e66a0bd08b812fcfafffe"
+  }
+ },
+ "runs": {
+  "h3r_720p_intel": {
+   "valid": true,
+   "problems": [],
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1280,
+    720
+   ],
+   "decoded_size": [
+    1280,
+    720
+   ],
+   "format": "I420",
+   "fps": 30,
+   "frames": 1800,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 30.007151704495534,
+   "latency_median_ms": 18.19999998807907,
+   "latency_p95_ms": 21.30000001192093,
+   "latency_max_ms": 34.90000003576279,
+   "delay_frames": 3,
+   "inflight": 2,
+   "model": {
+    "folder": "model_light",
+    "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
+    "channels": 32,
+    "kind": "filter",
+    "rule": "auto: light filter for 720 lines or less"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": {
+      "frames": 30,
+      "ms_per_frame": 8.813333334525426
+     },
+     "prefer-software": {
+      "frames": 30,
+      "ms_per_frame": 1.6600000003973643
+     }
+    }
+   },
+   "stream": {
+    "url": "/scratch/h3_720p.264",
+    "bytes": 2438796,
+    "sha256": "689c8db874cf0e4beea9eafdab75a153cea6dd4b86c65252d738c88834820590"
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.28495.1 Chrome/156.0.8078.129 Safari/537.36 MSIX",
+   "passed": true
+  },
+  "h3r_720p_intel_unpaced": {
+   "valid": true,
+   "problems": [],
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1280,
+    720
+   ],
+   "decoded_size": [
+    1280,
+    720
+   ],
+   "format": "I420",
+   "fps": 30,
+   "frames": 1800,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 62.16585851048043,
+   "latency_median_ms": 31.599999964237213,
+   "latency_p95_ms": 41.19999998807907,
+   "latency_max_ms": 50.19999998807907,
+   "delay_frames": 3,
+   "inflight": 2,
+   "model": {
+    "folder": "model_light",
+    "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
+    "channels": 32,
+    "kind": "filter",
+    "rule": "auto: light filter for 720 lines or less"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": {
+      "frames": 30,
+      "ms_per_frame": 15.55
+     },
+     "prefer-software": {
+      "frames": 30,
+      "ms_per_frame": 1.6133333325386048
+     }
+    }
+   },
+   "stream": {
+    "url": "/scratch/h3_720p.264",
+    "bytes": 2438796,
+    "sha256": "689c8db874cf0e4beea9eafdab75a153cea6dd4b86c65252d738c88834820590"
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.28495.1 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+  },
+  "h3r_1080p_rtx": {
+   "valid": true,
+   "problems": [],
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "decoded_size": [
+    1920,
+    1080
+   ],
+   "format": "I420",
+   "fps": 60,
+   "frames": 3600,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 60.00930144173539,
+   "latency_median_ms": 6.699999988079071,
+   "latency_p95_ms": 10.199999988079071,
+   "latency_max_ms": 14,
+   "delay_frames": 6,
+   "inflight": 2,
+   "model": {
+    "folder": "model_full",
+    "sha256": "d437daa2a8097a7db2b4c1596952018f5308e20395170f13d075b06d72e70c47",
+    "channels": 48,
+    "kind": "filter",
+    "rule": "auto: light filter for 720 lines or less"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": {
+      "frames": 30,
+      "ms_per_frame": 16.783333333333335
+     },
+     "prefer-software": {
+      "frames": 30,
+      "ms_per_frame": 3.010000000397364
+     }
+    }
+   },
+   "stream": {
+    "url": "/scratch/h3_1080p.264",
+    "bytes": 4045123,
+    "sha256": "9bdaaf034a3587bf2c1cda9f37c0b7bda77c71fbd28b9e93c10e79e8f540cba8"
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+   "passed": true
+  },
+  "h3r_1080p_rtx_unpaced": {
+   "valid": true,
+   "problems": [],
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "decoded_size": [
+    1920,
+    1080
+   ],
+   "format": "I420",
+   "fps": 60,
+   "frames": 3600,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 260.53162926281726,
+   "latency_median_ms": 7.200000047683716,
+   "latency_p95_ms": 10.399999976158142,
+   "latency_max_ms": 16.80000001192093,
+   "delay_frames": 6,
+   "inflight": 2,
+   "model": {
+    "folder": "model_full",
+    "sha256": "d437daa2a8097a7db2b4c1596952018f5308e20395170f13d075b06d72e70c47",
+    "channels": 48,
+    "kind": "filter",
+    "rule": "auto: light filter for 720 lines or less"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": {
+      "frames": 30,
+      "ms_per_frame": 9.186666667461395
+     },
+     "prefer-software": {
+      "frames": 30,
+      "ms_per_frame": 3.2566666662693025
+     }
+    }
+   },
+   "stream": {
+    "url": "/scratch/h3_1080p.264",
+    "bytes": 4045123,
+    "sha256": "9bdaaf034a3587bf2c1cda9f37c0b7bda77c71fbd28b9e93c10e79e8f540cba8"
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+  },
+  "h3r_1080p_rtx_pilot": {
+   "valid": true,
+   "problems": [],
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "decoded_size": [
+    1920,
+    1080
+   ],
+   "format": "I420",
+   "fps": 60,
+   "frames": 3600,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 60.01160224312418,
+   "latency_median_ms": 6.699999988079071,
+   "latency_p95_ms": 10.599999964237213,
+   "latency_max_ms": 13.399999976158142,
+   "delay_frames": 6,
+   "inflight": 2,
+   "model": {
+    "folder": "model",
+    "sha256": "97ebde6e9ae7342c6d7bfb9c0b0445d6ccc291be8b9e66a0bd08b812fcfafffe",
+    "channels": 48,
+    "kind": "filter",
+    "rule": "fixed"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": {
+      "frames": 30,
+      "ms_per_frame": 5.829999999205271
+     },
+     "prefer-software": {
+      "frames": 30,
+      "ms_per_frame": 3.003333334128062
+     }
+    }
+   },
+   "stream": {
+    "url": "/scratch/h3_1080p.264",
+    "bytes": 4045123,
+    "sha256": "9bdaaf034a3587bf2c1cda9f37c0b7bda77c71fbd28b9e93c10e79e8f540cba8"
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+   "passed": true
+  },
+  "h3r_1080p_rtx_pilot_unpaced": {
+   "valid": true,
+   "problems": [],
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell",
+    "device": "",
+    "description": ""
+   },
+   "size": [
+    1920,
+    1080
+   ],
+   "decoded_size": [
+    1920,
+    1080
+   ],
+   "format": "I420",
+   "fps": 60,
+   "frames": 3600,
+   "dropped": 0,
+   "dropped_pct": 0,
+   "throughput_fps": 257.4149815521457,
+   "latency_median_ms": 7.399999976158142,
+   "latency_p95_ms": 10.200000047683716,
+   "latency_max_ms": 17.399999976158142,
+   "delay_frames": 6,
+   "inflight": 2,
+   "model": {
+    "folder": "model",
+    "sha256": "97ebde6e9ae7342c6d7bfb9c0b0445d6ccc291be8b9e66a0bd08b812fcfafffe",
+    "channels": 48,
+    "kind": "filter",
+    "rule": "fixed"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": {
+      "frames": 30,
+      "ms_per_frame": 6.329999999205271
+     },
+     "prefer-software": {
+      "frames": 30,
+      "ms_per_frame": 3
+     }
+    }
+   },
+   "stream": {
+    "url": "/scratch/h3_1080p.264",
+    "bytes": 4045123,
+    "sha256": "9bdaaf034a3587bf2c1cda9f37c0b7bda77c71fbd28b9e93c10e79e8f540cba8"
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+  }
+ },
+ "gates": {
+  "intel": true,
+  "rtx": true
+ },
+ "complete": true,
+ "passed": true
+}

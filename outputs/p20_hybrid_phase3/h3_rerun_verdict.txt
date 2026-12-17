@@ -1,0 +1,7 @@
+GATE H3 RERUN (speed, decision 2c): PASSED
+  h3r_720p_intel: intel gen-12lp, 1280x720@30, 32-ch model_light (f2c5249cbf8d), software decode: 1800 frames, 0 dropped (0.00%), median latency 18.2 ms  -> PASS
+  h3r_720p_intel_unpaced: intel gen-12lp, 1280x720@30, 32-ch model_light (f2c5249cbf8d), software decode: unpaced 62.2 frames/s
+  h3r_1080p_rtx: nvidia blackwell, 1920x1080@60, 48-ch model_full (d437daa2a809), software decode: 3600 frames, 0 dropped (0.00%), median latency 6.7 ms  -> PASS
+  h3r_1080p_rtx_unpaced: nvidia blackwell, 1920x1080@60, 48-ch model_full (d437daa2a809), software decode: unpaced 260.5 frames/s
+  h3r_1080p_rtx_pilot: nvidia blackwell, 1920x1080@60, 48-ch model (97ebde6e9ae7), software decode: 3600 frames, 0 dropped (0.00%), median latency 6.7 ms  -> PASS  (reported)
+  h3r_1080p_rtx_pilot_unpaced: nvidia blackwell, 1920x1080@60, 48-ch model (97ebde6e9ae7), software decode: unpaced 257.4 frames/s
