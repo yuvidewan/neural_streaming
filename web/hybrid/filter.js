@@ -403,7 +403,7 @@ export class IntFilter {
     // the other (a buffer read and written in the same pass is much slower on Intel)
     this.h0 = d.createBuffer({ size: words * 4, usage: S });
     this.h1 = d.createBuffer({ size: words * 4, usage: S });
-    this.corr = d.createBuffer({ size: lw * lh * 24 * 4, usage: S });
+    this.corr = d.createBuffer({ size: lw * lh * 24 * 4, usage: S | GPUBufferUsage.COPY_DST });   // cleared for "off"
     this.outBytes = W * H * 3 / 2;
     this.out = d.createBuffer({ size: this.outBytes, usage: S | GPUBufferUsage.COPY_SRC });
     const frame = new Uint32Array([W, H, lw, lh, layout.nv12 ? 1 : 0, layout.ystride, layout.cstride, layout.coff, layout.voff, w, h, 0]);
@@ -447,8 +447,12 @@ export class IntFilter {
 
   // Encode the filter for the frame already in this.pix. Temporal filter: `prevIsSelf` at the
   // first frame and at IDR frames (the previous frame is then the frame itself); otherwise the
-  // previous call's frame is the previous frame in display order.
-  encode(encoder, { prevIsSelf = false } = {}) {
+  // previous call's frame is the previous frame in display order. `off` (level 15): no network,
+  // the corrections are cleared and only the compose pass runs, so the output is the decoded
+  // frame itself ((p << 8) + 0 + 128) >> 8 = p (the upscaler's: its integer bilinear upscale);
+  // the temporal filter's previous-frame words still advance.
+  encode(encoder, { prevIsSelf = false, off = false } = {}) {
+    if (off) encoder.clearBuffer(this.corr);
     const pass = encoder.beginComputePass();
     const shift = () => {
       pass.setPipeline(this.shift);
@@ -462,11 +466,13 @@ export class IntFilter {
     pass.setBindGroup(0, this.packBG);
     pass.dispatchWorkgroups(Math.ceil(this.lw / 8), Math.ceil(this.lh / 8));
     if (this.shift && self) shift();                  // the previous frame is this one
-    this.layers.forEach((L, i) => {
-      pass.setPipeline(L.pipeline);
-      pass.setBindGroup(0, this.layerBGs[i]);
-      pass.dispatchWorkgroups(Math.ceil(this.lw / this.tile[0]), Math.ceil(this.lh / this.tile[1]));
-    });
+    if (!off) {
+      this.layers.forEach((L, i) => {
+        pass.setPipeline(L.pipeline);
+        pass.setBindGroup(0, this.layerBGs[i]);
+        pass.dispatchWorkgroups(Math.ceil(this.lw / this.tile[0]), Math.ceil(this.lh / this.tile[1]));
+      });
+    }
     pass.setPipeline(this.compose);
     pass.setBindGroup(0, this.composeBG);
     pass.dispatchWorkgroups(Math.ceil(this.outBytes / 4 / 64));

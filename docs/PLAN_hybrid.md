@@ -1340,6 +1340,54 @@ extra in `pyproject.toml`.
   - **Not tested:** 1080p60 and the light filter at 720p (the gate asks for 1080p30), and the
     full v2 filter for screen content (it has the pilot's shape and cost).
 
+**The web player (2026-12-18, phase 3; R12, R18, R20, R22): built and checked frame by frame.**
+- **What it is.** `web/hybrid/player.html` and `player.js`, using `filter.js` and a new
+  `sei.js` (the side message, CRC-32, level tracking).
+  - It decodes the stream with WebCodecs and keeps the faster decoder (decision 2b).
+  - It reads each access unit's side message. A frame without one keeps the last level.
+  - Models are looked up by the message's 4-bit version in `web/hybrid/models.json` (R22):
+    6 = the pilot, 1 = full v2, 2 = light v2, each with its sha256.
+  - In play mode, frames are shown at the stream's rate with the 100 ms display delay. Verify
+    mode hashes every shown frame instead.
+- **The rule for what is shown, the same in the player and in the checker:**
+  - "Trusted" is set at every message: the decoded frame's CRC-32 must equal the message's, and
+    the version must be one the player has. It holds until the next message (R12: a frame whose
+    decode differs from the sender's is not filtered, nor are the frames after it).
+  - Trusted with a level 0 to 14: the filter. Anything else, the decoded frame itself:
+    `filter.js` gained an exact "off" path (the corrections are cleared and only the compose
+    pass runs).
+  - Frames are matched to their access units by timestamp.
+- **Checks:**
+  - **Node** (`tests/test_hybrid_player_js.py`): the JS parser agrees with the sender's on over
+    600 messages, including foreign SEI messages and emulation prevention. CRC-32 equals zlib's
+    for I420 and NV12 layouts with padded strides. Level tracking on a real x264 stream with
+    inserted messages matches. **R20:** 200,000 fuzzed inputs (random, truncated, mutated)
+    through the parser and both access-unit splitters raise nothing. 88 hybrid tests pass.
+  - **Every shown frame** (`scripts/hybrid_player_check.py`, Intel GPU). The reference is
+    independent of the player's code: ffmpeg decoding, the sender's message code, the same rule,
+    and the exact integer filter on the CPU. For every frame it compares the decoded frame,
+    filter-or-plain, the shown frame's SHA-256, the version, the level and the CRC verdict:
+
+    | Stream | Frames | Filtered / plain | Every frame equal |
+    |---|---|---|---|
+    | the first 90 frames of the H6 sender stream (pilot, NVENC, 1080p) | 90 | 15 / 75 | yes |
+    | the same, damaged: frame 4's CRC flipped, frame 61's message names version 9 | 90 | 10 / 80 (frames 4 and 5 plain, filtering back at frame 6; frames 61 to 63 plain) | yes |
+    | light v2 at 720p, a new sender run (x264, Intel GPU) | 90 | 90 / 0 | yes |
+
+  - **Play mode:** 10 s of the light stream at 720p30 on the Intel GPU, with no frames late
+    (0 of 290). The first try had every frame late: the shaders compiled inside the timed loop.
+    The player now loads the stream's models and shows 10 frames before the clock starts, as the
+    H3 bench does.
+- **Not done yet:**
+  - **Containers.** The player reads raw H.264 (Annex B) with the frame rate given on the page.
+    Timestamps from MP4 or MPEG-TS and the audio sync check (R19) are still to come, and with
+    them the demuxer's fuzzing (R20).
+  - **Live input.** The player loads a whole file. Receiving a live stream over the network is
+    not built yet.
+  - **Not tested:** the player on the RTX, the plain fallback without WebGPU (coded, not tested),
+    and an Iris Xe or Radeon PC.
+  - The temporal filter and the upscalers join `models.json` only if they pass H5 or H7.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
