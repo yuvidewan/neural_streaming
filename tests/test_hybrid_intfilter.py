@@ -349,10 +349,26 @@ def test_calibrate_int_floors_a_dead_channel_relative_to_its_layer():
         qi.export_int(qat)                    # the fixed floor overflows the multiplier
     qi.calibrate_int(qat, [batch])
     others = torch.cat([qat.s_r[0, :3], qat.s_r[0, 4:]])
-    assert float(qat.s_r[0, 3]) == pytest.approx(0.01 * float(qat.s_r[0].median()), rel=1e-5)
+    # 1% of the median over the live channels (2026-12-17)
+    assert float(qat.s_r[0, 3]) == pytest.approx(0.01 * float(others.median()), rel=1e-5)
     assert float(qat.s_r[0, 3]) < float(others.min())
     qi.export_int(qat)                        # now it exports (this model's gains are too
                                               # extreme for a fake-quant comparison)
+
+
+def test_calibrate_int_floors_from_the_live_channels_when_most_are_dead():
+    """The upscaler's first run (2026-12-17): more than half of a block's middle channels had
+    stopped firing, the median scale was 0, the floor became 1e-8, a channel that came back was
+    100% clipped and the next calibration grew it x356,000."""
+    qat = calibrated()
+    with torch.no_grad():
+        qat.base.body[0].bias[:5] = -1e4      # 5 of the 8 channels never fire
+    batch = _batch()
+    qi.calibrate_int(qat, [batch])
+    live = qat.s_r[0, 5:]
+    assert float(live.min()) > 1e-6
+    floor = 0.01 * float(live.median())       # the old rule gave 1e-8 here (median of all = 0)
+    assert torch.allclose(qat.s_r[0, :5], torch.full((5,), floor), rtol=1e-5)
 
 
 def test_integer_network_follows_fake_quant_after_calibrate_int():

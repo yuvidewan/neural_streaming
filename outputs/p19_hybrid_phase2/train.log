@@ -2573,3 +2573,308 @@ light: 32 channels, 4320 MAC/pixel, 479671 training frame items, 8.0 h
   step   915000  loss 3.973e-04  8.00 h
   [held-out, integer] step 915531 (8.00 h): +0.2463 dB (camera +0.2434, screen +0.3885, animation +0.1532)
 light done: 915531 steps, best held-out integer gain +0.2543 dB
+[12-16 23:50] train up_full start (attempt 1)
+W1216 23:50:33.197000 2284 Lib\site-packages\torch\utils\flop_counter.py:29] triton not found; flop counting will not work for triton kernels
+  step-0 scales: float model, then integer path (change per pass x9.45, x1.40, x1.26)
+up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
+  [held-out, integer] step 0 (0.00 h): -0.0788 dB (camera -0.0803, screen -0.0684, animation -0.1147)  new best
+  step     1000  loss 1.160e-03  0.01 h
+  step     2000  loss 1.037e-03  0.03 h
+  step     3000  loss 9.961e-04  0.04 h
+  step     4000  loss 9.733e-04  0.06 h
+  scales recalibrated (1 of 15); clipped before: typical channel 0.488% (bar 1%), worst point 19.031%, worst channel 100.0% (r0 ch24); change per pass x185.52, x51.81, x1.72
+  step     5000  loss 1.386e-03  0.07 h
+  step     6000  loss 1.290e-03  0.09 h
+  step     7000  loss 1.237e-03  0.10 h
+  step     8000  loss 1.203e-03  0.12 h
+  scales recalibrated (2 of 15); clipped before: typical channel 62.591% (bar 1%), worst point 52.261%, worst channel 100.0% (r1 ch0); change per pass x3101.78, x4753.05, x354.31
+  step     9000  loss 1.492e-03  0.13 h
+  step    10000  loss 1.311e-03  0.15 h
+  step    11000  loss 1.321e-03  0.16 h
+  step    12000  loss 1.306e-03  0.18 h
+  step    13000  loss 1.323e-03  0.19 h
+  step    14000  loss 1.327e-03  0.21 h
+  step    15000  loss 1.289e-03  0.22 h
+  step    16000  loss 1.322e-03  0.24 h
+  scales recalibrated (3 of 15); clipped before: typical channel 95.326% (bar 1%), worst point 87.143%, worst channel 100.0% (h3 ch23); change per pass x16493436.00, x1245007.00, x275034.41
+  export failed (multiplier too large for the integer format); scales recalibrated, exporting again
+  [held-out, integer] step 16773 (0.25 h): +0.0000 dB (camera +0.0000, screen +0.0000, animation +0.0000)  new best
+  step    17000  loss 1.311e-03  0.25 h
+  step    18000  loss 1.323e-03  0.27 h
+  step    19000  loss 1.312e-03  0.28 h
+  step    20000  loss 1.303e-03  0.30 h
+  step    21000  loss 1.297e-03  0.31 h
+  step    22000  loss 1.314e-03  0.33 h
+  step    23000  loss 1.308e-03  0.34 h
+  step    24000  loss 1.317e-03  0.36 h
+  step    25000  loss 1.306e-03  0.37 h
+  step    26000  loss 1.316e-03  0.39 h
+  step    27000  loss 1.287e-03  0.40 h
+  step    28000  loss 1.296e-03  0.42 h
+  step    29000  loss 1.310e-03  0.43 h
+  step    30000  loss 1.327e-03  0.45 h
+  step    31000  loss 1.296e-03  0.46 h
+  step    32000  loss 1.299e-03  0.48 h
+  scales recalibrated (5 of 15); clipped before: typical channel 100.000% (bar 1%), worst point 99.999%, worst channel 100.0% (h1 ch29); change per pass x1811901.50, x32430722.00, x32430722.00
+  step    33000  loss 1.310e-03  0.49 h
+  export failed (multiplier too large for the integer format); scales recalibrated, exporting again
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 292, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 457, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 422, in main
+    validate()
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 301, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-17 00:27] train up_full start (attempt 2)
+resumed at step 16773, 0.25 h
+up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
+  step    17000  loss 1.315e-03  0.26 h
+  step    18000  loss 1.307e-03  0.27 h
+  step    19000  loss 1.299e-03  0.29 h
+  step    20000  loss 1.298e-03  0.30 h
+  step    21000  loss 1.331e-03  0.32 h
+  step    22000  loss 1.326e-03  0.33 h
+  step    23000  loss 1.324e-03  0.35 h
+  step    24000  loss 1.312e-03  0.36 h
+  step    25000  loss 1.324e-03  0.38 h
+  step    26000  loss 1.312e-03  0.40 h
+  step    27000  loss 1.309e-03  0.41 h
+  step    28000  loss 1.309e-03  0.43 h
+  step    29000  loss 1.306e-03  0.44 h
+  step    30000  loss 1.309e-03  0.46 h
+  step    31000  loss 1.294e-03  0.48 h
+  scales recalibrated (5 of 15); clipped before: typical channel 100.000% (bar 1%), worst point 99.999%, worst channel 100.0% (h1 ch29); change per pass x1811901.50, x32430722.00, x32430722.00
+  step    32000  loss 1.316e-03  0.49 h
+  export failed (multiplier too large for the integer format); scales recalibrated, exporting again
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 292, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 457, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 422, in main
+    validate()
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 301, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-17 00:48] train up_full start (attempt 3)
+resumed at step 16773, 0.25 h
+up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
+  step    17000  loss 1.315e-03  0.26 h
+  step    18000  loss 1.307e-03  0.27 h
+  step    19000  loss 1.299e-03  0.29 h
+  step    20000  loss 1.298e-03  0.30 h
+  step    21000  loss 1.331e-03  0.32 h
+  step    22000  loss 1.326e-03  0.33 h
+  step    23000  loss 1.324e-03  0.35 h
+  step    24000  loss 1.312e-03  0.37 h
+  step    25000  loss 1.324e-03  0.38 h
+  step    26000  loss 1.312e-03  0.40 h
+  step    27000  loss 1.309e-03  0.41 h
+  step    28000  loss 1.309e-03  0.43 h
+  step    29000  loss 1.306e-03  0.44 h
+  step    30000  loss 1.309e-03  0.46 h
+  step    31000  loss 1.294e-03  0.47 h
+  scales recalibrated (5 of 15); clipped before: typical channel 100.000% (bar 1%), worst point 99.999%, worst channel 100.0% (h1 ch29); change per pass x1811901.50, x32430722.00, x32430722.00
+  step    32000  loss 1.316e-03  0.49 h
+  export failed (multiplier too large for the integer format); scales recalibrated, exporting again
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 292, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 457, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 422, in main
+    validate()
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 301, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-17 01:08] train up_full start (attempt 4)
+resumed at step 16773, 0.25 h
+up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
+  step    17000  loss 1.315e-03  0.26 h
+  step    18000  loss 1.307e-03  0.27 h
+  step    19000  loss 1.299e-03  0.29 h
+  step    20000  loss 1.298e-03  0.30 h
+  step    21000  loss 1.331e-03  0.32 h
+  step    22000  loss 1.326e-03  0.33 h
+  step    23000  loss 1.324e-03  0.35 h
+  step    24000  loss 1.312e-03  0.36 h
+  step    25000  loss 1.324e-03  0.38 h
+  step    26000  loss 1.312e-03  0.40 h
+  step    27000  loss 1.309e-03  0.41 h
+  step    28000  loss 1.309e-03  0.43 h
+  step    29000  loss 1.306e-03  0.44 h
+  step    30000  loss 1.309e-03  0.46 h
+  step    31000  loss 1.294e-03  0.47 h
+  scales recalibrated (5 of 15); clipped before: typical channel 100.000% (bar 1%), worst point 99.999%, worst channel 100.0% (h1 ch29); change per pass x1811901.50, x32430722.00, x32430722.00
+  step    32000  loss 1.316e-03  0.49 h
+  export failed (multiplier too large for the integer format); scales recalibrated, exporting again
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 292, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 457, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 422, in main
+    validate()
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\scripts\hybrid_v2_train.py", line 301, in validate
+    tables = qi.export_int(qat)
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 418, in export_int
+    layers[f"body{i}"] = layer(b.body[i], s_h, s_r[blk], film_layer=1 + blk)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 406, in layer
+    m, k = _mk(sw[None, :] * g / so * one)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Aditya\Desktop\Github\Real-Time Neural Video Compression\src\nvc\hybrid\intfilter.py", line 376, in _mk
+    raise ValueError("multiplier too large for the integer format")
+ValueError: multiplier too large for the integer format
+[12-17 01:31] train up_full start (attempt 5)
+resumed at step 16773, 0.25 h
+up_full: 48 channels, 8586 MAC/pixel, 168565 training frame items, 12.0 h
+  step    17000  loss 1.315e-03  0.26 h
+  step    18000  loss 1.307e-03  0.27 h
+  step    19000  loss 1.299e-03  0.29 h
+  step    20000  loss 1.298e-03  0.30 h
+  step    21000  loss 1.331e-03  0.32 h
+  step    22000  loss 1.326e-03  0.34 h
+  step    23000  loss 1.324e-03  0.35 h
+  step    24000  loss 1.312e-03  0.37 h
+  step    25000  loss 1.324e-03  0.38 h
+  step    26000  loss 1.312e-03  0.40 h
+  step    27000  loss 1.309e-03  0.42 h
+  step    28000  loss 1.309e-03  0.43 h
+  step    29000  loss 1.306e-03  0.45 h
+  step    30000  loss 1.309e-03  0.46 h
+  step    31000  loss 1.294e-03  0.48 h
+  scales recalibrated (5 of 15); clipped before: typical channel 100.000% (bar 1%), worst point 99.999%, worst channel 100.0% (h1 ch29); change per pass x1811901.50, x32430722.00, x32430722.00
+  step    32000  loss 1.316e-03  0.50 h
+  export failed (multiplier too large for the integer format); scales recalibrated, exporting again
+  [held-out, integer] step 32290 (0.50 h): +0.0000 dB (camera +0.0000, screen +0.0000, animation +0.0000)
+  step    33000  loss 1.333e-03  0.51 h
+  step    34000  loss 1.307e-03  0.53 h
+  step    35000  loss 1.318e-03  0.54 h
+  step    36000  loss 1.300e-03  0.56 h
+  step    37000  loss 1.308e-03  0.58 h
+  step    38000  loss 1.326e-03  0.59 h
+  step    39000  loss 1.304e-03  0.61 h
+  step    40000  loss 1.284e-03  0.62 h
+  step    41000  loss 1.321e-03  0.64 h
+  step    42000  loss 1.301e-03  0.66 h
+  step    43000  loss 1.280e-03  0.67 h
+  step    44000  loss 1.287e-03  0.69 h
+  step    45000  loss 1.303e-03  0.70 h
+  step    46000  loss 1.320e-03  0.72 h
+  step    47000  loss 1.301e-03  0.74 h

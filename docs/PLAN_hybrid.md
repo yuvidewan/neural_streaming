@@ -908,6 +908,74 @@ are untouched. Before the upscaler trains again, the cause is found and fixed in
 addendum, and the restarted run is checked at its first 0.25 h. The temporal run uses the same
 trainer, so it is checked the same way. Nothing else changed.
 
+**Fourth addendum to amendment 1b (2026-12-17, after the broken upscaler run and before its
+restart): the cause and the fix.** No bar changes.
+
+*Correction to the run note above:* the four recalibrations came at 0.5, 1, 2 and 4% of the run
+(steps 4,058, 8,055, 16,101 and 31,030), not at 5, 10, 20 and 40%.
+
+*What went wrong.* I ran the upscaler again from scratch (same seed, data and code) in short,
+instrumented runs that log what each calibration does to the scales, the int8 weights and the
+loss on fixed crops:
+- **The model came to depend on clipping.** A value past its clamp gets no gradient, so it
+  drifts unchecked between calibrations. By step 4,000, 14.5% of the values at one point were
+  past their clamp. With the clamps the loss on fixed crops was 1.05e-3; without them it was
+  2.28e-3, worse than plain bilinear (1.44e-3).
+- **The recalibration was a shock.** Wider clamps let those values through, and the loss more
+  than doubled (1.05e-3 to 2.30e-3). After that, the last residual stream went negative
+  everywhere. The ReLU before the tail then passed nothing, so no layer got a gradient again:
+  the last two layers' weights stopped changing at step 4,000.
+- **Then the runaway.** The next calibration found 93% of a typical channel past its clamp and
+  took the loss on fixed crops to 6.9e-2. From then on the scales chased dead and runaway
+  values, up to ×32 million.
+- **A second flaw: the floor for dead channels.** A channel that never fires got 1% of the
+  median scale over all channels of its tensor. In one test more than half of a block's middle
+  channels had stopped firing, so the median was 0 and the floor became 1e-8. A channel that
+  came back to life was then 100% clipped, and the next calibration grew it ×356,000.
+
+The filters took the same kind of early shocks (×385 and ×1,050 at full v2's first
+calibrations) but never fell into the dead state, so this was luck as much as design.
+
+*What was tested* (each run from scratch, the upscaler's settings):
+
+| Calibrations | Dead-channel floor | Result |
+|---|---|---|
+| at steps 4,000 and 8,000 (as in the broken run) | old | the failure, reproduced |
+| at step 4,000 | 1% of the live channels' median | still failed at step 4,000: loss 1.04e-3 to 1.70e-3, last layers frozen |
+| every 250 steps to 8,000, then at 10,000, 12,000 and 14,000 | 1% of the live channels' median | no failure: from step 1,000 on, the worst point had 0.03–0.06% of its values past the clamp, no calibration moved the fixed-crop loss by more than 0.1%, the paths with and without clamps agreed, and the training loss reached 9.2e-4 at step 14,000 (the broken run: 9.7e-4 at 4,000, then stuck at 1.3e-3) |
+
+*The fix* (set before the restart):
+- **Calibrations by step at the start:** every 250 steps to 4,000, every 500 to 8,000, every
+  1,000 to 16,000 and every 2,000 to 32,000. That is 40 calibrations of about 12 s each, about
+  8 minutes of wall time, not counted in the training hours. After them, every 5% of the run
+  until 50%, as before. These replace the 0.5, 1, 2, 3 and 4% points of the third addendum.
+- **Dead-channel floor:** 1% of the median over the tensor's live channels.
+- **A new log line:** each calibration logs the loss on four fixed training batches just before
+  and just after it, so a shock shows at once.
+- **Old saves:** a run saved under the old schedule cannot resume. The trainer stops and asks
+  for a fresh start.
+- **Counting:** a recalibration after a failed export no longer counts toward the schedule. In
+  the broken run it had made the trainer skip the 3% point.
+- **Unchanged:** integer-aware from step 0, the quantile, data, hours, held-out rule and every
+  gate bar. Full v2 and light v2 are finished and not affected. The temporal filter (gate H5) and
+  the light upscaler use the same trainer, so they get the same schedule.
+
+A smoke run of the fixed trainer (0.02 h, from scratch) went through every new code path: 15
+calibrations, the integer export, and a held-out integer gain of +0.89 dB after 1,381 steps.
+That shows the code works, not that the run stays stable.
+
+*Restart and early checks* (fixed before the restart):
+- The upscaler starts again from scratch, 12 h, through `run_h5h7.sh` as decided on
+  2026-12-16. The broken run stays set aside.
+- **At the 0.25 h check:**
+  - the held-out integer gain is above 0 dB and the export works;
+  - after step 1,000, no calibration moved the fixed-crop loss by more than 10%;
+  - the typical channel past its clamp is at most 1% (the clipping bar of 2026-12-10).
+- **From then until the last calibration (at 50% of the run):** every calibration must still meet
+  the last two points.
+- If any check fails, the chain is stopped and the plan is discussed with the user.
+- The temporal run gets the same checks.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

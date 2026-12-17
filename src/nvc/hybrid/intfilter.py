@@ -298,8 +298,11 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
     clamp early in the network that moves is seen by the layers after it.
 
     A channel that is (nearly) always zero gets `rel_floor` times the median scale of its
-    tensor. The fixed floor of `calibrate` (1e-4) let a dead channel's requant multiplier
-    pass 2^14 once the layer's weights were large, and the integer export failed."""
+    tensor's live channels. The fixed floor of `calibrate` (1e-4) let a dead channel's requant
+    multiplier pass 2^14 once the layer's weights were large, and the integer export failed.
+    The median is taken over live channels only (2026-12-17): when more than half of a tensor's
+    channels had stopped firing, the median of all of them was 0, the floor became 1e-8, and a
+    channel that came back to life was 100% clipped until the next calibration grew it x356,000."""
     gen = torch.Generator().manual_seed(0)
     c = qat.s_h.numel()
 
@@ -314,7 +317,9 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
         if t.shape[1] > 4 * per_channel:
             t = t[:, torch.randperm(t.shape[1], generator=gen)[:4 * per_channel]]
         s = torch.quantile(t, quantile, dim=1) / ACT_MAX
-        return s.clamp_min(max(float(s.median()) * rel_floor, 1e-8))
+        live = s > 0
+        median = float(s[live].median()) if live.any() else 0.0
+        return s.clamp_min(max(median * rel_floor, 1e-8))
 
     changes = []
     clipped = []                                    # first pass: share past each clamp
