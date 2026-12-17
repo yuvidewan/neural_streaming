@@ -1238,6 +1238,29 @@ are the gate table's and do not change.
   would need a new package (`wgpu`), a download the user decides on. That would be an
   engine change, not a change to the bars.
 
+**Smoke run (2026-12-17, 23:08): the PyTorch sender is far too slow, so the official H6 run was
+not made.**
+- **The pause.** The chain was paused right after the upscaler's 1.5 h save (+1.46 dB) and
+  restarted at 23:09, resuming at step 108,565.
+- **Smoke run.** A 5 s paced run on the RTX with no load (not the gate run) worked end to end:
+  150 frames; the player check found 0 CRC mismatches and matching levels; NVENC delivered each
+  access unit about 47 ms after capture; 6,270 kbit/s. But it sent only **5.2 frames/s**: the
+  level rule took **157 ms per frame** (median; p99 284 ms), so latency grew to 24 s.
+- **Profile** (the pilot at 1080p):
+
+  | What | Time |
+  |---|---|
+  | the integer filter, 1 level | 71 ms |
+  | the integer filter, 3 levels | 236 ms |
+  | one convolution, 3 levels: copying the 3x3 neighbourhoods (34 ms) and an int8 matrix product | about 26 ms, 8 per frame |
+  | one rescale step in the fast form | 4.4 ms |
+
+  PyTorch has no fused integer convolution, so this path cannot reach the roughly 10 ms that
+  three levels need on a half-loaded GPU.
+- **Not a gate result.** The official run would certainly fail, so it was not made. The stop
+  rule applies: the way to make the sender fast is decided with the user. The bars stay as
+  written.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
