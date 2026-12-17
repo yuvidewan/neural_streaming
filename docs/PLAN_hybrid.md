@@ -1147,6 +1147,27 @@ all 4,992 frames in the Claude app's browser (Intel UHD, gen-12lp).
   not.
 - **Decoding unchanged.** The decoded frames under full v2 equal gate H2's decode.
 
+**Result (2026-12-17, 22:33): the bit-exactness check PASSED** (`outputs/p20_hybrid_phase3/`,
+`bitexact_verdict.txt`).
+
+| Model | Frames | Intel UHD: decode / filter mismatches | RTX 5060: decode / filter mismatches | Frames where the GPUs differ |
+|---|---|---|---|---|
+| pilot (camera, above 720 lines) | 4,992 at 1080p | 0 / 0 | 0 / 0 | 0 |
+| full v2 (screen and animation, above 720 lines) | 4,992 at 1080p | 0 / 0 | 0 / 0 | 0 |
+| light v2 (720 lines or less) | 4,992 at 720p | 0 / 0 | 0 / 0 | 0 |
+
+- **Setup.** The Intel GPU ran in the Claude app's browser (Chromium 156), the RTX in Chrome 159.
+  The reference ran on CUDA during a pause of the H5/H7 chain.
+- **The pause.** The chain was stopped right after the upscaler's 1.0 h save (21:42), restarted
+  at 22:33, and resumed at step 73,115.
+- **The upscaler up to the pause.** Before the pause, 56 calibrations after step 1,000 were all
+  within the checks: the typical channel was at most 0.081%, the worst single channel 1.5%, and
+  the loss moved between −0.4% and +0.1%. Held-out rose from +1.36 to +1.44 dB from 0.25 to
+  1.0 h.
+- **What this does not cover.**
+  - The Iris Xe or Radeon machine (R7, R9) is still open.
+  - The temporal filter and the upscalers are checked only if they pass H5 or H7.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
