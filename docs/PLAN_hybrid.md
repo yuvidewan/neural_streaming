@@ -1139,6 +1139,14 @@ points at 1080p for full and temporal v2, and the 720p points for light v2".
   need the RTX, so they wait for a pause of the H5/H7 chain of about 30 to 40 minutes. The user
   decides when.
 
+*Progress (2026-12-17, 21:26): the Intel pages are done.* All three models produced hashes for
+all 4,992 frames in the Claude app's browser (Intel UHD, gen-12lp).
+- **Not yet the verdict.** The reference comparison and the RTX pages are still to come.
+- **Pilot unchanged since H2.** Its hashes equal gate H2's, which were checked against the
+  reference, on all 4,992 frames. The browser code changed since H2, but the pilot's output did
+  not.
+- **Decoding unchanged.** The decoded frames under full v2 equal gate H2's decode.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
