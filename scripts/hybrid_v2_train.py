@@ -3,10 +3,11 @@ light and temporal filters and the full and light 2x upscalers.
 
 Integer-aware from step 0: the model is a `QATFilter` (fake quantisation exactly as in the H2
 fine-tune) on a freshly initialised `PostFilter`. Activation scales are calibrated per channel
-(quantile 0.9999) on fixed training crops (seed 7) at step 0, densely by step until step 32,000
-(`dense_calibration_steps`, since 2026-12-17), and at every 5% of the run until 50%, then
-frozen; each calibration logs the loss on fixed crops just before and after it. Adam 5e-4, x0.1 at 75% of the hours, batch 32, crops of 256, seed 0, gradient
-clipping at 1. The checkpoint is the best on held-out crops scored every 15 minutes by the exact
+(quantile 0.9999) on fixed training crops (seed 7) at step 0, densely by step until step 32,000,
+then every 2,000 steps until 50% of the run, then frozen (`calibration_due`, since 2026-12-17;
+the filters full and light v2 were trained under the older schedule: 0.5-4% and every 5% of the
+run); each calibration logs the loss on fixed crops just before and after it. Adam 5e-4, x0.1
+at 75% of the hours, batch 32, crops of 256, seed 0, gradient clipping at 1. The checkpoint is the best on held-out crops scored every 15 minutes by the exact
 integer reference. Batches draw 70% camera, 15% screen and 15% animation frames (addendum).
 The run resumes from its last 15-minute save after a stop.
 
@@ -53,13 +54,15 @@ DEFAULT_PAIRS = {"filter": Path("D:/hybrid_pairs"), "temporal": Path("D:/hybrid_
 GROUPS = FILTER_GROUPS
 KIND = "filter"
 LR, DECAY_AT, BATCH, CROP, QUANTILE = 5e-4, 0.75, 32, 256, 0.9999
-CALIB_EVERY, CALIB_UNTIL = 0.05, 0.50
+CALIB_UNTIL = 0.50                 # share of the run's hours after which the scales are frozen
+DENSE_UNTIL, CALIB_EVERY_STEPS = 32000, 2000
+CALIBRATION_SCHEDULE = "dense to step 32,000, then every 2,000 steps to 50% (2026-12-17b)"
 
 
 def dense_calibration_steps() -> list[int]:
     """Calibrations by step early on, when the activations move fastest (2026-12-17): every 250
-    steps to 4,000, every 500 to 8,000, every 1,000 to 16,000, every 2,000 to 32,000. Then the
-    time points every 5% of the run until 50%.
+    steps to 4,000, every 500 to 8,000, every 1,000 to 16,000, every 2,000 to 32,000. After that,
+    every 2,000 steps until 50% of the run (`calibration_due`).
 
     A clipped value gets no gradient, so between calibrations the values past a clamp drift
     unchecked and the model comes to depend on the clipping. The first upscaler run (2026-12-16)
@@ -71,12 +74,26 @@ def dense_calibration_steps() -> list[int]:
     stayed near 0.05% and no calibration moved the loss (diagnosis, 2026-12-17)."""
     out: list[int] = []
     for every, start, until in ((250, 0, 4000), (500, 4000, 8000), (1000, 8000, 16000),
-                                (2000, 16000, 32000)):
+                                (2000, 16000, DENSE_UNTIL)):
         out += list(range(start + every, until + 1, every))
     return out
 
 
 CALIB_STEPS = frozenset(dense_calibration_steps())
+
+
+def calibration_due(step: int, seconds: float, budget: float) -> bool:
+    """A scheduled calibration at this step: the dense steps to 32,000, then every 2,000 steps,
+    while the run is under 50% of its hours (then the scales are frozen).
+
+    The restarted upscaler (2026-12-17) calibrated every 5% of the run after step 32,000, i.e.
+    every 40,000-odd steps. Calibrations 2,000 to 13,000 steps apart all moved the loss by 0.2%
+    or less; the first one after a 43,000-step gap freed five channels that had come back to
+    life 100% clipped, moved the loss +200% and killed the model (user's decision: every 2,000
+    steps until 50%)."""
+    if seconds >= CALIB_UNTIL * budget:
+        return False
+    return step in CALIB_STEPS or (step > DENSE_UNTIL and step % CALIB_EVERY_STEPS == 0)
 SHOCK_CROPS = 4                    # batches of fixed training crops, loss before/after calibrations
 LOADER_RESTARTS = 20
 VALIDATE_MINUTES = 15
@@ -281,12 +298,10 @@ def main() -> int:
     params = [p for p in qat.parameters() if p.requires_grad]
     optimizer = torch.optim.Adam(params, lr=LR)
     budget = hours * 3600
-    calib_at = [k * CALIB_EVERY * budget for k in range(1, int(CALIB_UNTIL / CALIB_EVERY) + 1)]
-    calib_total = len(CALIB_STEPS) + len(calib_at)
     state = {"model": args.model, "channels": spec["channels"], "hours": hours, "seconds": 0.0,
              "step": 0, "validation": [], "best": -math.inf, "calibrations": [],
-             "scheduled_calibrations": 0, "time_calibrations": 0, "macs_per_pixel": None,
-             "calibration_schedule": "dense steps (2026-12-17)"}
+             "scheduled_calibrations": 0, "scales_frozen": False, "macs_per_pixel": None,
+             "calibration_schedule": CALIBRATION_SCHEDULE}
     resume = out / "resume.pt"
     batches = calibration_batches(args.pairs, device)
     shock = shock_batches(args.pairs, device)
@@ -297,9 +312,9 @@ def main() -> int:
         qat.s_r.copy_(saved["s_r"])
         optimizer.load_state_dict(saved["optimizer"])
         state = saved["state"]
-        if state.get("calibration_schedule") != "dense steps (2026-12-17)":
-            # a run started under the old schedule (0.5-4% of the run, then every 5%) cannot be
-            # carried on under this one: the upscaler run of 2026-12-16 broke under it
+        if state.get("calibration_schedule") != CALIBRATION_SCHEDULE:
+            # a run started under an older schedule cannot be carried on under this one: both
+            # upscaler runs (2026-12-16 and 2026-12-17) broke under theirs
             raise SystemExit(f"{resume} was saved under the old calibration schedule; start the "
                              "run again from scratch")
         print(f"resumed at step {state['step']}, {state['seconds'] / 3600:.2f} h", flush=True)
@@ -455,14 +470,14 @@ def main() -> int:
                   flush=True)
             loss_sum.zero_()
             loss_n = 0
-        # the scheduled calibrations: dense by step early on, then by time (a recalibration after
-        # a failed export is logged in the same list but does not count here)
-        due_time = state["time_calibrations"] < len(calib_at) \
-            and state["seconds"] >= calib_at[state["time_calibrations"]]
-        if due_time or state["step"] in CALIB_STEPS:
-            while state["time_calibrations"] < len(calib_at) \
-                    and state["seconds"] >= calib_at[state["time_calibrations"]]:
-                state["time_calibrations"] += 1
+        # the scheduled calibrations (`calibration_due`; a recalibration after a failed export is
+        # logged in the same list but does not count here)
+        if not state["scales_frozen"] and state["seconds"] >= CALIB_UNTIL * budget:
+            state["scales_frozen"] = True
+            print(f"  scales frozen at step {state['step']} ({state['seconds'] / 3600:.2f} h, "
+                  f"{100 * CALIB_UNTIL:.0f}% of the run) after {state['scheduled_calibrations']} "
+                  f"scheduled calibrations", flush=True)
+        if calibration_due(state["step"], state["seconds"], budget):
             before = fixed_loss(qat, shock)
             info = qi.calibrate_int(qat.eval(), batches, quantile=QUANTILE)
             qat.train()
@@ -475,8 +490,8 @@ def main() -> int:
                                           "clipped_worst_channel": info["clipped_worst_channel"],
                                           "loss_before": before, "loss_after": after})
             wc = info["clipped_worst_channel"]
-            print(f"  scales recalibrated ({state['scheduled_calibrations']} of {calib_total}, "
-                  f"step {state['step']}); clipped before: typical channel "
+            print(f"  scales recalibrated ({state['scheduled_calibrations']}, step {state['step']}, "
+                  f"{state['seconds'] / 3600:.2f} h); clipped before: typical channel "
                   f"{100 * info['clipped_median']:.3f}% (bar 1%), worst point "
                   f"{100 * info['clipped_before']:.3f}%, worst channel {100 * wc['share']:.1f}% "
                   f"({wc['point']} ch{wc['channel']}); change per pass "

@@ -297,12 +297,19 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
     that is too large shrinks. Each pass starts from the scales of the one before, so a
     clamp early in the network that moves is seen by the layers after it.
 
-    A channel that is (nearly) always zero gets `rel_floor` times the median scale of its
-    tensor's live channels. The fixed floor of `calibrate` (1e-4) let a dead channel's requant
-    multiplier pass 2^14 once the layer's weights were large, and the integer export failed.
-    The median is taken over live channels only (2026-12-17): when more than half of a tensor's
-    channels had stopped firing, the median of all of them was 0, the floor became 1e-8, and a
-    channel that came back to life was 100% clipped until the next calibration grew it x356,000."""
+    A quiet channel, one whose scale comes out below `rel_floor` times the median scale of its
+    tensor's live channels (those above `rel_floor` times its largest scale), a channel that
+    never fires included, gets that median scale: if it comes back to life it has a typical
+    channel's headroom. History:
+    - the fixed floor of `calibrate` (1e-4) let a dead channel's requant multiplier pass 2^14 once
+      the layer's weights were large, and the integer export failed (2026-12-10);
+    - a floor of 1% of the median over all channels became 1e-8 when more than half of a tensor's
+      channels had stopped firing, and a channel that came back was 100% clipped until the next
+      calibration grew it x356,000 (2026-12-17);
+    - a floor of 1% of the live median still left a quiet channel that came back to life 100%
+      clipped until the next calibration; after a gap of 43,000 steps, five such channels freed
+      at once moved the loss +200% and killed the upscaler (2026-12-17, user's decision: the
+      median floor)."""
     gen = torch.Generator().manual_seed(0)
     c = qat.s_h.numel()
 
@@ -317,9 +324,12 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
         if t.shape[1] > 4 * per_channel:
             t = t[:, torch.randperm(t.shape[1], generator=gen)[:4 * per_channel]]
         s = torch.quantile(t, quantile, dim=1) / ACT_MAX
-        live = s > 0
-        median = float(s[live].median()) if live.any() else 0.0
-        return s.clamp_min(max(median * rel_floor, 1e-8))
+        top = float(s.max())
+        if top <= 0:
+            return s.clamp_min(1e-8)
+        live = s > rel_floor * top        # nearly silent channels must not pull the median down
+        median = float(s[live].median())
+        return torch.where(s < median * rel_floor, torch.full_like(s, median), s)
 
     changes = []
     clipped = []                                    # first pass: share past each clamp

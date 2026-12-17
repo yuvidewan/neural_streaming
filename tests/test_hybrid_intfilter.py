@@ -349,9 +349,8 @@ def test_calibrate_int_floors_a_dead_channel_relative_to_its_layer():
         qi.export_int(qat)                    # the fixed floor overflows the multiplier
     qi.calibrate_int(qat, [batch])
     others = torch.cat([qat.s_r[0, :3], qat.s_r[0, 4:]])
-    # 1% of the median over the live channels (2026-12-17)
-    assert float(qat.s_r[0, 3]) == pytest.approx(0.01 * float(others.median()), rel=1e-5)
-    assert float(qat.s_r[0, 3]) < float(others.min())
+    # the median over the live channels (2026-12-17): a typical channel's headroom
+    assert float(qat.s_r[0, 3]) == pytest.approx(float(others.median()), rel=1e-5)
     qi.export_int(qat)                        # now it exports (this model's gains are too
                                               # extreme for a fake-quant comparison)
 
@@ -367,8 +366,26 @@ def test_calibrate_int_floors_from_the_live_channels_when_most_are_dead():
     qi.calibrate_int(qat, [batch])
     live = qat.s_r[0, 5:]
     assert float(live.min()) > 1e-6
-    floor = 0.01 * float(live.median())       # the old rule gave 1e-8 here (median of all = 0)
-    assert torch.allclose(qat.s_r[0, :5], torch.full((5,), floor), rtol=1e-5)
+    med = float(live.median())                # the first rule gave 1e-8 here (median of all = 0)
+    assert torch.allclose(qat.s_r[0, :5], torch.full((5,), med), rtol=1e-5)
+
+
+def test_calibrate_int_gives_a_quiet_channel_the_typical_scale():
+    """A channel far below its tensor's typical scale (here 1e-4 of it) gets the median, so a
+    channel that comes back to life is not 100% clipped until the next calibration."""
+    qat = calibrated()
+    batch = _batch()
+    qi.calibrate_int(qat, [batch])
+    b = qat.base
+    with torch.no_grad():
+        b.body[0].weight[2].mul_(1e-4)           # channel 2 of the block's middle: nearly silent
+        b.body[0].bias[2] = 0.0
+        film = b.film.weight.view(LEVELS, b.film_layers, 2, -1)
+        film[:, 1, 1, 2] = 0.0                   # and no per-level shift keeping it alive
+    qi.calibrate_int(qat, [batch])
+    others = torch.cat([qat.s_r[0, :2], qat.s_r[0, 3:]])
+    assert float(qat.s_r[0, 2]) == pytest.approx(float(others.median()), rel=1e-5)
+    assert float(others.min()) >= 0.01 * float(others.median())   # live channels keep their own
 
 
 def test_integer_network_follows_fake_quant_after_calibrate_int():

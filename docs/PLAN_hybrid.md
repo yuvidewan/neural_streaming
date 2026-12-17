@@ -1067,6 +1067,35 @@ chain stays stopped.**
 - **Next.** As fixed before the run, the plan is discussed with the user before any further
   training. The temporal run uses the same trainer, so it waits too.
 
+**Decision (the user, 2026-12-17, after the second upscaler failure): the median floor, and a
+calibration every 2,000 steps until 50%.** Both are set before the restart, and no bar changes.
+- **Quiet channels.** A channel whose scale comes out below 1% of the median of its tensor's
+  live channels gets that median. A silent channel counts as quiet too. Live channels are those
+  above 1% of the tensor's largest scale, so many nearly silent channels cannot drag the median
+  down. A channel that comes back to life then has a typical channel's headroom; under the old
+  rule it was 100% clipped until the next calibration.
+- **Schedule.** As before: every 250 steps to 4,000, every 500 to 8,000, every 1,000 to 16,000
+  and every 2,000 to 32,000. Then **every 2,000 steps until 50% of the run's hours**, instead of
+  every 5% of the run, after which the scales are frozen. The longest gap is 2,000 steps
+  (previously about 43,000). This means about 200 calibrations of about 12 s each, roughly
+  40 minutes of wall time, not counted in the training hours.
+- **The trainer logs** the step where the scales freeze. A save made under an older schedule
+  refuses to resume.
+- **Same recipe for the temporal filter and the light upscaler.** Full and light v2 keep the
+  models they trained under the older schedule.
+- **Checks done before the restart:**
+  - 55 hybrid tests pass, including new ones for the quiet-channel rule and the schedule;
+  - a 0.02 h smoke run from scratch went through the new schedule and the freeze, exported,
+    and reached +0.70 dB. That checks the code, not stability.
+- **Restart from scratch.** The failed run is set aside as
+  `C:/hybrid_scratch/v2_up_full_run2_discarded`, with its 1.0 h checkpoint (+1.46 dB) inside.
+- **Early checks, as before:**
+  - at 0.25 h, a held-out integer gain above 0 dB, and the export works;
+  - after step 1,000, no calibration moves the fixed-crop loss by more than 10%, and the typical
+    channel past its clamp stays at most 1%.
+  These are checked until the scales freeze at 50% of the run. If any fails, the chain stops
+  and the plan is discussed with the user.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
