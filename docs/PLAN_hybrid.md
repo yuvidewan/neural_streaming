@@ -1096,6 +1096,18 @@ calibration every 2,000 steps until 50%.** Both are set before the restart, and 
   These are checked until the scales freeze at 50% of the run. If any fails, the chain stops
   and the plan is discussed with the user.
 
+**Run note (2026-12-17, 20:51): the third upscaler run passed its 0.25 h check.** The chain
+restarted at 20:27, from scratch.
+- **Held-out.** At 0.25 h (step 17,979) the integer gain over bilinear is **+1.36 dB** (camera
+  +0.57, screen +4.28, animation +0.09), and the export works.
+- **Before step 1,000** the bumps were +10.8%, +21.8% and +4.0% at steps 250, 500 and 750. The
+  check does not count these.
+- **After step 1,000**, in all 29 calibrations, the typical channel past its clamp was at most
+  0.081%, and the fixed-crop loss moved between −0.3% and +0.1%. No channel came back to life
+  fully clipped; the second run still had +3% and +9% bumps at steps 1,000 and 1,250.
+- **From now on**, the watcher stops the chain itself if a check fails, until the scales freeze
+  at 50% of the run.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
