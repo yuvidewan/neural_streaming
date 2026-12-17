@@ -1,32 +1,38 @@
-// The web player (docs/PLAN_hybrid.md, "What gets built: Receiver"; R12, R18, R22).
+// The web player (docs/PLAN_hybrid.md, "What gets built: Receiver"; R12, R18, R19, R20, R22).
 //
-//   player.html?stream=/scratch/x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
-//              [&seconds=60][&mode=play|verify][&name=N]
+//   player.html?stream=/scratch/x.ts|x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
+//              [&seconds=60][&mode=play|verify][&audio=0][&name=N]
 //
-// The browser decodes the H.264 stream (WebCodecs; at start-up it decodes the first 30 frames in
-// hardware and in software and keeps the faster, decision 2b). Each access unit's side message
-// (web/hybrid/sei.js) names the model version, the level and the CRC-32 of the decoded frame; a
-// frame without one keeps the last level. The rule for what is shown, frame by frame:
+// Input: MPEG-TS (web/hybrid/ts.js: H.264 + AAC, timestamps from the container, R19) or raw
+// H.264 (Annex B; timestamps made from `fps`). The browser decodes the video (WebCodecs; at
+// start-up it decodes the first 30 frames in hardware and in software and keeps the faster,
+// decision 2b). Each access unit's side message (web/hybrid/sei.js) names the model version, the
+// level and the CRC-32 of the decoded frame; a frame without one keeps the last level. What is
+// shown, frame by frame:
 //   - "trusted" is set at every access unit with a message: its decoded frame's CRC-32 equals
 //     the message's and the version is one the player has (models.json); it stays until the next
-//     message (R12: a frame whose decode differs from the sender's is never filtered, nor are the
-//     frames after it until a message checks out again);
+//     message (R12);
 //   - trusted and level 0..14: the integer filter of that version at that level (WebGPU);
 //   - otherwise (no message yet, level 15 "off", CRC mismatch, unknown version, no WebGPU): the
 //     decoded frame itself.
 // Frames are matched to their access units by timestamp, so decode and display order may differ.
-// play: frames are shown at the stream's rate, a fixed `delay` frame times after they arrive (the
-// H3 protocol: 100 ms at 30 frames/s), late frames counted. verify: every frame is filtered, read
-// back and hashed (SHA-256 of the decoded and of the shown I420 frame), for
-// scripts/hybrid_player_check.py. Results are POSTed to /result?name=N (web/hybrid/serve.py).
+// play: a frame "arrives" at its PTS slot and is shown `delay` frame times later (100 ms at
+// 30 frames/s, the H3 protocol): filtered frames wait in a ring of GPU buffers until then; a frame
+// not ready by then is shown when ready and counted late. Audio (AAC) is decoded and scheduled on
+// the audio clock for the same instants (PTS slot + delay), using the audio clock's output
+// timestamps, so the delay the filter needs moves sound and picture together; the page measures
+// how far each frame's draw is from its audio. verify: every frame is filtered, read back and
+// hashed for scripts/hybrid_player_check.py. Results are POSTed to /result?name=N.
 
 import { IntFilter, accessUnits, codecString } from "./filter.js";
 import { readSide, LevelTracker, frameCrc, OFF } from "./sei.js";
+import { demuxTS, isTS } from "./ts.js";
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const log = (s) => { $("log").textContent += s + "\n"; };
 const status = (s) => { $("status").textContent = s; };
+const RING = 4;
 
 async function post(name, body) {
   await fetch(`/result?name=${encodeURIComponent(name)}`, { method: "POST", body: JSON.stringify(body) });
@@ -72,8 +78,6 @@ function makeDecoder(codec, onFrame, hw) {
   return decoder;
 }
 
-// decision 2b: decode the first 30 frames both ways, each copied out as it comes (open frames
-// stall a hardware decoder), keep the decoder with the shorter time per frame
 async function probeDecoder(codec, units) {
   const times = {};
   const n = Math.min(30, units.length);
@@ -108,24 +112,78 @@ class Models {
     if (!this.cache.has(version)) this.cache.set(version, await IntFilter.create(this.device, this.table[String(version)].folder));
     return this.cache.get(version);
   }
-  async any() {            // for the plain picture ("off" path): any model will do
+  async any() {
     const v = this.cache.size ? this.cache.keys().next().value : Number(Object.keys(this.table)[0]);
     return this.get(v);
   }
 }
 
+// the stream: access units with 90 kHz timestamps, and the audio if any
+function loadStream(bytes, fps) {
+  if (isTS(bytes)) {
+    const d = demuxTS(bytes);
+    if (!d.video.length) throw new Error("no H.264 stream in the MPEG-TS");
+    return { container: "mpegts", units: d.video.map((v) => ({ data: v.data, key: v.key, pts: v.pts })),
+             audio: d.audio, audioConfig: d.audioConfig, codec: codecString(d.video[0].data) };
+  }
+  const units = accessUnits(bytes).map((u, i) => ({ ...u, pts: Math.round(i * 90000 / fps) }));
+  return { container: "annexb", units, audio: [], audioConfig: null, codec: codecString(bytes) };
+}
+
+// decode the whole audio track to AudioBuffers [{ pts, buffer }] (WebCodecs AudioDecoder)
+async function decodeAudio(ctx, audio, config) {
+  const pending = [];
+  const decoder = new AudioDecoder({
+    output: (data) => {
+      const buf = ctx.createBuffer(data.numberOfChannels, data.numberOfFrames, data.sampleRate);
+      for (let c = 0; c < data.numberOfChannels; c++) {
+        const plane = new Float32Array(data.numberOfFrames);
+        data.copyTo(plane, { planeIndex: c, format: "f32-planar" });
+        buf.copyToChannel(plane, c);
+      }
+      pending.push({ ts: data.timestamp, buffer: buf });
+      data.close();
+    },
+    error: (e) => log(`audio decode error: ${e.message}`) });
+  decoder.configure({ codec: "mp4a.40.2", sampleRate: config.sampleRate, numberOfChannels: config.channels,
+                      description: config.description });
+  for (const a of audio) {
+    decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: Math.round(a.pts * 1e6 / 90000), data: a.data }));
+  }
+  await decoder.flush();
+  decoder.close();
+  return pending.map((p) => ({ pts: Math.round(p.ts * 90000 / 1e6), buffer: p.buffer }));
+}
+
+async function startAudio(sampleRate) {
+  const ctx = new AudioContext({ sampleRate, latencyHint: "interactive" });
+  if (ctx.state !== "running") { try { await ctx.resume(); } catch (e) { /* needs a gesture */ } }
+  if (ctx.state !== "running") {
+    status("click the page to start (the browser needs a click before it plays sound)");
+    await new Promise((r) => document.addEventListener("click", r, { once: true }));
+    await ctx.resume();
+  }
+  // wait until the output clock runs, so getOutputTimestamp maps the two clocks
+  for (let i = 0; i < 100 && !(ctx.getOutputTimestamp().performanceTime > 0); i++) await new Promise((r) => setTimeout(r, 10));
+  return ctx;
+}
+
 async function main() {
   const mode = q.get("mode") || "play";
   const name = q.get("name") || mode;
+  const fps = Number(q.get("fps") || 30);
   const bytes = new Uint8Array(await (await fetch(q.get("stream"))).arrayBuffer());
-  const codec = codecString(bytes);
-  const units = accessUnits(bytes);
-  // the side messages, in decode order: each access unit's own message and the tracked one
+  const src = loadStream(bytes, fps);
+  const units = src.units;
   const tracker = new LevelTracker();
   const info = units.map((u) => { const own = readSide(u.data); return { own, tracked: tracker.next(own) }; });
   const table = (await (await fetch(q.get("models") || "models.json")).json()).versions;
-  const results = { mode, codec, units: units.length, messages: info.filter((x) => x.own).length,
-                    user_agent: navigator.userAgent, frames: [] };
+  const pts0 = units[0].pts;
+  const tick = units.length > 1 ? (units[units.length - 1].pts - pts0) / (units.length - 1) : 90000 / fps;
+  const span = units[units.length - 1].pts - pts0 + tick;          // one pass of the stream (90 kHz)
+  const results = { mode, container: src.container, codec: src.codec, units: units.length,
+                    messages: info.filter((x) => x.own).length, audio_frames: src.audio.length,
+                    frame_ticks: tick, user_agent: navigator.userAgent, frames: [] };
   let device = null, gpu = null;
   if (navigator.gpu && navigator.gpu.wgslLanguageFeatures.has("packed_4x8_integer_dot_product")) {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: q.get("power") || "high-performance" });
@@ -137,19 +195,22 @@ async function main() {
   results.gpu = gpu;
   const models = device ? new Models(device, table) : null;
   const decoderRule = q.get("decoder") || "probe";
-  const probe = decoderRule === "probe" ? await probeDecoder(codec, units) : null;
+  const probe = decoderRule === "probe" ? await probeDecoder(src.codec, units) : null;
   const hw = probe ? probe.pick : decoderRule === "software" ? "prefer-software" : "prefer-hardware";
   results.decoder = probe ? { rule: "probe", ...probe } : { rule: "fixed", hw };
   const ready = [];
-  const decoder = makeDecoder(codec, (f) => ready.push(f), hw);
-  const fps = Number(q.get("fps") || 30);
-  const total = mode === "verify" ? units.length : Math.round(Number(q.get("seconds") || 60) * fps);
+  const decoder = makeDecoder(src.codec, (f) => ready.push(f), hw);
+  const total = mode === "verify" ? units.length : Math.round(Number(q.get("seconds") || 60) * 90000 / tick);
+  // presentation timestamp of the n-th frame sent (the stream loops in play mode)
+  const ptsOf = (n) => units[n % units.length].pts - pts0 + Math.floor(n / units.length) * span;
+  const byTs = new Map();                                          // chunk timestamp (us) -> n
   let next = 0, flushed = false;
   const feed = () => {
     while (decoder.decodeQueueSize < 4 && ready.length < 6 && next < total) {
-      const k = next % units.length;
-      const u = units[k];
-      decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: next, data: u.data }));
+      const u = units[next % units.length];
+      const ts = Math.round(ptsOf(next) * 1e6 / 90000);
+      byTs.set(ts, next);
+      decoder.decode(new EncodedVideoChunk({ type: u.key ? "key" : "delta", timestamp: ts, data: u.data }));
       next++;
     }
     if (next === total && !flushed) { flushed = true; decoder.flush().catch(() => {}); }
@@ -158,27 +219,30 @@ async function main() {
     for (;;) { feed(); if (ready.length) return ready.shift(); await new Promise((r) => setTimeout(r, 1)); }
   };
   const canvas = $("view");
-  const ctx = device ? canvas.getContext("webgpu") : canvas.getContext("2d");
+  const ctx2d = device ? null : canvas.getContext("2d");
+  const ctxgpu = device ? canvas.getContext("webgpu") : null;
   const format = device ? navigator.gpu.getPreferredCanvasFormat() : null;
   let configured = false;
-  const drawers = new Map();
   let trusted = false;
   let readback = null;
+  let ring = null;                                                 // [RING] output copies
+  const drawers = new Map();
   const counts = { filtered: 0, plain: 0, crc_mismatch: 0, unknown_version: 0, late: 0 };
-  // one frame: what to show, and (verify) the hashes
-  const show = async (frame) => {
-    const t = frame.timestamp;
-    const k = t % units.length;
+  // decode, check and filter one frame; returns { row, draw, done }
+  const process = async (frame) => {
+    const n = byTs.get(frame.timestamp);
+    byTs.delete(frame.timestamp);
+    const k = n % units.length;
     const W = frame.displayWidth, H = frame.displayHeight;
     if (!configured) {
       canvas.width = W; canvas.height = H;
-      if (device) ctx.configure({ device, format, alphaMode: "opaque" });
+      if (device) ctxgpu.configure({ device, format, alphaMode: "opaque" });
       configured = true;
     }
     const { own, tracked } = info[k];
     const { buf, planes } = await readFrame(frame);
     const layout = frameLayout(frame, planes, buf.byteLength);
-    if (k === 0) trusted = false;                       // a loop restarts the stream
+    if (k === 0) trusted = false;                                  // a loop restarts the stream
     let crcOk = null;
     if (own) {
       crcOk = frameCrc(buf, layout, W, H) === own.crc;
@@ -188,13 +252,13 @@ async function main() {
       trusted = crcOk && known;
     }
     const filterOn = !!(device && trusted && tracked && tracked.level !== OFF);
-    const row = { i: t, version: tracked ? tracked.version : null, level: tracked ? tracked.level : null,
+    const row = { i: n, pts: ptsOf(n), version: tracked ? tracked.version : null, level: tracked ? tracked.level : null,
                   message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
-    if (!device) {                                      // no WebGPU: the plain picture
-      if (mode === "play") ctx.drawImage(frame, 0, 0);
+    counts[filterOn ? "filtered" : "plain"]++;
+    if (!device) {                                                 // no WebGPU: the plain picture
+      const copy = mode === "play" ? frame.clone() : null;
       frame.close();
-      counts.plain++;
-      return { row, done: Promise.resolve(performance.now()) };
+      return { row, draw: () => { if (copy) { ctx2d.drawImage(copy, 0, 0); copy.close(); } }, done: Promise.resolve() };
     }
     frame.close();
     const f = filterOn ? await models.get(tracked.version) : await models.any();
@@ -203,9 +267,17 @@ async function main() {
     device.queue.writeBuffer(f.pix, 0, buf);
     const enc = device.createCommandEncoder();
     f.encode(enc, { off: !filterOn });
+    let draw = null;
     if (mode === "play") {
-      if (!drawers.has(f)) drawers.set(f, f.drawer(ctx, format));
-      drawers.get(f)(enc);
+      if (!ring || ring[0].size !== f.outBytes) {
+        ring = Array.from({ length: RING }, () => device.createBuffer({ size: f.outBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST }));
+        drawers.clear();
+      }
+      const j = n % RING;
+      enc.copyBufferToBuffer(f.out, 0, ring[j], 0, f.outBytes);
+      const key = `${f.meta.sha256}:${j}`;
+      if (!drawers.has(key)) drawers.set(key, f.drawer(ctxgpu, format, ring[j]));
+      draw = () => { const e = device.createCommandEncoder(); drawers.get(key)(e); device.queue.submit([e.finish()]); };
     } else {
       if (!readback || readback.size !== f.outBytes) {
         readback = device.createBuffer({ size: f.outBytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
@@ -213,7 +285,6 @@ async function main() {
       enc.copyBufferToBuffer(f.out, 0, readback, 0, f.outBytes);
     }
     device.queue.submit([enc.finish()]);
-    counts[filterOn ? "filtered" : "plain"]++;
     if (mode === "verify") {
       await readback.mapAsync(GPUMapMode.READ);
       const out = new Uint8Array(readback.getMappedRange().slice(0));
@@ -221,44 +292,105 @@ async function main() {
       row.in = await sha(tightI420(buf, layout, W, H));
       row.out = await sha(out);
     }
-    return { row, done: device.queue.onSubmittedWorkDone().then(() => performance.now()) };
+    return { row, draw, done: device.queue.onSubmittedWorkDone() };
   };
-  status(`${mode}: ${units.length} access units, ${results.messages} side messages, ${gpu ? gpu.vendor + " " + gpu.architecture : "no WebGPU"}`);
+  status(`${mode}: ${src.container}, ${units.length} access units, ${results.messages} side messages, ` +
+         `${src.audio.length} audio frames, ${gpu ? gpu.vendor + " " + gpu.architecture : "no WebGPU"}`);
   if (mode === "verify") {
     for (let i = 0; i < total; i++) {
-      const { row, done } = await show(await waitFrame());
+      const { row, done } = await process(await waitFrame());
       await done;
       results.frames.push(row);
     }
   } else {
-    // shown `delay` frame times after arrival, at most 2 frames in flight (the H3 protocol).
-    // Warm-up first, as the H3 bench does: the models the stream names are loaded, and 10 frames
-    // go through untimed (shader compilation would otherwise make the first frame ~1 s late and
-    // every frame after it behind the clock)
-    const delay = Number(q.get("delay") || 3), period = 1000 / fps;
+    const delayMs = Number(q.get("delay") || 3) * tick / 90;
+    results.delay_ms = delayMs;
+    // warm-up (as the H3 bench): load the stream's models, run 10 frames untimed
     if (models) {
       for (const v of new Set(info.filter((x) => x.own && models.has(x.own.version)).map((x) => x.own.version))) await models.get(v);
     }
-    for (let i = 0; i < 10 && i < total; i++) await (await show(await waitFrame())).done;
     const warm = Math.min(10, total);
+    for (let i = 0; i < warm; i++) { const p = await process(await waitFrame()); await p.done; if (p.draw) p.draw(); }
     results.warmup_frames = warm;
-    const inflight = [];
+    // audio on the audio clock, at the same instants as the frames (PTS slot + delay)
+    let actx = null;
+    const useAudio = q.get("audio") !== "0" && src.audio.length && src.audioConfig && "AudioDecoder" in window;
+    let audioBufs = [];
+    if (useAudio) {
+      actx = await startAudio(src.audioConfig.sampleRate);
+      audioBufs = await decodeAudio(actx, src.audio, src.audioConfig);
+      results.audio = { sample_rate: actx.sampleRate, base_latency_s: actx.baseLatency,
+                        output_latency_s: actx.outputLatency, decoded: audioBufs.length };
+    }
     results.visible_at_start = document.visibilityState === "visible";
     results.hidden_during_run = false;
     document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") results.hidden_during_run = true; });
-    const t0 = performance.now();
-    for (let i = 0; i < total - warm; i++) {
-      const slot = t0 + i * period;
-      const wait = slot - performance.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      const { row, done } = await show(await waitFrame());
-      inflight.push({ slot, done });
-      if (i < 2000) results.frames.push(row);
-      while (inflight.length >= 2) { const x = inflight.shift(); if ((await x.done) > x.slot + delay * period) counts.late++; }
+    const ptsStart = ptsOf(warm);
+    const ptsEnd = ptsOf(total - 1) + tick;
+    const t0 = performance.now() + 200;                             // the first slot, 200 ms ahead
+    const present = (pts) => t0 + (pts - ptsStart) / 90 + delayMs;  // performance time to show and hear
+    // audio for the whole run, in presentation order; scheduled a little at a time, about 1 s
+    // ahead of the clock (scheduling it all at once blocked the page for ~300 ms at the start)
+    const audioQueue = [];
+    let topUp = () => {};
+    if (actx) {
+      for (let pass = 0; pass * span <= ptsEnd + span; pass++) {
+        for (const a of audioBufs) {
+          const pts = a.pts - pts0 + pass * span;
+          if (pts >= ptsStart && pts < ptsEnd) audioQueue.push({ pts, buffer: a.buffer });
+        }
+      }
+      audioQueue.sort((x, y) => x.pts - y.pts);
+      // the audio clock's output timestamp maps context time to the time a sample is heard
+      const ots = actx.getOutputTimestamp();
+      const toCtx = (T) => ots.contextTime + (T - ots.performanceTime) / 1000;
+      Object.assign(results.audio, { scheduled: 0, late: 0, clock: { contextTime: ots.contextTime, performanceTime: ots.performanceTime } });
+      let qi = 0;
+      topUp = () => {
+        const horizon = performance.now() + 1000;
+        while (qi < audioQueue.length && present(audioQueue[qi].pts) < horizon) {
+          const a = audioQueue[qi++];
+          const when = toCtx(present(a.pts));
+          if (when < actx.currentTime) { results.audio.late++; continue; }
+          const s = actx.createBufferSource();
+          s.buffer = a.buffer;
+          s.connect(actx.destination);
+          s.start(when);
+          results.audio.scheduled++;
+        }
+      };
+      topUp();
     }
-    while (inflight.length) { const x = inflight.shift(); if ((await x.done) > x.slot + delay * period) counts.late++; }
+    // frames arrive at their PTS slots, are filtered, and drawn at slot + delay (when the audio
+    // for the same PTS is heard)
+    const offsets = [];
+    const inflight = [];
+    for (let i = warm; i < total; i++) {
+      const T = present(ptsOf(i));
+      topUp();
+      const wait = T - delayMs - performance.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      const p = await process(await waitFrame());
+      const shown = p.done.then(() => new Promise((resolve) => {
+        const lateBy = performance.now() - T;
+        if (lateBy > 0) counts.late++;
+        setTimeout(() => { p.draw(); offsets.push(performance.now() - T); resolve(); }, Math.max(0, -lateBy));
+      }));
+      inflight.push(shown);
+      if (results.frames.length < 2000) results.frames.push(p.row);
+      while (inflight.length >= RING - 1) await inflight.shift();
+    }
+    await Promise.all(inflight);
+    topUp();
     results.elapsed_s = (performance.now() - t0) / 1000;
-    results.fps = fps; results.delay_frames = delay;
+    // a frame drawn at tv while its audio is heard at T: tv - T (positive: the picture after the
+    // sound). The canvas-to-screen step (the next display refresh) is not visible to the page.
+    const signed = offsets.slice().sort((a, b) => a - b);
+    const abs = offsets.map(Math.abs).sort((a, b) => a - b);
+    results.draw_minus_audio_ms = { median: signed[Math.floor(signed.length / 2)], min: signed[0],
+                                    max: signed[signed.length - 1], p95_abs: abs[Math.floor(abs.length * 0.95)] };
+    results.fps = 90000 / tick;
+    if (actx) await actx.close();
   }
   decoder.close();
   results.counts = counts;

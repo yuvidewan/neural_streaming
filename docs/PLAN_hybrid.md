@@ -1388,6 +1388,54 @@ extra in `pyproject.toml`.
     and an Iris Xe or Radeon PC.
   - The temporal filter and the upscalers join `models.json` only if they pass H5 or H7.
 
+**Containers and sound (2026-12-18, phase 3; R19, R20): MPEG-TS with AAC audio, checked.**
+- **Why MPEG-TS first.** It is what live streaming sends (HLS segments). It carries H.264 as
+  plain NAL units, so the side messages pass through unchanged. Fragmented MP4 can follow the
+  same pattern.
+- **Sender** (`scripts/hybrid_live.py mux`): wraps a sent stream into MPEG-TS. The video is
+  copied as it is, timestamps are generated at the frame rate, and the audio (an audio file, or
+  1 kHz test beeps) is encoded as AAC.
+  - ffmpeg keeps every slice and every side message byte for byte; it only adds an access-unit
+    delimiter. The command checks this on each mux.
+  - `-shortest` with raw H.264 input gave an empty audio track (the video packets have no
+    timestamps); the audio now gets the video's length instead.
+  - Muxing frame by frame inside the live sender, and sending over the network, come with the
+    live-input work.
+- **Demuxer** (`web/hybrid/ts.js`): reads the PAT and PMT, the first H.264 and AAC streams, PES
+  timestamps (90 kHz), and splits ADTS audio into raw AAC frames.
+  - **Against ffmpeg** (`tests/test_hybrid_ts_js.py`): the video equals ffmpeg's own extraction
+    NAL for NAL, the PTS equal ffprobe's, every side message survives, and the audio frames match
+    ffprobe's within 1 tick.
+  - **R20:** 3,000 mutated, truncated and junk streams, and it never threw.
+- **Player:**
+  - **Container timestamps.** It reads MPEG-TS or raw H.264, and times every frame by its PTS.
+  - **A fixed display time.** A frame arrives at its PTS slot and is shown exactly 100 ms
+    later. Filtered frames wait in a ring of four GPU buffers until then, so the next frame's
+    filtering cannot overwrite them (`filter.js`'s drawer now takes the buffer to draw).
+  - **Sound at the same instant.** The audio is decoded with WebCodecs and scheduled on the
+    audio clock for each PTS slot plus the same 100 ms. The audio clock's output timestamps
+    convert between the two clocks, so the filter's delay moves sound and picture together.
+- **Checks** (Intel GPU, Claude app browser):
+  - **Every shown frame, from MPEG-TS** (the same independent checker, which now takes TS):
+    the damaged pilot stream (10 filtered, 80 plain) and light v2 at 720p (90 filtered) are
+    exact on all 90 frames each. The raw H.264 path is still exact.
+  - **Playing with sound:** 20 s of the light stream in MPEG-TS at 720p30. No frame was late
+    (0 of 590), and all 930 audio buffers were scheduled in time.
+  - **Each frame's draw against the moment its audio is heard:** median +0.5 ms, between
+    −0.9 and +2.5 ms, 95% within 1.5 ms.
+  - **One fix on the way.** The first run scheduled all the audio at once, right after the clock
+    started. That blocked the page: 34 frames were late, up to 321 ms. The audio is now scheduled
+    about one second ahead, a little at a time.
+  - 90 hybrid tests pass.
+- **What this does not show:**
+  - **The screen step.** The page cannot see how long the canvas takes to reach the screen
+    (the next display refresh, typically one or two frames, 16 to 33 ms). So true lip sync is
+    estimated as the picture up to about 33 ms after the sound. Common broadcast tolerances (EBU
+    R37: the picture up to 60 ms after the sound) allow that, but it was not measured with a
+    camera and a microphone.
+  - **One machine.** The audio output was this laptop's (32 ms output latency).
+  - **Still to come:** MP4, live network input, and long runs.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

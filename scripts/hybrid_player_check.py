@@ -115,7 +115,12 @@ def main() -> int:
     args = ap.parse_args()
     web = json.loads(args.results.read_text(encoding="utf-8"))
     known = {v: Path(p) for v, p in VERSIONS.items() if Path(p).is_file()}
-    ref = expected(args.stream.read_bytes(), args.width, args.height, known)
+    data = args.stream.read_bytes()
+    if len(data) >= 376 and data[0] == 0x47 and data[188] == 0x47:      # MPEG-TS: its video, as muxed
+        data = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(args.stream),
+                               "-map", "0:v", "-c", "copy", "-f", "h264", "-"],
+                              capture_output=True, check=True).stdout
+    ref = expected(data, args.width, args.height, known)
     report = {"stream": str(args.stream), "gpu": web.get("gpu"), "decoder": web.get("decoder"),
               "user_agent": web.get("user_agent"), **compare(web["frames"], ref)}
     args.out.write_text(json.dumps(report, indent=1), encoding="utf-8")

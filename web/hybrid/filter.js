@@ -479,14 +479,15 @@ export class IntFilter {
     pass.end();
   }
 
-  // A drawing pipeline for a canvas context.
-  drawer(context, format) {
+  // A drawing pipeline for a canvas context, drawing the filtered frame in `buffer` (by default
+  // this.out; the player keeps a ring of output copies so a frame can be shown at its own time)
+  drawer(context, format, buffer = this.out) {
     const d = this.device;
     const module = d.createShaderModule({ code: DRAW_SHADER });
     const pipeline = d.createRenderPipeline({ layout: "auto",
       vertex: { module, entryPoint: "vs" }, fragment: { module, entryPoint: "fs", targets: [{ format }] } });
     const group = d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
-      { binding: 0, resource: { buffer: this.out } }, { binding: 1, resource: { buffer: this.frameU } }] });
+      { binding: 0, resource: { buffer } }, { binding: 1, resource: { buffer: this.frameU } }] });
     return (encoder) => {
       const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(),
         loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }] });

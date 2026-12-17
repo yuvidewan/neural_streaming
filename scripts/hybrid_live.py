@@ -198,6 +198,38 @@ def cmd_verdict(args) -> int:
     return 0
 
 
+def cmd_mux(args) -> int:
+    """A sent stream (raw H.264, side messages in it) into MPEG-TS (R19): the video copied as it
+    is, timestamps generated at the frame rate, optional audio (`beeps`: 1 kHz for 50 ms at every
+    whole second, the stream's length; or an audio file) as AAC. Checks that every side message
+    survives the round trip."""
+    from nvc.hybrid import sei
+    video = Path(args.video).read_bytes()
+    sp = sei.AccessUnitSplitter()
+    aus = sp.feed(video) + sp.flush()
+    seconds = len(aus) / args.fps
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-fflags", "+genpts", "-r", f"{args.fps:g}",
+           "-f", "h264", "-i", str(args.video)]
+    audio = bool(args.audio)
+    if args.audio == "beeps":
+        cmd += ["-f", "lavfi", "-i", f"aevalsrc=0.3*sin(2*PI*1000*t)*lt(mod(t\\,1)\\,0.05):s=48000:d={seconds:.6f}"]
+    elif args.audio:
+        cmd += ["-i", str(args.audio)]
+    cmd += ["-map", "0:v", "-c:v", "copy"]
+    if audio:
+        cmd += ["-map", "1:a", "-c:a", "aac", "-b:a", "96k"]
+    cmd += ["-f", "mpegts", str(args.out)]
+    subprocess.run(cmd, check=True)
+    back = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(args.out), "-map", "0:v",
+                           "-c", "copy", "-f", "h264", "-"], capture_output=True, check=True).stdout
+    sp2 = sei.AccessUnitSplitter()
+    back_aus = sp2.feed(back) + sp2.flush()
+    same = [sei.read_side(a) for a in aus] == [sei.read_side(b) for b in back_aus]
+    print(f"muxed {len(aus)} frames ({seconds:.2f} s){' with audio' if audio else ''} into {args.out}; "
+          f"side messages identical after demuxing: {same}", flush=True)
+    return 0 if same and len(back_aus) == len(aus) else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -226,6 +258,12 @@ def main() -> int:
     p.add_argument("--adapter", choices=["discrete", "integrated"], default="discrete")
     p.add_argument("--device", default="cuda", help="torch engine only")
     p.set_defaults(func=cmd_run)
+    p = sub.add_parser("mux")
+    p.add_argument("--video", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--fps", type=float, default=FPS)
+    p.add_argument("--audio", help="'beeps' or an audio file")
+    p.set_defaults(func=cmd_mux)
     p = sub.add_parser("verdict")
     p.add_argument("--name", default="h6")
     p.set_defaults(func=cmd_verdict)
