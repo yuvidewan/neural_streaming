@@ -1,0 +1,63 @@
+{
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp",
+  "device": "",
+  "description": ""
+ },
+ "codec": "avc1.64001f",
+ "stream": {
+  "url": "/scratch/h3_720p.264",
+  "bytes": 2438796,
+  "sha256": "689c8db874cf0e4beea9eafdab75a153cea6dd4b86c65252d738c88834820590"
+ },
+ "units": 384,
+ "paced": false,
+ "fps": 30,
+ "seconds": 10,
+ "level": 6,
+ "frames": 300,
+ "dropped": 0,
+ "decoder": {
+  "rule": "probe",
+  "pick": "prefer-software",
+  "times": {
+   "prefer-hardware": {
+    "frames": 30,
+    "ms_per_frame": 9.446666665871938
+   },
+   "prefer-software": {
+    "frames": 30,
+    "ms_per_frame": 2.2333333333333334
+   }
+  }
+ },
+ "model": {
+  "folder": "model_light",
+  "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
+  "channels": 32,
+  "kind": "filter",
+  "rule": "auto: light filter for 720 lines or less"
+ },
+ "kind": "filter",
+ "size": [
+  1280,
+  720
+ ],
+ "decoded_size": [
+  1280,
+  720
+ ],
+ "format": "I420",
+ "delay_frames": 3,
+ "inflight": 2,
+ "visible_at_start": true,
+ "hidden_during_run": false,
+ "elapsed_s": 5.736900000035763,
+ "throughput_fps": 52.293050253295306,
+ "dropped_pct": 0,
+ "latency_median_ms": 28.80000001192093,
+ "latency_p95_ms": 109.40000003576279,
+ "latency_max_ms": 234.80000001192093,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.28495.1 Chrome/156.0.8078.129 Safari/537.36 MSIX"
+}

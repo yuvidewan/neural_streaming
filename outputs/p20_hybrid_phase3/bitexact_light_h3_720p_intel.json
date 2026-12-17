@@ -1,0 +1,20 @@
+{
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp",
+  "device": "",
+  "description": ""
+ },
+ "streams": {
+  "h3_720p": {
+   "frames": 384,
+   "expected": 384,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  }
+ },
+ "frames": 384,
+ "decode_mismatch": 0,
+ "filter_mismatch": 0,
+ "bit_exact": true
+}

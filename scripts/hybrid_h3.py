@@ -1,0 +1,226 @@
+"""Gate H3 rerun (docs/PLAN_hybrid.md, decision 2c): the phase-2 integer filters with the player's
+rules, same bars and protocol as the phase-1 run.
+
+    python scripts/hybrid_h3.py urls                 # the six bench pages of the run
+    python scripts/hybrid_h3.py rtx                  # the RTX runs in Chrome, one after another
+    python scripts/hybrid_h3.py verdict              # read the runs, write h3_rerun_verdict.*
+
+The bench server (web/hybrid/serve.py --results outputs/p20_hybrid_phase3) must be running.
+The Intel runs are made in the Claude app's browser, which offers only the Intel GPU on this
+laptop; the RTX runs in Chrome with its own profile and the high-performance GPU.
+
+Protocol (as in phase 1, amendment 1a and its addendum): the four development videos looped for
+60 s (h3_720p.264 / h3_1080p.264, x264 low-delay CRF 30), level 6, frames shown 100 ms after they
+arrive (3 frame times at 30 frames/s, 6 at 60), up to 2 frames in flight; a frame is dropped if
+its filtered picture is not ready by then. New in the rerun: model=auto (decision 2a: the light
+filter for decoded pictures of 720 lines or less, the full filter above) and decoder=probe
+(decision 2b). Bars: 720p at 30 frames/s with under 1% dropped on the Intel GPU; 1080p at 60
+with under 1% dropped on the RTX 5060. The pilot's integer filter (the camera filter kept on
+2026-12-16, the same shape as full v2) is run at 1080p on the RTX too and reported, not gated.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "outputs" / "p20_hybrid_phase3"
+WEB = ROOT / "web" / "hybrid"
+SCRATCH = Path("C:/hybrid_scratch/web")
+SERVER = "http://127.0.0.1:8765/hybrid/bench.html"
+CHROME = Path("C:/Program Files/Google/Chrome/Application/chrome.exe")
+CHROME_PROFILE = Path("C:/hybrid_scratch/chrome_profile")
+CHROME_FLAGS = ["--force-high-performance-gpu", "--disable-background-timer-throttling",
+                "--no-first-run", "--no-default-browser-check"]
+DROP_BAR_PCT = 1.0
+DELAY_MS = 100
+
+# name -> (stream size, frames/s, model folder or "auto", GPU, gated)
+RUNS: dict[str, dict[str, Any]] = {
+    "h3r_720p_intel": {"size": "720p", "fps": 30, "model": "auto", "gpu": "intel", "paced": True},
+    "h3r_720p_intel_unpaced": {"size": "720p", "fps": 30, "model": "auto", "gpu": "intel",
+                               "paced": False},
+    "h3r_1080p_rtx": {"size": "1080p", "fps": 60, "model": "auto", "gpu": "nvidia", "paced": True},
+    "h3r_1080p_rtx_unpaced": {"size": "1080p", "fps": 60, "model": "auto", "gpu": "nvidia",
+                              "paced": False},
+    "h3r_1080p_rtx_pilot": {"size": "1080p", "fps": 60, "model": "model", "gpu": "nvidia",
+                            "paced": True},
+    "h3r_1080p_rtx_pilot_unpaced": {"size": "1080p", "fps": 60, "model": "model", "gpu": "nvidia",
+                                    "paced": False},
+}
+GATED = {"intel": "h3r_720p_intel", "rtx": "h3r_1080p_rtx"}
+
+
+def url(name: str) -> str:
+    r = RUNS[name]
+    delay = DELAY_MS * r["fps"] // 1000                    # 3 frames at 30/s, 6 at 60/s
+    return (f"{SERVER}?mode=speed&stream=/scratch/h3_{r['size']}.264&seconds=60"
+            f"&paced={int(r['paced'])}&fps={r['fps']}&delay={delay}&inflight=2&level=6"
+            f"&model={r['model']}&decoder=probe&name={name}")
+
+
+def expected() -> dict[str, Any]:
+    streams = json.loads((SCRATCH / "h3_streams.json").read_text(encoding="utf-8"))
+    sha = {m: json.loads((WEB / m / "filter.json").read_text(encoding="utf-8"))["sha256"]
+           for m in ("model_light", "model_full", "model")}
+    return {"streams": {k: v["sha256"] for k, v in streams.items()},
+            "sizes": {k: v["size"] for k, v in streams.items()}, "models": sha}
+
+
+def check_run(name: str, run: dict[str, Any] | None, exp: dict[str, Any]) -> list[str]:
+    """Reasons a run is not valid under the protocol (empty: valid)."""
+    if run is None:
+        return ["missing"]
+    if "error" in run:
+        return [f"page error: {run['error']}"]
+    r = RUNS[name]
+    bad = []
+    fps = r["fps"]
+    want_model = (exp["models"]["model_light"] if r["size"] == "720p" else exp["models"]["model_full"]) \
+        if r["model"] == "auto" else exp["models"][r["model"]]
+    checks = [
+        (run.get("paced") == r["paced"], "paced setting"),
+        (run.get("fps") == fps and run.get("seconds") == 60, "frames/s or seconds"),
+        (run.get("level") == 6, "level"),
+        (run.get("delay_frames", 0) * 1000 / fps == DELAY_MS and run.get("inflight") == 2,
+         "display delay or frames in flight"),
+        (run.get("size") == exp["sizes"][r["size"]], "picture size"),
+        (run.get("stream", {}).get("sha256") == exp["streams"][r["size"]], "stream bytes"),
+        (run.get("model", {}).get("sha256") == want_model, "model"),
+        (r["model"] != "auto" or str(run.get("model", {}).get("rule", "")).startswith("auto"),
+         "model rule"),
+        (run.get("decoder", {}).get("rule") == "probe", "decoder rule"),
+        (str(run.get("gpu", {}).get("vendor", "")).lower() == r["gpu"], "GPU"),
+        (run.get("visible_at_start") is True and run.get("hidden_during_run") is False,
+         "page hidden during the run"),
+    ]
+    if r["paced"]:
+        checks.append((run.get("frames") == 60 * fps, "frame count"))
+    bad += [why for ok, why in checks if not ok]
+    return bad
+
+
+def summary(run: dict[str, Any]) -> dict[str, Any]:
+    keys = ("gpu", "size", "decoded_size", "format", "fps", "frames", "dropped", "dropped_pct",
+            "throughput_fps", "latency_median_ms", "latency_p95_ms", "latency_max_ms",
+            "delay_frames", "inflight", "model", "decoder", "stream", "user_agent")
+    return {k: run.get(k) for k in keys}
+
+
+def verdict(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {"bar": "720p >= 30 frames/s with < 1% dropped over 60 s on the Intel GPU "
+                                  "(light filter); 1080p >= 60 frames/s, same rule, on the RTX 5060 "
+                                  "(full filter); 100 ms display delay, model and decoder rules",
+                           "display_delay_ms": DELAY_MS, "expected": exp, "runs": {}}
+    for name in RUNS:
+        run = runs.get(name)
+        problems = check_run(name, run, exp)
+        row = {"valid": not problems, "problems": problems}
+        if run is not None and "error" not in run:
+            row.update(summary(run))
+        if RUNS[name]["paced"] and not problems:
+            row["passed"] = run["dropped_pct"] < DROP_BAR_PCT
+        out["runs"][name] = row
+    gates = {}
+    for gpu, name in GATED.items():
+        row = out["runs"][name]
+        gates[gpu] = None if not row["valid"] else row["passed"]
+    out["gates"] = gates
+    out["complete"] = all(v is not None for v in gates.values())
+    out["passed"] = out["complete"] and all(gates.values())
+    return out
+
+
+def text(v: dict[str, Any]) -> str:
+    state = "PASSED" if v["passed"] else ("FAILED" if v["complete"] else "INCOMPLETE")
+    lines = [f"GATE H3 RERUN (speed, decision 2c): {state}"]
+    for name, row in v["runs"].items():
+        if not row["valid"]:
+            lines.append(f"  {name}: not valid ({', '.join(row['problems'])})")
+            continue
+        m = row["model"]
+        d = row["decoder"]
+        pick = d.get("pick", "?").replace("prefer-", "")
+        part = (f"{row['frames']} frames, {row['dropped']} dropped ({row['dropped_pct']:.2f}%), "
+                f"median latency {row['latency_median_ms']:.1f} ms" if RUNS[name]["paced"]
+                else f"unpaced {row['throughput_fps']:.1f} frames/s")
+        verdict_txt = ("  -> " + ("PASS" if row["passed"] else "FAIL")) if "passed" in row else ""
+        gated = "" if name in GATED.values() else ("  (reported)" if RUNS[name]["paced"] else "")
+        lines.append(f"  {name}: {row['gpu'].get('vendor')} {row['gpu'].get('architecture')}, "
+                     f"{row['size'][0]}x{row['size'][1]}@{row['fps']}, {m['channels']}-ch "
+                     f"{m['folder']} ({m['sha256'][:12]}), {pick} decode: {part}{verdict_txt}{gated}")
+    return "\n".join(lines) + "\n"
+
+
+def load_runs() -> dict[str, dict[str, Any] | None]:
+    out = {}
+    for name in RUNS:
+        p = RESULTS / f"web_{name}.json"
+        out[name] = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+    return out
+
+
+def cmd_urls(_args) -> int:
+    for name in RUNS:
+        print(f"{name}: {url(name)}")
+    return 0
+
+
+def run_chrome(name: str, timeout: float) -> bool:
+    """One bench page in Chrome on the RTX: start Chrome with its own profile, wait for the page
+    to post its result, close that Chrome (its whole process tree) again."""
+    result = RESULTS / f"web_{name}.json"
+    start = time.time()
+    proc = subprocess.Popen([str(CHROME), f"--user-data-dir={CHROME_PROFILE}", *CHROME_FLAGS,
+                             "--new-window", url(name)])
+    try:
+        while time.time() - start < timeout:
+            if result.is_file() and result.stat().st_mtime > start:
+                time.sleep(2)
+                return True
+            time.sleep(2)
+        return False
+    finally:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+        time.sleep(5)
+
+
+def cmd_rtx(args) -> int:
+    names = [n for n, r in RUNS.items() if r["gpu"] == "nvidia"]
+    for name in names:
+        print(f"[{time.strftime('%H:%M:%S')}] {name}", flush=True)
+        if not run_chrome(name, args.timeout):
+            print(f"  no result from {name} within {args.timeout:.0f} s", flush=True)
+            return 1
+    return 0
+
+
+def cmd_verdict(args) -> int:
+    v = verdict(load_runs(), expected())
+    (RESULTS / "h3_rerun_verdict.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
+    t = text(v)
+    (RESULTS / "h3_rerun_verdict.txt").write_text(t, encoding="utf-8")
+    print(t, end="")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("urls").set_defaults(func=cmd_urls)
+    p = sub.add_parser("rtx")
+    p.add_argument("--timeout", type=float, default=300.0)
+    p.set_defaults(func=cmd_rtx)
+    sub.add_parser("verdict").set_defaults(func=cmd_verdict)
+    args = ap.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

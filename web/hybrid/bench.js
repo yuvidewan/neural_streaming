@@ -9,6 +9,9 @@
 //     SHA-256 of every decoded frame and every filtered frame (both as I420 bytes).
 // Common: &model=model (folder with filter.json/.bin), &power=high-performance|low-power,
 // &hw=prefer-hardware|prefer-software. Results are POSTed to /result?name=N.
+// Speed only: &model=auto is the player's filter rule (decision 2a): the light filter
+// (&light=, default model_light) for decoded pictures 720 lines high or less, the full filter
+// (&full=, default model_full) above; &decoder=probe is its decoder rule (decision 2b).
 
 import { IntFilter, accessUnits, codecString } from "./filter.js";
 
@@ -28,8 +31,21 @@ async function setup() {
   const device = await adapter.requestDevice();
   device.addEventListener("uncapturederror", (e) => log(`GPU error: ${e.error.message}`));
   const info = adapter.info || {};
-  const filter = await IntFilter.create(device, q.get("model") || "model");
-  return { device, filter, gpu: { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description } };
+  return { device, gpu: { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description } };
+}
+
+async function loadFilter(device, folder) {
+  const filter = await IntFilter.create(device, folder);
+  return { filter, model: { folder, sha256: filter.meta.sha256, channels: filter.meta.config.channels, kind: filter.kind } };
+}
+
+// The player's filter rule (docs/PLAN_hybrid.md, decision 2a): the light filter when the decoded
+// picture is 720 lines high or less, the full filter above. model=<folder> fixes the model instead.
+function pickModel(height) {
+  const m = q.get("model") || "model";
+  if (m !== "auto") return { folder: m, rule: "fixed" };
+  return { folder: height <= 720 ? (q.get("light") || "model_light") : (q.get("full") || "model_full"),
+           rule: "auto: light filter for 720 lines or less" };
 }
 
 function frameLayout(frame, planes, bytes) {
@@ -112,12 +128,13 @@ async function probeDecoder(bytes, units, device) {
 }
 
 async function speed() {
-  const { device, filter, gpu } = await setup();
+  const { device, gpu } = await setup();
   const name = q.get("name") || "speed";
   const seconds = Number(q.get("seconds") || 60);
   const paced = q.get("paced") !== "0";
   const fps = Number(q.get("fps") || 30);
   const bytes = new Uint8Array(await (await fetch(q.get("stream"))).arrayBuffer());
+  const stream = { url: q.get("stream"), bytes: bytes.length, sha256: await sha(bytes) };
   const units = accessUnits(bytes);
   const ready = [];
   // decoder: "probe" (the player's rule), or a fixed choice through hw=
@@ -142,11 +159,14 @@ async function speed() {
   const format = navigator.gpu.getPreferredCanvasFormat();
   let draw = null;
   const level = Number(q.get("level") || 6);
-  const results = { gpu, codec, units: units.length, paced, fps, seconds, level, frames: 0, dropped: 0, latency_ms: [],
+  const results = { gpu, codec, stream, units: units.length, paced, fps, seconds, level, frames: 0, dropped: 0, latency_ms: [],
                     decoder: probe ? { rule: "probe", ...probe } : { rule: "fixed", hw: q.get("hw") || "prefer-hardware" } };
-  // warm-up: compile pipelines on the first frame
+  // warm-up: pick the model from the first frame's size, compile pipelines on it
   let first = await waitFrame();
   const W = first.displayWidth, H = first.displayHeight;
+  const pick = pickModel(H);
+  const { filter, model } = await loadFilter(device, pick.folder);
+  results.model = { ...model, rule: pick.rule };
   const scale = filter.kind === "up" ? 2 : 1;          // the upscaler shows a 2x frame
   canvas.width = scale * W; canvas.height = scale * H;
   ctx.configure({ device, format, alphaMode: "opaque" });
@@ -221,10 +241,11 @@ async function speed() {
 }
 
 async function verify() {
-  const { device, filter, gpu } = await setup();
+  const { device, gpu } = await setup();
+  const { filter, model } = await loadFilter(device, q.get("model") || "model");
   const name = q.get("name") || "verify";
   const list = await (await fetch(q.get("list"))).json();
-  const results = { gpu, kind: filter.kind, streams: {} };
+  const results = { gpu, kind: filter.kind, model, streams: {} };
   let readback = null;
   for (const item of list.streams) {
     const bytes = new Uint8Array(await (await fetch(item.url)).arrayBuffer());

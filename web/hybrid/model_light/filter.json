@@ -1,0 +1,101 @@
+{
+ "config": {
+  "unshuffle": 4,
+  "channels": 32,
+  "body": 6,
+  "tail_init_std": 0.001,
+  "temporal": false
+ },
+ "frac": 8,
+ "layers": [
+  {
+   "name": "head",
+   "mode": "head",
+   "in_words": 6,
+   "out_ch": 32,
+   "levels": 15,
+   "w_offset": 0,
+   "w_words": 1728,
+   "q_offset": 6912,
+   "q_words": 1440
+  },
+  {
+   "name": "body0",
+   "mode": "relu",
+   "in_words": 8,
+   "out_ch": 32,
+   "levels": 15,
+   "w_offset": 12672,
+   "w_words": 2304,
+   "q_offset": 21888,
+   "q_words": 1440
+  },
+  {
+   "name": "body1",
+   "mode": "add",
+   "in_words": 8,
+   "out_ch": 32,
+   "levels": 1,
+   "w_offset": 27648,
+   "w_words": 2304,
+   "q_offset": 36864,
+   "q_words": 96
+  },
+  {
+   "name": "body2",
+   "mode": "relu",
+   "in_words": 8,
+   "out_ch": 32,
+   "levels": 15,
+   "w_offset": 37248,
+   "w_words": 2304,
+   "q_offset": 46464,
+   "q_words": 1440
+  },
+  {
+   "name": "body3",
+   "mode": "add",
+   "in_words": 8,
+   "out_ch": 32,
+   "levels": 1,
+   "w_offset": 52224,
+   "w_words": 2304,
+   "q_offset": 61440,
+   "q_words": 96
+  },
+  {
+   "name": "body4",
+   "mode": "relu",
+   "in_words": 8,
+   "out_ch": 32,
+   "levels": 15,
+   "w_offset": 61824,
+   "w_words": 2304,
+   "q_offset": 71040,
+   "q_words": 1440
+  },
+  {
+   "name": "body5",
+   "mode": "add",
+   "in_words": 8,
+   "out_ch": 32,
+   "levels": 1,
+   "w_offset": 76800,
+   "w_words": 2304,
+   "q_offset": 86016,
+   "q_words": 96
+  },
+  {
+   "name": "tail",
+   "mode": "tail",
+   "in_words": 8,
+   "out_ch": 24,
+   "levels": 1,
+   "w_offset": 86400,
+   "w_words": 1728,
+   "q_offset": 93312,
+   "q_words": 72
+  }
+ ],
+ "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e"
+}

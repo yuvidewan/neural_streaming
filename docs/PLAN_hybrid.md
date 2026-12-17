@@ -985,6 +985,50 @@ a channel that had gone quiet came back. From step 1,500 on, no calibration move
 than 0.1%. These gains are measured against the bilinear upscale, not against full v2, so they
 say nothing yet about gate H7. The checks stay on until the calibration at 50% of the run.
 
+**Gate H3 rerun: fixed before it runs (2026-12-17, phase 3, decision 2c).** The code is ready.
+The official run waits for a quiet machine.
+- **What runs.** The bench page (`web/hybrid/bench.html?mode=speed`) with both player rules:
+  - the model rule (decision 2a, new): the light filter when the decoded picture is 720 lines
+    high or less, the full filter above (`model=auto`);
+  - the decoder rule (decision 2b): `decoder=probe`, unchanged since commit e7533fd.
+- **Models**, exported from the tables the H4 scores used:
+  - light v2 (`C:/hybrid_scratch/v2_light`) as `web/hybrid/model_light`, sha256 f2c5249cbf8d…;
+  - full v2 (`C:/hybrid_scratch/v2_full`) as `web/hybrid/model_full`, sha256 d437daa2a809….
+  - Since 2026-12-16 the pilot's integer filter (`web/hybrid/model`, 97ebde6e9ae7…) serves
+    camera video above 720 lines. It has the same shape and kernels as full v2, so it is also
+    run at 1080p on the RTX. That row is reported, not gated.
+- **Protocol, unchanged from phase 1:**
+  - the same two streams: `h3_720p.264`, sha256 689c8db874cf…, and `h3_1080p.264`, 9bdaaf034a35…
+    (the four development videos, x264 low-delay CRF 30);
+  - played in a loop for 60 s at level 6;
+  - frames shown 100 ms after they arrive (3 frame times at 30 frames/s, 6 at 60), at most
+    2 frames in flight;
+  - a paced run for the bar, and an unpaced run for throughput.
+- **Browsers.** The Intel GPU runs in the Claude app's browser, which offers only that GPU. The
+  RTX 5060 runs in Chrome (now version 159) with its own profile, `--force-high-performance-gpu`
+  and `--disable-background-timer-throttling`, launched by `scripts/hybrid_h3.py rtx`.
+- **Bars, unchanged:**
+  - 720p at 30 frames/s with under 1% of frames dropped over 60 s, on the Intel GPU (light
+    filter);
+  - 1080p at 60 frames/s with under 1% dropped, on the RTX (full filter).
+- **Valid runs.** A run counts only if the page stayed visible throughout, and the stream,
+  model, rules, delay, level and frame count it recorded match the above.
+  `scripts/hybrid_h3.py verdict` checks each one. An invalid run is repeated, never counted.
+- **Quiet machine.** The H5/H7 chain is stopped right after a 15-minute save, nothing else runs,
+  and the chain is relaunched straight after the runs.
+- **If a bar fails:** stop and re-plan R7 with the user, as the gate table says.
+- **Not in this run:** the temporal filter (if it passes H5) and the upscalers (if they pass H7)
+  get their own speed runs after their gates.
+
+*Checks before the run (not results):*
+- **Bit-exact.** In the Intel GPU's browser, the light filter matches the integer reference on
+  all 384 frames of `h3_720p.264`, at all 15 levels, with 0 decode mismatches. This also closes
+  the open check of the 32-channel filter in WebGPU with the real model.
+- **Smoke run.** A 10 s unpaced run picked the light filter and software decode (probe:
+  hardware 9.4 ms per frame, software 2.2 ms). It reached 52.3 frames/s, but with training
+  running, so this is not a result.
+- **Not yet tested:** the Chrome launcher for the RTX, because the RTX is training.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
