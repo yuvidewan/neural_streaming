@@ -172,13 +172,14 @@ def cmd_urls(_args) -> int:
     return 0
 
 
-def run_chrome(name: str, timeout: float) -> bool:
+def run_chrome(name: str, timeout: float, page: str | None = None) -> bool:
     """One bench page in Chrome on the RTX: start Chrome with its own profile, wait for the page
-    to post its result, close that Chrome (its whole process tree) again."""
+    to post its result (web_<name>.json), close that Chrome (its whole process tree) again.
+    `page` defaults to the H3 run of that name."""
     result = RESULTS / f"web_{name}.json"
     start = time.time()
     proc = subprocess.Popen([str(CHROME), f"--user-data-dir={CHROME_PROFILE}", *CHROME_FLAGS,
-                             "--new-window", url(name)])
+                             "--new-window", page or url(name)])
     try:
         while time.time() - start < timeout:
             if result.is_file() and result.stat().st_mtime > start:

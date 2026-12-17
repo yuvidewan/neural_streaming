@@ -1108,6 +1108,37 @@ restarted at 20:27, from scratch.
 - **From now on**, the watcher stops the chain itself if a check fails, until the scales freeze
   at 50% of the run.
 
+**Bit-exactness of the kept filters: fixed before it runs (2026-12-17, phase 3).** Amendment 1b
+says bit-exactness "is checked again for every phase-2 model on both GPUs: the 52 development
+points at 1080p for full and temporal v2, and the 720p points for light v2".
+- **Models.** The three kept since 2026-12-16:
+  - the pilot's integer filter, for camera video above 720 lines;
+  - full v2, for screen and animation above 720 lines;
+  - light v2, for pictures 720 lines high or less.
+  The pilot passed this check at gate H2, but the browser's filter code has changed since (the
+  temporal and upscaler forms), so it is checked again. The temporal filter and the upscalers
+  get the same check only if they pass H5 or H7.
+- **Streams.**
+  - At 1080p: gate H2's 52 development points (the four camera videos, x264 low-delay, CRF 20
+    to 44, 96 frames each: 4,992 frames).
+  - At 720p, for light v2: the same videos and settings at 1280x720 from the phase-2
+    development set (`C:/hybrid_scratch/web/dev_streams_720p`, 4,992 frames).
+- **Protocol, as at H2:**
+  - the browser decodes each stream (WebCodecs, hardware preferred), filters frame f at level
+    f mod 15, and hashes the decoded and the filtered frame;
+  - `hybrid.py verify-web` decodes the same streams with ffmpeg and runs the exact integer
+    reference.
+- **Bar**, on the Intel GPU and on the RTX, for each model:
+  - none of the 4,992 decoded frames differs from ffmpeg's;
+  - no filtered frame differs from the reference;
+  - the two GPUs' hashes are identical frame by frame.
+  `scripts/hybrid_bitexact.py verdict` judges this.
+- **If it fails:** stop and decide R9 with the user, as at gate H2.
+- **When.** The Intel pages run now in the Claude app's browser, beside the training. This is a
+  correctness check, not a speed check. The reference (on CUDA) and the RTX pages (in Chrome)
+  need the RTX, so they wait for a pause of the H5/H7 chain of about 30 to 40 minutes. The user
+  decides when.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
