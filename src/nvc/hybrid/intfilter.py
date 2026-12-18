@@ -604,8 +604,18 @@ def _conv_i8(x: torch.Tensor, w: torch.Tensor, pad: int = 0) -> torch.Tensor:
         extra = 8 - k % 8
         cols = F.pad(cols, (0, extra))
         wm = F.pad(wm, (0, 0, 0, extra))
-    out = torch._int_mm(cols.contiguous(), wm.contiguous())
+    # cuBLAS (torch 2.13 + CUDA 13, RTX 5060) refuses an int8 product whose row count is not a
+    # multiple of 32 (CUBLAS_STATUS_NOT_SUPPORTED; found 2026-12-18 when the upscaler's map step
+    # sent 383,400 rows; 4,147,200 rows work): pad with zero rows and drop their results, which
+    # leaves every real row's sums unchanged.
+    rows = cols.shape[0]
+    if rows % INT_MM_ROW_ALIGN:
+        cols = F.pad(cols, (0, 0, 0, INT_MM_ROW_ALIGN - rows % INT_MM_ROW_ALIGN))
+    out = torch._int_mm(cols.contiguous(), wm.contiguous())[:rows]
     return out.reshape(n, h, wd, -1).permute(0, 3, 1, 2).long()
+
+
+INT_MM_ROW_ALIGN = 32      # row count `_conv_i8` pads its int8 product to a multiple of (see there)
 
 
 def _requant_t(acc, layer, level, lo=None, hi=None, shift=True):

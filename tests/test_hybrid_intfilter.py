@@ -138,6 +138,18 @@ def test_gpu_matches_cpu():
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+@pytest.mark.parametrize("shape", [(1, 6, 540, 710), (2, 6, 7, 9), (1, 6, 32, 32)])
+def test_int8_conv_with_any_row_count_is_exact(shape):
+    """cuBLAS refuses an int8 product whose row count is not a multiple of 32 (the upscaler's map
+    step sent 383,400 rows, 2026-12-18): `_conv_i8` pads the rows, and equals the float64 path
+    for the shape that failed, a small odd one, and an aligned one."""
+    g = torch.Generator().manual_seed(21)
+    x = torch.randint(-128, 128, shape, generator=g).cuda()
+    w = torch.randint(-127, 128, (48, shape[1], 3, 3), generator=g).cuda()
+    assert torch.equal(qi._conv_i8(x, w, pad=-128), qi._conv_t(x, w.double(), pad=-128))
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 def test_fp32_path_is_exact_at_full_range():
     qat = calibrated()
     tables = qi.export_int(qat)
