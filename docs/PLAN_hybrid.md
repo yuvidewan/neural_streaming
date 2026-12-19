@@ -1546,6 +1546,27 @@ video in `h7/`).
   not ship**, and the light upscaler is not trained. The chain went on to temporal training for
   H5 at 15:09.
 
+**The temporal run collapsed, and the chain was stopped (2026-12-19, 17:15).** The temporal
+filter for H5 started training at 15:09, with the same calibration schedule as the upscaler's
+third run.
+
+| held-out check | 0.25 h | 0.50 h | 0.75 h | 1.00 h | 1.25 h | 1.50 h | 1.75 h |
+|---|---|---|---|---|---|---|---|
+| integer gain | **+0.178 dB** (best) | +0.156 | +0.169 | +0.172 | +0.096 | +0.0003 | **+0.0000** |
+| full v2 at the same time (2026-12-10) | – | +0.164 | +0.212 | +0.204 | +0.215 | +0.216 | +0.232 |
+
+- **The calibrations were clean.** All 78 calibrations moved the loss by at most +1.8%, and from
+  step 1,000 on no typical channel was clipped above 1%.
+- **The training loss rose about 8%**, from 4.0e-4 at 0.7 h to 4.33e-4 at 1.56 h. So the network
+  itself seems to have lost what it learned, not just its integer copy.
+- **Its output is now its input** on every held-out crop. Before the collapse it was already
+  behind full v2 at the same time.
+- **Stopped under the stop-and-re-plan rule.** I stopped the chain at 17:15, right after a save.
+- **What is kept:**
+  - `C:/hybrid_scratch/v2_temporal/resume.pt` (1.75 h, dead);
+  - `int_best.pt` (0.25 h, +0.178 dB), the checkpoint the run would ship as it stands.
+- **H5 waits for the user's re-plan.**
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
