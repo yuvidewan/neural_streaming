@@ -1,0 +1,6 @@
+GATE H7: FAILED (worth adding, better than plain switching)
+  1. vs A1: mode -9.68%, filter alone -4.14% (+5.55 points, bar +2.0; videos worse: ['FlowerKids'])  FAIL
+  2. vs A2 (plain switching): mean -4.46%, worst -2.66% (bar -5%, every video <= 0%)  FAIL
+  3. screen: mode -11.43%, filter alone -1.69%  PASS
+  3. anim: mode -19.20%, filter alone -6.25%  PASS
+  reported camera1080/nvenc_lowlatency: mode -3.07%, filter alone -2.94% vs A1; mode -3.07% vs A2

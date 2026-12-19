@@ -1515,6 +1515,37 @@ after the upscaler's 3.25 h save (+1.49 dB) and resumed at 01:32 at step 230,687
 - **What this does not show:** it is still one machine (no real network), video only, and
   without the H6 fixed load. Sender and player shared the RTX.
 
+**Result (2026-12-19, 15:09): gate H7 FAILED** (`outputs/p19_hybrid_phase2/h7_verdict.*`, per
+video in `h7/`).
+- **The upscaler:** trained the full 12 h, ending 2026-12-18 at 21:02 with a best held-out
+  integer gain of +1.5420 dB. Its scales froze at 6 h after 236 calibrations, none failing.
+- **The map step** then failed three times and the chain stopped. Fixed in `0e85ee3`: cuBLAS
+  (CUDA 13, RTX 5060) refuses an int8 product whose row count is not a multiple of 32, so
+  `_conv_i8` now pads the rows; its results are unchanged. The chain was stopped by the user
+  from 03:55 to 12:41 on Dec 19 and resumed each step where it stopped.
+
+| Bar | Result | |
+|---|---|---|
+| 1. worth adding (vs A1: at least 2 points better than full v2 alone, no video worse) | mode −9.68%, full v2 alone −4.14% (5.55 points better), but FlowerKids is worse (−2.38% against −2.69%) | **FAIL** |
+| 2. better than plain switching (vs A2: mean ≤ −5%, no video above 0%) | mean −4.46%, worst −2.66% | **FAIL** (mean) |
+| 3. no harm elsewhere | screen: mode −11.43%, alone −1.69%; animation: mode −19.20%, alone −6.25% | PASS |
+| reported: camera on NVENC | mode −3.07%, alone −2.94% (vs A1); −3.07% vs A2 | |
+
+- **Camera, per video:**
+
+  | | mode | full v2 alone | mode vs plain switching |
+  |---|---|---|---|
+  | CityAlley | −2.66% | −2.66% | −2.66% |
+  | FlowerKids | −2.38% | −2.69% | −3.76% |
+  | RaceNight | −4.87% | −4.87% | −4.87% |
+  | SunBath | −28.82% | −6.33% | −6.55% |
+
+- **What it means:** the camera gain comes from one video, SunBath. On the other three the sender
+  almost never picks the lower size, so the mode equals the filter alone, and on FlowerKids it
+  is slightly worse. On screen and animation the mode helps a lot. As written, **the mode does
+  not ship**, and the light upscaler is not trained. The chain went on to temporal training for
+  H5 at 15:09.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
