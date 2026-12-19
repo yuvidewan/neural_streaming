@@ -1,5 +1,6 @@
 """Phase-2 development runs and verdicts (docs/PLAN_hybrid.md, amendments 1b and 1b-2): gates
-H4 (the v2 filters on every base setting), H5 (temporal against spatial) and the maps they need.
+H4 (the v2 filters on every base setting), H5 (temporal against spatial v2 trained again with the
+calibration fix, `full_fix`) and the maps they need.
 
 Commands, in the order they run:
   devsets   the camera development videos at 1280x720 and 854x480 (the ladder's downscale)
@@ -57,7 +58,8 @@ BASES = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowla
 TRAINED = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency")
 MODELS = {"full": 1, "light": 2, "temporal": 3, "up_full": 4, "up_light": 5,  # SEI version nibble
           "pilot": 6,       # the phase-1 integer filter (gate H2), for the H4 pilot check
-          "pilot_lsq": 7}   # the pilot fine-tuned with learned scales (decision of 2026-12-16)
+          "pilot_lsq": 7,   # the pilot fine-tuned with learned scales (decision of 2026-12-16)
+          "full_fix": 8}    # full v2 trained again with the calibration fix (H5 baseline, 2026-12-19)
 SEI_UUID = bytes.fromhex("3280876646994a86a3477cb10812ce53")
 
 
@@ -626,28 +628,48 @@ def cmd_compare_lsq(args) -> int:
     return 0
 
 
+H5_BASELINE = "full_fix"
+
+
 def cmd_verdict_h5(args) -> int:
+    """Gate H5, bars unchanged: the temporal filter against spatial v2 trained with the same
+    recipe, the calibration fix of 2026-12-19 included (`full_fix`). The user chose this
+    baseline on 2026-12-19: shipped full v2 was trained without the fix, so a win against it
+    could come from the fix rather than from the previous frame. Shipped full v2 is reported
+    beside them, and so is what the fix alone is worth to the spatial filter."""
     lines, failed = [], []
-    full = bd_rates("full", "x264_lowdelay", "camera1080")
+    spatial = bd_rates(H5_BASELINE, "x264_lowdelay", "camera1080")
     temp = bd_rates("temporal", "x264_lowdelay", "camera1080")
-    gain = mean(full.values()) - mean(temp.values())
+    shipped = bd_rates("full", "x264_lowdelay", "camera1080")
+    gain = mean(spatial.values()) - mean(temp.values())
     ok = gain >= 1.5
-    lines.append(f"  camera x264 low-delay: temporal {mean(temp.values()):+.2f}% vs spatial "
-                 f"{mean(full.values()):+.2f}% ({gain:+.2f} points, bar +1.5)  {'PASS' if ok else 'FAIL'}")
+    lines.append(f"  camera x264 low-delay: temporal {mean(temp.values()):+.2f}% vs spatial with the "
+                 f"fix {mean(spatial.values()):+.2f}% ({gain:+.2f} points, bar +1.5)  "
+                 f"{'PASS' if ok else 'FAIL'}")
     if not ok:
         failed.append("camera gain")
     for base in TRAINED:
         for content in ("camera1080", "screen", "anim"):
-            a, b = mean(bd_rates("full", base, content).values()), mean(bd_rates("temporal", base, content).values())
+            a = mean(bd_rates(H5_BASELINE, base, content).values())
+            b = mean(bd_rates("temporal", base, content).values())
+            s = mean(bd_rates("full", base, content).values())
             worse = b > a
-            lines.append(f"  {content:10s} {base:24s} spatial {a:+6.2f}%  temporal {b:+6.2f}%  "
-                         f"{'WORSE' if worse else 'ok'}")
+            lines.append(f"  {content:10s} {base:24s} spatial with the fix {a:+6.2f}%  temporal "
+                         f"{b:+6.2f}%  {'WORSE' if worse else 'ok'}   (shipped full v2 {s:+6.2f}%)")
             if worse:
                 failed.append(f"{content}/{base}")
+    lines.append(f"  reported: camera x264 low-delay, shipped full v2 {mean(shipped.values()):+.2f}%, "
+                 f"spatial with the fix {mean(spatial.values()):+.2f}%, temporal "
+                 f"{mean(temp.values()):+.2f}%")
+    for name in sorted(temp):
+        lines.append(f"    {name:24s} shipped {shipped[name]:+6.2f}%  spatial with the fix "
+                     f"{spatial[name]:+6.2f}%  temporal {temp[name]:+6.2f}%")
     text = (f"GATE H5: {'PASSED' if not failed else 'FAILED (' + ', '.join(failed) + ')'} "
-            f"(gate H3 with the temporal filter is checked in the H3 rerun)\n" + "\n".join(lines))
+            f"(baseline: spatial v2 with the fix; gate H3 with the temporal filter is checked in "
+            f"the H3 rerun)\n" + "\n".join(lines))
     print(text)
-    write_json(OUT / "h5_verdict.json", {"failed": failed, "passed": not failed, "lines": lines})
+    write_json(OUT / "h5_verdict.json", {"baseline": H5_BASELINE, "failed": failed,
+                                         "passed": not failed, "lines": lines})
     (OUT / "h5_verdict.txt").write_text(text + "\n", encoding="utf-8")
     return 0
 

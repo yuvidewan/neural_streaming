@@ -1619,6 +1619,38 @@ it first").**
   The fixed temporal run has a recipe fix that shipped spatial v2 did not have. So a temporal
   win against shipped v2 could partly come from the fix rather than from the previous frame.
 
+**User's decision (2026-12-19, about 20:10): "both from the start".** Gate H5 compares the
+temporal filter with spatial v2 trained again under the same recipe, the fix included. The bars
+are unchanged:
+- at least 1.5 points better on the x264 low-delay camera mean;
+- no development set worse, on every trained base and every content type;
+- gate H3 still met.
+
+- **The new spatial run, `full_fix`.** Same network, data, seed and 12 GPU hours as full v2; only
+  the calibration schedule and the fix differ (both are the temporal run's).
+  - It does not replace shipped full v2. If it beats it, whether it should is a later decision:
+    replacing it would need maps, H4-type scores, bit-exactness and H3 again.
+  - The verdict reports shipped full v2 beside both, and what the fix alone is worth to the
+    spatial filter.
+- **The temporal run** continues from the 0.75 h test (its folder becomes
+  `C:/hybrid_scratch/v2_temporal`). The dead first run is kept as `v2_temporal_run1_discarded`.
+- **Order**, one heavy job at a time, in `outputs/p19_hybrid_phase2/run_h5.sh`:
+  1. temporal training (11.25 h left);
+  2. full_fix training (12 h);
+  3. maps and scores for temporal (four trained bases: camera, screen, animation; the 15-level
+     search on camera x264 low-delay);
+  4. the same for full_fix;
+  5. `verdict-h5`.
+- **Watcher** (`C:/hybrid_scratch/watch_h5.sh`): stops the chain right after a save if half or
+  more of the last-point channels are dead, or if, from 1.0 h on, a held-out gain falls below
+  60% of the run's best. It also stops on the usual calibration, Traceback and STOPPED checks.
+  Replayed on the first temporal run's log, it stops at the 1.25 h check.
+- **ETA:**
+  - temporal trained about 08:30 Dec 20;
+  - full_fix trained about 22:00 Dec 20;
+  - scores about 28 h after that;
+  - H5 verdict around Dec 22, 02:00.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

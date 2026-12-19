@@ -1,5 +1,6 @@
 """Phase-2 training (docs/PLAN_hybrid.md, amendments 1b and 1b-2 and their addenda): the full,
-light and temporal filters and the full and light 2x upscalers.
+light and temporal filters, the full and light 2x upscalers, and `full_fix` (full v2 again with
+the calibration fix of 2026-12-19, gate H5's baseline).
 
 Integer-aware from step 0: the model is a `QATFilter` (fake quantisation exactly as in the H2
 fine-tune) on a freshly initialised `PostFilter`. Activation scales are calibrated per channel
@@ -41,6 +42,9 @@ from nvc.hybrid.filter import PostFilter, UpFilter, bilinear2x_int  # noqa: E402
 MODELS = {"full": {"channels": 48, "hours": 12.0, "kind": "filter"},
           "light": {"channels": 32, "hours": 8.0, "kind": "filter"},
           "temporal": {"channels": 48, "hours": 12.0, "kind": "temporal"},
+          # gate H5's baseline: full v2 trained again with the temporal run's recipe, the
+          # calibration fix of 2026-12-19 included (user's decision of 2026-12-19)
+          "full_fix": {"channels": 48, "hours": 12.0, "kind": "filter"},
           "up_full": {"channels": 48, "hours": 12.0, "kind": "up"},
           "up_light": {"channels": 32, "hours": 8.0, "kind": "up"}}
 FILTER_GROUPS = {"camera": (["davis_v2", "vimeo4_v2", "vimeo5_v2", "davis360_v2"], 0.70),
