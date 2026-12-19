@@ -382,6 +382,35 @@ def test_calibrate_int_floors_from_the_live_channels_when_most_are_dead():
     assert torch.allclose(qat.s_r[0, :5], torch.full((5,), med), rtol=1e-5)
 
 
+def test_calibrate_int_measures_the_last_stream_point_by_its_positive_part():
+    """The tail sees the last stream point through a ReLU, so its negative values never reach
+    the output. Measured by |value|, a dead channel there that drifted negative set its
+    channel's one scale for the whole stream and rounded the earlier points' values away (the
+    temporal run, 2026-12-19)."""
+    qat = calibrated()
+    batch = _batch()
+    qi.calibrate_int(qat, [batch])
+    with torch.no_grad():
+        qat.base.body[-1].bias[3] = -1e3      # channel 3 of the last point: far below 0 everywhere
+    info = qi.calibrate_int(qat, [batch])
+    # by |value| its scale would be about 1e3 / 127 (~7.9)
+    assert float(qat.s_h[3]) < 0.01 * 1e3 / ACT
+    # and its values past -128 are not reported as clipping (the ReLU zeroes them anyway)
+    assert info["clipped_worst_channel"]["share"] < 0.5
+    # nothing it clips there reaches the output: the integer network still matches fake quant
+    tt = qi.tables_to_torch(qi.export_int(qat), "cpu")
+    y, u, v = frames(2, 64, 96, seed=5)
+    level = torch.tensor([2, 11])
+    with torch.no_grad():
+        fq = qat(y.float() / 255, u.float() / 255, v.float() / 255, level)
+    for f, i, d in zip(fq, qi.int_forward_torch(tt, y, u, v, level), (y, u, v)):
+        diff = (to_uint8(f).int() - i.int()).abs()
+        moved = (i.int() - d.int()).abs()
+        assert moved.float().mean() > 0.5                 # the filter does something
+        assert diff.float().mean() < 0.05 * moved.float().mean() + 0.05
+        assert diff.max() <= 3
+
+
 def test_calibrate_int_gives_a_quiet_channel_the_typical_scale():
     """A channel far below its tensor's typical scale (here 1e-4 of it) gets the median, so a
     channel that comes back to life is not 100% clipped until the next calibration."""

@@ -1567,6 +1567,58 @@ third run.
   - `int_best.pt` (0.25 h, +0.178 dB), the checkpoint the run would ship as it stands.
 - **H5 waits for the user's re-plan.**
 
+**Why the temporal run collapsed, and the fix (2026-12-19, 17:30–20:30; the user chose "diagnose
+it first").**
+
+- **The output layer lost its input.** The tail sees the last point of the residual stream
+  through a ReLU. At 1.75 h all 48 of that point's channels were negative on every value of the
+  fixed crops: 18 of 48 were already dead in the 0.25 h checkpoint. With no input, the tail adds
+  only its bias, so the output is the decoded frame. The float network is dead too (its loss on
+  fixed crops is the identity's, -0.08%), and Adam's second moments are about 1e-10 on every
+  weight, i.e. no gradient reaches them.
+- **Why it ran away: one scale per stream channel, set by values that never matter.** The
+  residual stream has one scale per channel, shared by its four points and measured by |value|.
+  The last point's negative values never reach the output (the integer network clamps to -128
+  and the ReLU zeroes them), and nothing pushes them back up, so a dead channel there drifts
+  negative without limit. Its |value| then set its channel's scale for the whole stream:
+  - at 0.25 h the scale was 3x what the first three points need (127 x scale: 3.6 against
+    0.7-1.0);
+  - at 1.75 h it was about 900x (last point down to -940, scale median 25), so the earlier
+    points' useful values were rounded away. The network grew its weights to survive the
+    rounding (head x3.5, film x5), which grew the scale again.
+- **Spatial v2 carries the same handicap, milder.** Its stream scale is about 3x too coarse
+  (127 x scale 7.0 against 2.2-2.5 needed, set by the last point's negative values, 7.4), and 7
+  of its 48 last-point channels are dead (light v2: 3 of 32; the discarded first full run: 35 of
+  48 at step 31,382). It did not run away, maybe because the older schedule recalibrated
+  rarely after the first 4%. It cannot be fixed after the fact: measured again (no retraining),
+  its held-out gain falls from +0.3155 dB to -5.2 dB (old rule) or -5.8 dB (new), because it
+  trained against its frozen scales. Light v2 moves +0.254 -> +0.260 dB (new rule), too little
+  to re-ship.
+- **The fix (training only; the integer format, the runtimes and every exported table are
+  unchanged):** `calibrate_int` measures the last stream point by its positive part. Clipping
+  that point's negative values at -128 changes no output. A new test reproduces the old scale
+  (7.87 for a channel pushed to -1,000) and checks the integer network still follows fake
+  quantisation; 96 hybrid tests pass. The trainer now logs, at every held-out check, how many
+  last-point channels are dead and the stream scale. Its run label changed too, so the dead
+  run cannot be resumed under the new rule.
+- **Test: the same recipe with the fix, from scratch, 0.75 h** (`C:/hybrid_scratch/
+  v2_temporal_fixtest`, 19:03-20:01, stopped after its 0.75 h save, so it can be continued as
+  the rerun):
+
+| held-out check | 0.25 h | 0.50 h | 0.75 h |
+|---|---|---|---|
+| temporal, fixed | **+0.187 dB** (9 of 48 dead) | **+0.230** (6 dead) | **+0.257** (7 dead) |
+| temporal, first run | +0.178 (18 dead) | +0.156 | +0.169 |
+| full v2 at the same time (2026-12-10) | – | +0.164 | +0.212 |
+
+  The stream scale stayed at 127 x 0.0070-0.0079, the size the first three points need. The
+  dead count stopped growing (channels came back), and the training loss at 0.76 h is 3.94e-4,
+  against about 4.05e-4 in the first run. The first run collapsed between 1.0 and 1.75 h, so the
+  rerun needs watching past 2 h.
+- **Fairness question for the user:** H5 asks for "the same budget, same data, same GPU hours".
+  The fixed temporal run has a recipe fix that shipped spatial v2 did not have. So a temporal
+  win against shipped v2 could partly come from the fix rather than from the previous frame.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

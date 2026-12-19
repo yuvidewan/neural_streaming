@@ -56,7 +56,8 @@ KIND = "filter"
 LR, DECAY_AT, BATCH, CROP, QUANTILE = 5e-4, 0.75, 32, 256, 0.9999
 CALIB_UNTIL = 0.50                 # share of the run's hours after which the scales are frozen
 DENSE_UNTIL, CALIB_EVERY_STEPS = 32000, 2000
-CALIBRATION_SCHEDULE = "dense to step 32,000, then every 2,000 steps to 50% (2026-12-17b)"
+CALIBRATION_SCHEDULE = ("dense to step 32,000, then every 2,000 steps to 50% (2026-12-17b); "
+                        "last stream point by its positive part (2026-12-19)")
 
 
 def dense_calibration_steps() -> list[int]:
@@ -224,6 +225,22 @@ def fixed_loss(qat, crops) -> float:
     return loss
 
 
+@torch.no_grad()
+def last_point_dead(qat, batches, count: int = 4) -> int:
+    """Channels of the residual stream's last point that fire (are positive) on fewer than 0.1%
+    of the values of the first `count` calibration batches. The tail sees that point through a
+    ReLU, so a dead channel adds nothing; the temporal run of 2026-12-19 lost 18 of its 48 by
+    0.25 h and all 48 by 1.75 h, when its held-out gain reached 0.0000 dB."""
+    was_training = qat.training
+    qat.eval()
+    fire = torch.zeros_like(qat.s_h)
+    for batch in batches[:count]:
+        prev = tuple(batch[4:7]) if len(batch) > 4 else None
+        fire += (qat.stats_int(*batch[:4], prev)["h"][-1] > 0).float().mean((0, 2, 3))
+    qat.train(was_training)
+    return int((fire / count < 1e-3).sum())
+
+
 def integer_runner(tables, device, chunk: int = 5):
     tt = qi.tables_to_torch(tables, device)
 
@@ -369,10 +386,13 @@ def main() -> int:
             tables = qi.export_int(qat)
         gains = held_out_gain(integer_runner(tables, device), val, device)
         gain = gains["all"]
+        dead = last_point_dead(qat, batches)
+        scale = float(qat.s_h.median())
         qat.train()
         state["validation"].append({"step": state["step"], "hours": state["seconds"] / 3600,
                                     "int_gain_db": gain, "groups": gains,
-                                    "score": "total_error"})
+                                    "score": "total_error", "last_point_dead": dead,
+                                    "stream_scale_median": scale})
         better = gain > state["best"]
         if better:
             state["best"] = gain
@@ -382,7 +402,8 @@ def main() -> int:
             save_tables(out / "int_tables.npz", tables)
         parts = ", ".join(f"{g} {v:+.4f}" for g, v in gains.items() if g != "all")
         print(f"  [held-out, integer] step {state['step']} ({state['seconds'] / 3600:.2f} h): "
-              f"{gain:+.4f} dB ({parts}){'  new best' if better else ''}", flush=True)
+              f"{gain:+.4f} dB ({parts}){'  new best' if better else ''}; last stream point "
+              f"{dead}/{qat.s_h.numel()} channels dead, stream scale median {scale:.3e}", flush=True)
         write_json(out / "state.json", state)
         save_resume()
 

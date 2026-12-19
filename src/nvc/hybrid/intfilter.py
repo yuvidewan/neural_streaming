@@ -297,6 +297,15 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
     that is too large shrinks. Each pass starts from the scales of the one before, so a
     clamp early in the network that moves is seen by the layers after it.
 
+    The last point of the residual stream counts by its positive part only: the tail sees it
+    through a ReLU (`h.clamp(min=0)` after the clamp to -128..127 in the integer network), so its
+    negative values never reach the output, and clipping them at -128 changes nothing. Measured
+    by |value|, a channel of that point that had stopped firing drifted negative without limit
+    (nothing pushes back through a ReLU), set its channel's one scale for the whole stream, and
+    rounded the useful values of the earlier points away: the temporal run of 2026-12-19 went
+    from a scale 3x too large at 0.25 h to 900x at 1.75 h, every channel of the last point dead,
+    held-out gain +0.178 dB -> 0.0000 (diagnosis, 2026-12-19).
+
     A quiet channel, one whose scale comes out below `rel_floor` times the median scale of its
     tensor's live channels (those above `rel_floor` times its largest scale), a channel that
     never fires included, gets that median scale: if it comes back to life it has a typical
@@ -340,6 +349,8 @@ def calibrate_int(qat: QATFilter, batches, quantile: float = 0.9999, passes: int
             y, u, v, level = batch[:4]
             prev = tuple(batch[4:7]) if len(batch) > 4 else None
             st = qat.stats_int(y, u, v, level, prev)
+            # the last stream point by its positive part (see above)
+            st["h"][-1] = st["h"][-1].clamp_min(0)
             if pass_no == 0:                         # [points, channels] shares past the clamp
                 sh = qat.s_h.view(1, -1, 1, 1)
                 clipped.append(torch.stack(
