@@ -1728,6 +1728,29 @@ points on camera, which more training and learned scales did not fix.
   dead). Shipped full v2: +0.3155. Temporal: +0.3496. The watcher ended with DONE.
 - **Revised ETA:** full_fix scored about 08:30 Dec 22; H5 main bar about 11:30 Dec 22.
 
+**pilot_fix's follow-up, queued (user's decision 2026-12-21, about 18:45: "Yes, queue them").**
+- `outputs/p19_hybrid_phase2/run_pilotfix.sh` (started 18:59 Dec 21, PID 41100) waits for the H5
+  chain (PID 30704). It starts only if that chain logs "H5 CHAIN DONE"; after a stop or a
+  failure there it logs that it did not start, and is relaunched with the H5 chain.
+- Then, one heavy job at a time: pilot_fix's own maps and camera scores on x264 default, x264
+  veryfast low-delay and NVENC low-latency, and `scripts/hybrid_pilot_fix.py camera` (four bases
+  next to the shipped pilot; `pilot_fix_bases.txt`). Reported for the user's decision with gate
+  H4's camera bars beside it; no new bar.
+- After that, from the Claude session (a visible browser is needed; a detached job has none):
+  - bit-exactness, same bar as the kept filters (0 of 4,992 frames differ on either GPU, the GPUs
+    identical): `hybrid_bitexact.py rtx --model pilot_fix`, the Intel page in the Claude app's
+    browser, `reference --gpu rtx/intel --model pilot_fix`, `verdict --model pilot_fix`
+    (`bitexact_verdict_pilot_fix.*`; the kept filters' verdict is untouched);
+  - H3's protocol at 1080p60 on the RTX, reported next to the shipped pilot and never gated, as
+    the pilot's own run was: `hybrid_h3.py rtx --name h3r_1080p_rtx_pilot_fix --name
+    h3r_1080p_rtx_pilot_fix_unpaced`, then `candidate` (`h3_pilot_fix.*`). H3's gate uses light
+    v2 on the Intel and full v2 on the RTX, so its verdict does not change.
+- pilot_fix is exported for the browser (`web/hybrid/model_pilot_fix`, sha256 8ca58b8d...). It is
+  not in the player's `models.json`; that, and replacing the pilot, is the user's decision after
+  these checks.
+- **ETA:** if H5's main bar is missed: bases about 17:30 Dec 22, browser checks about 18:30 Dec 22.
+  If it is met: about 11 hours later.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

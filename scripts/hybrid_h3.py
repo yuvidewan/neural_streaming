@@ -4,6 +4,8 @@ rules, same bars and protocol as the phase-1 run.
     python scripts/hybrid_h3.py urls                 # the six bench pages of the run
     python scripts/hybrid_h3.py rtx                  # the RTX runs in Chrome, one after another
     python scripts/hybrid_h3.py verdict              # read the runs, write h3_rerun_verdict.*
+    python scripts/hybrid_h3.py rtx --name h3r_1080p_rtx_pilot_fix --name h3r_1080p_rtx_pilot_fix_unpaced
+    python scripts/hybrid_h3.py candidate            # pilot_fix next to the pilot: h3_pilot_fix.*
 
 The bench server (web/hybrid/serve.py --results outputs/p20_hybrid_phase3) must be running.
 The Intel runs are made in the Claude app's browser, which offers only the Intel GPU on this
@@ -17,6 +19,8 @@ filter for decoded pictures of 720 lines or less, the full filter above) and dec
 (decision 2b). Bars: 720p at 30 frames/s with under 1% dropped on the Intel GPU; 1080p at 60
 with under 1% dropped on the RTX 5060. The pilot's integer filter (the camera filter kept on
 2026-12-16, the same shape as full v2) is run at 1080p on the RTX too and reported, not gated.
+A candidate replacing it (pilot_fix, decision of 2026-12-21) is run the same way and reported
+next to it; the gate's runs and verdict are untouched.
 """
 
 from __future__ import annotations
@@ -55,20 +59,29 @@ RUNS: dict[str, dict[str, Any]] = {
                                     "paced": False},
 }
 GATED = {"intel": "h3r_720p_intel", "rtx": "h3r_1080p_rtx"}
+# candidates, reported next to the pilot's runs and never gated (pilot_fix: decision of 2026-12-21)
+CANDIDATE_RUNS: dict[str, dict[str, Any]] = {
+    "h3r_1080p_rtx_pilot_fix": {"size": "1080p", "fps": 60, "model": "model_pilot_fix",
+                                "gpu": "nvidia", "paced": True},
+    "h3r_1080p_rtx_pilot_fix_unpaced": {"size": "1080p", "fps": 60, "model": "model_pilot_fix",
+                                        "gpu": "nvidia", "paced": False},
+}
+ALL_RUNS = {**RUNS, **CANDIDATE_RUNS}
+CANDIDATE_REPORT = ["h3r_1080p_rtx_pilot", "h3r_1080p_rtx_pilot_unpaced", *CANDIDATE_RUNS]
 
 
 def url(name: str) -> str:
-    r = RUNS[name]
+    r = ALL_RUNS[name]
     delay = DELAY_MS * r["fps"] // 1000                    # 3 frames at 30/s, 6 at 60/s
     return (f"{SERVER}?mode=speed&stream=/scratch/h3_{r['size']}.264&seconds=60"
             f"&paced={int(r['paced'])}&fps={r['fps']}&delay={delay}&inflight=2&level=6"
             f"&model={r['model']}&decoder=probe&name={name}")
 
 
-def expected() -> dict[str, Any]:
+def expected(folders: tuple[str, ...] = ("model_light", "model_full", "model")) -> dict[str, Any]:
     streams = json.loads((SCRATCH / "h3_streams.json").read_text(encoding="utf-8"))
     sha = {m: json.loads((WEB / m / "filter.json").read_text(encoding="utf-8"))["sha256"]
-           for m in ("model_light", "model_full", "model")}
+           for m in folders}
     return {"streams": {k: v["sha256"] for k, v in streams.items()},
             "sizes": {k: v["size"] for k, v in streams.items()}, "models": sha}
 
@@ -79,11 +92,11 @@ def check_run(name: str, run: dict[str, Any] | None, exp: dict[str, Any]) -> lis
         return ["missing"]
     if "error" in run:
         return [f"page error: {run['error']}"]
-    r = RUNS[name]
+    r = ALL_RUNS[name]
     bad = []
     fps = r["fps"]
     want_model = (exp["models"]["model_light"] if r["size"] == "720p" else exp["models"]["model_full"]) \
-        if r["model"] == "auto" else exp["models"][r["model"]]
+        if r["model"] == "auto" else exp["models"].get(r["model"])
     checks = [
         (run.get("paced") == r["paced"], "paced setting"),
         (run.get("fps") == fps and run.get("seconds") == 60, "frames/s or seconds"),
@@ -92,7 +105,7 @@ def check_run(name: str, run: dict[str, Any] | None, exp: dict[str, Any]) -> lis
          "display delay or frames in flight"),
         (run.get("size") == exp["sizes"][r["size"]], "picture size"),
         (run.get("stream", {}).get("sha256") == exp["streams"][r["size"]], "stream bytes"),
-        (run.get("model", {}).get("sha256") == want_model, "model"),
+        (want_model is not None and run.get("model", {}).get("sha256") == want_model, "model"),
         (r["model"] != "auto" or str(run.get("model", {}).get("rule", "")).startswith("auto"),
          "model rule"),
         (run.get("decoder", {}).get("rule") == "probe", "decoder rule"),
@@ -113,20 +126,23 @@ def summary(run: dict[str, Any]) -> dict[str, Any]:
     return {k: run.get(k) for k in keys}
 
 
+def row_of(name: str, run: dict[str, Any] | None, exp: dict[str, Any]) -> dict[str, Any]:
+    problems = check_run(name, run, exp)
+    row = {"valid": not problems, "problems": problems}
+    if run is not None and "error" not in run:
+        row.update(summary(run))
+    if ALL_RUNS[name]["paced"] and not problems:
+        row["passed"] = run["dropped_pct"] < DROP_BAR_PCT
+    return row
+
+
 def verdict(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"bar": "720p >= 30 frames/s with < 1% dropped over 60 s on the Intel GPU "
                                   "(light filter); 1080p >= 60 frames/s, same rule, on the RTX 5060 "
                                   "(full filter); 100 ms display delay, model and decoder rules",
                            "display_delay_ms": DELAY_MS, "expected": exp, "runs": {}}
     for name in RUNS:
-        run = runs.get(name)
-        problems = check_run(name, run, exp)
-        row = {"valid": not problems, "problems": problems}
-        if run is not None and "error" not in run:
-            row.update(summary(run))
-        if RUNS[name]["paced"] and not problems:
-            row["passed"] = run["dropped_pct"] < DROP_BAR_PCT
-        out["runs"][name] = row
+        out["runs"][name] = row_of(name, runs.get(name), exp)
     gates = {}
     for gpu, name in GATED.items():
         row = out["runs"][name]
@@ -137,9 +153,20 @@ def verdict(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any]) -> dict
     return out
 
 
-def text(v: dict[str, Any]) -> str:
-    state = "PASSED" if v["passed"] else ("FAILED" if v["complete"] else "INCOMPLETE")
-    lines = [f"GATE H3 RERUN (speed, decision 2c): {state}"]
+def candidate(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any]) -> dict[str, Any]:
+    """pilot_fix's 1080p RTX runs next to the shipped pilot's (from the H3 rerun): reported with
+    the protocol's validity checks and the 1% dropped rule, never gated."""
+    rows = {name: row_of(name, runs.get(name), exp) for name in CANDIDATE_REPORT}
+    return {"note": "reported, not gated: the pilot and pilot_fix at 1080p 60 frames/s on the RTX, "
+                    "H3's protocol", "display_delay_ms": DELAY_MS, "expected": exp, "runs": rows,
+            "complete": all(r["valid"] for r in rows.values())}
+
+
+def text(v: dict[str, Any], title: str | None = None) -> str:
+    if title is None:
+        state = "PASSED" if v["passed"] else ("FAILED" if v["complete"] else "INCOMPLETE")
+        title = f"GATE H3 RERUN (speed, decision 2c): {state}"
+    lines = [title]
     for name, row in v["runs"].items():
         if not row["valid"]:
             lines.append(f"  {name}: not valid ({', '.join(row['problems'])})")
@@ -148,26 +175,26 @@ def text(v: dict[str, Any]) -> str:
         d = row["decoder"]
         pick = d.get("pick", "?").replace("prefer-", "")
         part = (f"{row['frames']} frames, {row['dropped']} dropped ({row['dropped_pct']:.2f}%), "
-                f"median latency {row['latency_median_ms']:.1f} ms" if RUNS[name]["paced"]
+                f"median latency {row['latency_median_ms']:.1f} ms" if ALL_RUNS[name]["paced"]
                 else f"unpaced {row['throughput_fps']:.1f} frames/s")
         verdict_txt = ("  -> " + ("PASS" if row["passed"] else "FAIL")) if "passed" in row else ""
-        gated = "" if name in GATED.values() else ("  (reported)" if RUNS[name]["paced"] else "")
+        gated = "" if name in GATED.values() else ("  (reported)" if ALL_RUNS[name]["paced"] else "")
         lines.append(f"  {name}: {row['gpu'].get('vendor')} {row['gpu'].get('architecture')}, "
                      f"{row['size'][0]}x{row['size'][1]}@{row['fps']}, {m['channels']}-ch "
                      f"{m['folder']} ({m['sha256'][:12]}), {pick} decode: {part}{verdict_txt}{gated}")
     return "\n".join(lines) + "\n"
 
 
-def load_runs() -> dict[str, dict[str, Any] | None]:
+def load_runs(names=None) -> dict[str, dict[str, Any] | None]:
     out = {}
-    for name in RUNS:
+    for name in (names or RUNS):
         p = RESULTS / f"web_{name}.json"
         out[name] = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
     return out
 
 
 def cmd_urls(_args) -> int:
-    for name in RUNS:
+    for name in ALL_RUNS:
         print(f"{name}: {url(name)}")
     return 0
 
@@ -193,7 +220,7 @@ def run_chrome(name: str, timeout: float, page: str | None = None) -> bool:
 
 
 def cmd_rtx(args) -> int:
-    names = [n for n, r in RUNS.items() if r["gpu"] == "nvidia"]
+    names = args.name or [n for n, r in RUNS.items() if r["gpu"] == "nvidia"]
     for name in names:
         print(f"[{time.strftime('%H:%M:%S')}] {name}", flush=True)
         if not run_chrome(name, args.timeout):
@@ -211,14 +238,28 @@ def cmd_verdict(args) -> int:
     return 0
 
 
+def cmd_candidate(_args) -> int:
+    v = candidate(load_runs(CANDIDATE_REPORT), expected(("model_light", "model_full", "model",
+                                                         "model_pilot_fix")))
+    (RESULTS / "h3_pilot_fix.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
+    t = text(v, "PILOT_FIX AT H3's PROTOCOL (1080p60 on the RTX, reported next to the shipped pilot, "
+                f"not gated){'' if v['complete'] else ': INCOMPLETE'}")
+    (RESULTS / "h3_pilot_fix.txt").write_text(t, encoding="utf-8")
+    print(t, end="")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("urls").set_defaults(func=cmd_urls)
     p = sub.add_parser("rtx")
     p.add_argument("--timeout", type=float, default=300.0)
+    p.add_argument("--name", choices=[n for n, r in ALL_RUNS.items() if r["gpu"] == "nvidia"],
+                   action="append", help="default: the gate's RTX runs")
     p.set_defaults(func=cmd_rtx)
     sub.add_parser("verdict").set_defaults(func=cmd_verdict)
+    sub.add_parser("candidate").set_defaults(func=cmd_candidate)
     args = ap.parse_args()
     return args.func(args)
 

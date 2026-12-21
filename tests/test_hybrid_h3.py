@@ -81,3 +81,33 @@ def test_urls_follow_the_protocol():
                  "inflight=2", "level=6", "model=auto", "decoder=probe", "name=h3r_720p_intel"):
         assert part in u
     assert "fps=60&delay=6" in h3.url("h3r_1080p_rtx") and "model=model&" in h3.url("h3r_1080p_rtx_pilot")
+
+
+def test_the_candidate_is_reported_next_to_the_pilot_and_never_gated():
+    exp = {**EXP, "models": {**EXP["models"], "model_pilot_fix": "pf"}}
+    runs = {n: run(n) for n in h3.CANDIDATE_REPORT if n in h3.RUNS}
+    for n in h3.CANDIDATE_RUNS:
+        h3.RUNS[n] = h3.CANDIDATE_RUNS[n]          # run() reads h3.RUNS
+        try:
+            runs[n] = run(n, model={"folder": "model_pilot_fix", "channels": 48, "sha256": "pf",
+                                    "rule": "fixed"}, dropped=40 if n.endswith("fix") else 0)
+        finally:
+            del h3.RUNS[n]
+    v = h3.candidate(runs, exp)
+    assert v["complete"] and "gates" not in v and "passed" not in v
+    assert v["runs"]["h3r_1080p_rtx_pilot_fix"]["passed"] is False      # 40 / 3600 = 1.1%
+    assert v["runs"]["h3r_1080p_rtx_pilot"]["passed"] is True
+    assert "model=model_pilot_fix&" in h3.url("h3r_1080p_rtx_pilot_fix")
+    assert set(h3.RUNS) & set(h3.CANDIDATE_RUNS) == set()               # the gate's runs unchanged
+
+
+def test_a_candidate_run_with_the_wrong_model_or_no_model_file_is_invalid():
+    h3.RUNS["h3r_1080p_rtx_pilot_fix"] = h3.CANDIDATE_RUNS["h3r_1080p_rtx_pilot_fix"]
+    try:
+        r = run("h3r_1080p_rtx_pilot_fix", model={"sha256": "pilot", "rule": "fixed"})
+    finally:
+        del h3.RUNS["h3r_1080p_rtx_pilot_fix"]
+    with_file = {**EXP, "models": {**EXP["models"], "model_pilot_fix": "pf"}}
+    assert h3.check_run("h3r_1080p_rtx_pilot_fix", r, with_file) == ["model"]
+    r["model"]["sha256"] = None
+    assert "model" in h3.check_run("h3r_1080p_rtx_pilot_fix", r, EXP)

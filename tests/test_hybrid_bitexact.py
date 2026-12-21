@@ -67,3 +67,19 @@ def test_pages():
     p = bx.page("light", "intel")
     assert "mode=verify" in p and "model=model_light" in p and "verify_all_720p.json" in p
     assert p.endswith("name=bx_light_intel")
+
+
+def test_a_candidate_is_judged_alone_and_does_not_touch_the_kept_verdict():
+    sha = {"pilot_fix": "pf"}
+    rows = [{"level": f % 15, "in": f"i{f}", "out": f"o{f}"} for f in range(96)]
+    webs = {("pilot_fix", g): {"gpu": {"vendor": bx.GPUS[g]}, "model": {"sha256": "pf"},
+                               "streams": {f"s{k}": copy.deepcopy(rows) for k in range(52)}}
+            for g in bx.GPUS}
+    reps = {("pilot_fix", g): report() for g in bx.GPUS}
+    v = bx.judge(webs, reps, sha, ["pilot_fix"])
+    assert v["passed"] and list(v["models"]) == ["pilot_fix"]
+    assert bx.text(v).startswith("BIT-EXACTNESS OF pilot_fix (both GPUs): PASSED")
+    assert bx.verdict_stem(["pilot_fix"]) == "bitexact_verdict_pilot_fix"
+    assert bx.verdict_stem(list(bx.MODELS)) == "bitexact_verdict"
+    assert "pilot_fix" not in bx.MODELS and "model=model_pilot_fix" in bx.page("pilot_fix", "rtx")
+    assert bx.text(bx.judge(*full_set(), SHA)).startswith("BIT-EXACTNESS OF THE KEPT FILTERS")
