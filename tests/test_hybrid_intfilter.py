@@ -411,6 +411,37 @@ def test_calibrate_int_measures_the_last_stream_point_by_its_positive_part():
         assert diff.max() <= 3
 
 
+def test_calibrate_last_positive_ignores_the_last_points_negative_tail():
+    """The float calibration (the pilot's, gate H2) pooled the last stream point by |value|,
+    so its negative tail, which the tail's ReLU zeroes, set the shared stream scale
+    (2026-12-21). With `last_positive` only its positive part counts; off, nothing changes."""
+    batch = _batch()
+    qat = calibrated()
+    with torch.no_grad():
+        qat.base.body[-1].bias[3] = -1e3      # channel 3 of the last point: far below 0 everywhere
+    old = qi.calibrate(qat, [batch])
+    assert old["last_positive"] is False
+    assert float(qat.s_h[3]) > 0.5 * 1e3 / ACT              # by |value|: about 1e3 / 127
+    new = qi.calibrate(qat, [batch], last_positive=True)
+    assert new["last_positive"] is True
+    assert float(qat.s_h[3]) < 0.01 * 1e3 / ACT
+    # the other channels keep scales of the same size, and the integer network still follows
+    # fake quantisation
+    others = [i for i in range(qat.s_h.numel()) if i != 3]
+    assert max(new["s_h"][i] for i in others) <= max(old["s_h"][i] for i in others) + 1e-9
+    tt = qi.tables_to_torch(qi.export_int(qat), "cpu")
+    y, u, v = frames(2, 64, 96, seed=5)
+    level = torch.tensor([2, 11])
+    with torch.no_grad():
+        fq = qat(y.float() / 255, u.float() / 255, v.float() / 255, level)
+    for f, i, d in zip(fq, qi.int_forward_torch(tt, y, u, v, level), (y, u, v)):
+        diff = (to_uint8(f).int() - i.int()).abs()
+        moved = (i.int() - d.int()).abs()
+        assert moved.float().mean() > 0.5
+        assert diff.float().mean() < 0.05 * moved.float().mean() + 0.05
+        assert diff.max() <= 3
+
+
 def test_calibrate_int_gives_a_quiet_channel_the_typical_scale():
     """A channel far below its tensor's typical scale (here 1e-4 of it) gets the median, so a
     channel that comes back to life is not 100% clipped until the next calibration."""

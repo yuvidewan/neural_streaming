@@ -1651,6 +1651,59 @@ are unchanged:
   - scores about 28 h after that;
   - H5 verdict around Dec 22, 02:00.
 
+## The pilot has the same calibration flaw; the new order (2026-12-21)
+
+**Where H5 stood when the user stopped the chain (03:59 Dec 21).** Temporal training was done
+(best held-out integer gain +0.3496 dB). full_fix was saved at 9.75 of 12 h, at +0.3608 dB. On
+the held-out camera crops the two were level: at 9.25, 9.50 and 9.75 h, full_fix scored +0.348,
++0.343 and +0.347 dB and temporal +0.337, +0.346 and +0.346. So H5's main bar (1.5 points
+better) looked unlikely to be met. The plan already says what then happens: the spatial model
+ships and the temporal result is reported.
+
+**Finding (no training).** The pilot, which ships for camera above 720 lines, was made integer
+at gate H2 with the float calibration (`calibrate`). That calibration pooled the last stream
+point by |value| into the shared stream scale. The pilot has no fully dead channel there (0 of
+48), but that point's negative tail is about 3x its positive part (q99.99 median 2.36 against
+0.72, worst channel 16.1). The tail's ReLU zeroes those values, so they cost precision at every
+other point and buy nothing. Integer gain on gate H2's held-out crops before any fine-tuning:
+
+| Quantile | as at gate H2 | last point by its positive part |
+|---|---|---|
+| 0.999 | +0.1995 dB | +0.3554 dB |
+| 0.9999 (H2's choice) | +0.2497 dB | +0.3605 dB |
+| 0.99999 | -0.0240 dB | +0.3221 dB |
+
+The float pilot scores +0.4712 dB on these crops, and the shipped integer pilot (after H2's
+1.5 h fine-tune) +0.3921 dB. This looks like the main cause of H2's integer loss of about 2
+points on camera, which more training and learned scales did not fix.
+
+**User's decision (2026-12-21, about 04:45): the new order.** Bars of every gate are unchanged.
+1. **The pilot fine-tuned again with the fix (`pilot_fix`).** Gate H2's recipe exactly (its
+   calibration file and quantile 0.9999, 1.5 h, lr 5e-5, the same crops) with
+   `train-int --last-positive`. Then its own x264 low-delay map and its camera score.
+   - Fixed before the result: worth taking further if its x264 low-delay camera mean is at
+     least 0.5 points better than the shipped pilot's in the same scorer (-6.07%); per video
+     reported. "Further" means the other camera bases, bit-exactness on both GPUs, H3, and the
+     user's decision. It does not replace the pilot before that.
+   - A 126-step smoke run of this recipe already scored +0.4051 dB held-out (step 0: +0.3697).
+2. **full_fix** finishes its 12 h and gets every score H5 compares (four trained bases; camera,
+   screen, animation; the 15-level search on camera x264 low-delay). These scores also decide,
+   later, whether full_fix replaces shipped full v2.
+3. **Gate H5, main bar first.** Temporal gets its x264 low-delay map and camera score
+   (`h5-main`). H5 needs every bar. If this one is missed, H5 has failed and the temporal
+   filter's other scores (about 11 GPU hours) are skipped, because they cannot change the
+   result. If it is met, every other bar is scored and `verdict-h5` decides as before.
+- **Chain:** `outputs/p19_hybrid_phase2/run_h5b.sh`, one heavy job at a time. Every step resumes
+  after a stop, except the pilot fine-tune, which has no resume and starts again (1.5 h at most
+  lost).
+- **Watcher:** `C:/hybrid_scratch/watch_h5.sh`, same rules, now reading only log lines written
+  after it starts (it watches full_fix's training).
+- **ETA** (start about 05:15 Dec 21):
+  - pilot_fix result about 09:00 Dec 21;
+  - full_fix trained about 11:40 Dec 21;
+  - full_fix scored about 01:40 Dec 22;
+  - H5 main bar about 04:40 Dec 22 (if met, about 11 GPU hours more).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

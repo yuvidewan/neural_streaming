@@ -252,11 +252,19 @@ class QATFilter(nn.Module):
 
 @torch.no_grad()
 def calibrate(qat: QATFilter, batches, quantile: float = 0.9999,
-              per_channel: int = 200_000, floor: float = 1e-4) -> dict[str, Any]:
+              per_channel: int = 200_000, floor: float = 1e-4,
+              last_positive: bool = False) -> dict[str, Any]:
     """Fix the activation scales from the float model, one per channel: scale =
     quantile(|activation|) / 127 over `batches` of (y, u, v, level), the residual stream's
     channels pooled over every block. At most `per_channel` values per channel are kept (fixed
-    seed); a channel that is (nearly) always zero gets the floor."""
+    seed); a channel that is (nearly) always zero gets the floor.
+
+    `last_positive` measures the last stream point by its positive part, as `calibrate_int`
+    does: the tail sees it through a ReLU, so its negative values never reach the output. The
+    pilot (gate H2) was calibrated without it: its last point's negative tail is about 3x its
+    positive part and set the shared stream scale, and its integer gain before fine-tuning was
+    +0.250 dB against +0.361 dB with it (float +0.471; 2026-12-21). Off by default so that the
+    shipped pilot's records rebuild."""
     gen = torch.Generator().manual_seed(0)
     c = qat.s_h.numel()
     hs: list[torch.Tensor] = []
@@ -272,6 +280,8 @@ def calibrate(qat: QATFilter, batches, quantile: float = 0.9999,
         y, u, v, level = batch[:4]
         prev = tuple(batch[4:7]) if len(batch) > 4 else None
         st = qat.stats(y, u, v, level, prev)
+        if last_positive:
+            st["h"][-1] = st["h"][-1].clamp_min(0)
         hs.append(torch.cat([chans(t) for t in st["h"]], 1))
         for i, t in enumerate(st["r"]):
             rs[i].append(chans(t))
@@ -285,7 +295,8 @@ def calibrate(qat: QATFilter, batches, quantile: float = 0.9999,
     qat.s_h.copy_(q(hs).to(qat.s_h.device))
     for i, parts in enumerate(rs):
         qat.s_r[i] = q(parts).to(qat.s_r.device)
-    return {"s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "quantile": quantile}
+    return {"s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "quantile": quantile,
+            "last_positive": last_positive}
 
 
 @torch.no_grad()

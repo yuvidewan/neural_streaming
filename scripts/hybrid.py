@@ -364,7 +364,8 @@ def cmd_train_int(args) -> int:
     calib = json.loads(Path(args.calib).read_text(encoding="utf-8"))
     qat = fresh_qat(args.checkpoint, device)
     scales = qi.calibrate(qat.eval(), calibration_batches(args.pairs, device),
-                          quantile=calib["chosen_quantile"])
+                          quantile=calib["chosen_quantile"],
+                          last_positive=args.last_positive)   # decision of 2026-12-21
     if args.learn_scales:                       # learned step sizes (decision of 2026-12-16)
         qat.learn_scales()
     qat.train()
@@ -635,6 +636,8 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("checkpoint", "calib", "pairs", "out"):
         p.add_argument(f"--{name}", type=Path, required=True)
     p.add_argument("--learn-scales", action="store_true", help="learned activation step sizes")
+    p.add_argument("--last-positive", action="store_true",
+                   help="calibrate the last stream point by its positive part (2026-12-21)")
     p.add_argument("--scale-lr", type=float, default=1e-4, help="Adam lr of the log scales")
     p.add_argument("--hours", type=float, default=INT_HOURS)
     p.add_argument("--workers", type=int, default=6)
