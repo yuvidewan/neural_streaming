@@ -1,0 +1,6 @@
+PILOT WITH THE CALIBRATION FIX (BD-rate vs x264 low-delay, sender rule, real SEI bytes)
+  camera x264 low-delay: shipped pilot -6.07%  pilot with the fix -6.76%  (+0.70 points; worth taking further at +0.5 or more: YES)  [gate H4 bar -8.0%, float pilot -8.03% at gate H1]
+    CityAlley                shipped  -4.72%  with the fix  -5.20%  (+0.48)
+    FlowerKids               shipped  -4.50%  with the fix  -5.40%  (+0.89)
+    RaceNight                shipped  -6.08%  with the fix  -6.98%  (+0.90)
+    SunBath                  shipped  -8.97%  with the fix  -9.48%  (+0.51)

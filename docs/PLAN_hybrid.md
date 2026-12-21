@@ -1704,6 +1704,30 @@ points on camera, which more training and learned scales did not fix.
   - full_fix scored about 09:10 Dec 22;
   - H5 main bar about 12:10 Dec 22 (if met, about 11 GPU hours more).
 
+**Results so far (18:30 Dec 21).**
+- **pilot_fix** (fine-tune done 14:10): best held-out integer gain **+0.4183 dB** (gate H2
+  +0.3921, float +0.4712; learned scales had reached +0.4270). Exact on 3 real frames (0 samples
+  differ). Camera, x264 low-delay, same scorer (`pilot_fix_camera.txt`):
+
+  | Video | shipped pilot | pilot_fix | better by |
+  |---|---|---|---|
+  | CityAlley | -4.72% | -5.20% | 0.48 |
+  | FlowerKids | -4.50% | -5.40% | 0.89 |
+  | RaceNight | -6.08% | -6.98% | 0.90 |
+  | SunBath | -8.97% | -9.48% | 0.51 |
+  | **mean** | **-6.07%** | **-6.76%** | **0.70** |
+
+  0.70 points is above the 0.5 fixed before the result, so pilot_fix is **worth taking
+  further** (the other camera bases, bit-exactness on both GPUs, H3, then the user's decision).
+  Every video gains. It still misses gate H4's camera bar (-8.0%), and H4 stays failed: bars do
+  not move. The gap to the float pilot (-8.03% at gate H1) shrinks from about 2.0 to 1.3 points.
+  The follow-up checks are not in `run_h5b.sh`; `hybrid_bitexact.py` and `hybrid_h3.py` do not
+  know pilot_fix yet.
+- **full_fix** trained 18:28 Dec 21: best held-out integer gain **+0.3661 dB** at 12.00 h
+  (camera +0.3531, screen +0.6761, animation +0.2059; 860,189 steps; last point 4/48 channels
+  dead). Shipped full v2: +0.3155. Temporal: +0.3496. The watcher ended with DONE.
+- **Revised ETA:** full_fix scored about 08:30 Dec 22; H5 main bar about 11:30 Dec 22.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
