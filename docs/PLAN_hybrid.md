@@ -1698,11 +1698,11 @@ points on camera, which more training and learned scales did not fix.
   lost).
 - **Watcher:** `C:/hybrid_scratch/watch_h5.sh`, same rules, now reading only log lines written
   after it starts (it watches full_fix's training).
-- **ETA** (start about 05:15 Dec 21):
-  - pilot_fix result about 09:00 Dec 21;
-  - full_fix trained about 11:40 Dec 21;
-  - full_fix scored about 01:40 Dec 22;
-  - H5 main bar about 04:40 Dec 22 (if met, about 11 GPU hours more).
+- **Started 12:40 Dec 21** (chain PID 30704, watcher PID 38244). **ETA:**
+  - pilot_fix result about 16:30 Dec 21;
+  - full_fix trained about 19:10 Dec 21;
+  - full_fix scored about 09:10 Dec 22;
+  - H5 main bar about 12:10 Dec 22 (if met, about 11 GPU hours more).
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
