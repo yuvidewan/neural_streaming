@@ -1750,6 +1750,11 @@ points on camera, which more training and learned scales did not fix.
   these checks.
 - **ETA:** if H5's main bar is missed: bases about 17:30 Dec 22, browser checks about 18:30 Dec 22.
   If it is met: about 11 hours later.
+- **Stopped by the user 03:11 Dec 22, restarted 11:41 Dec 22** (H5 chain PID 38884, follow-up
+  PID 27160). full_fix's four maps and its x264 low-delay camera score were done; that score's
+  15-level search took 3 h 08 min, not the 40 min of a normal score, and H5's main bar needs the
+  same search. **ETA now:** full_fix scored about 19:00 Dec 22; H5 main bar about 23:30 Dec 22;
+  if it is missed, pilot_fix's other bases about 05:40 Dec 23, then about 1 hour of browser checks.
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
