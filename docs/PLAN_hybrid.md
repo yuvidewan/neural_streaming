@@ -1787,9 +1787,32 @@ bytes (`full_fix_scores.txt`, `scripts/hybrid_full_fix.py`). Mean BD-rate agains
   -5.74% less 1.5 points).
 - full_fix does not replace shipped full v2 by itself. For screen and animation that would still
   need its QSV and VMAF NEG scores (two maps, four scores, about 5 GPU hours), bit-exactness on
-  both GPUs and H3 on the RTX (H3's gate used shipped full v2). Not queued: the user's decision.
+  both GPUs and H3 on the RTX (H3's gate used shipped full v2). Queued at 18:35 (below).
 - **ETA now:** H5 main bar about 22:00 Dec 22; if it is missed, pilot_fix's other bases about
   04:00 Dec 23, then about 1 hour of browser checks.
+
+**full_fix's remaining checks, queued (user's decision 2026-12-22, about 18:30: "Yes, queue them").**
+- `outputs/p19_hybrid_phase2/run_fullfix.sh` (started 18:35 Dec 22, PID 15132) waits for pilot_fix's
+  follow-up (PID 27160). It starts only if that logs "PILOT FIX BASES DONE"; after a stop or a
+  failure it logs that it did not start, and is relaunched with the other two chains.
+- Then, one heavy job at a time: full_fix's own maps on QSV low-delay and x264 default with its
+  visual tuning, its QSV scores (camera, screen, animation), its camera score with VMAF NEG, and
+  `scripts/hybrid_full_fix.py checks` (`full_fix_checks.txt`, next to shipped full v2). Gate H4's
+  bars beside them for reference; no new bar.
+- The browser checks of both candidates then run together from the Claude session, because the GPU
+  is busy until this chain ends. For full_fix, as for pilot_fix:
+  - bit-exactness, same bar (0 of 4,992 frames differ on either GPU, the GPUs identical), with
+    `--model full_fix` (`bitexact_verdict_full_fix.*`);
+  - H3's protocol at 1080p60 on the RTX, reported next to shipped full v2 and not gated:
+    `hybrid_h3.py rtx --name h3r_1080p_rtx_full_fix --name h3r_1080p_rtx_full_fix_unpaced`, then
+    `candidate --model full_fix` (`h3_full_fix.*`).
+- full_fix is exported for the browser (`web/hybrid/model_full_fix`, sha256 f042d3b0..., the same
+  shape as shipped full v2). It is not in the player's `models.json`; that, and replacing full v2
+  for screen and animation, is the user's decision after these checks.
+- pilot_fix has no QSV score queued: its follow-up covers the four trained bases only.
+- **ETA**, if H5's main bar is missed: H5 about 22:00 Dec 22, pilot_fix's bases about 04:00 Dec 23,
+  full_fix's checks about 09:00 Dec 23, both candidates' browser checks about 11:00 Dec 23. If it
+  is met, everything after H5's main bar moves about 11 hours later.
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 

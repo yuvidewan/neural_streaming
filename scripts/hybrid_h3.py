@@ -6,6 +6,7 @@ rules, same bars and protocol as the phase-1 run.
     python scripts/hybrid_h3.py verdict              # read the runs, write h3_rerun_verdict.*
     python scripts/hybrid_h3.py rtx --name h3r_1080p_rtx_pilot_fix --name h3r_1080p_rtx_pilot_fix_unpaced
     python scripts/hybrid_h3.py candidate            # pilot_fix next to the pilot: h3_pilot_fix.*
+    python scripts/hybrid_h3.py candidate --model full_fix   # next to shipped full v2: h3_full_fix.*
 
 The bench server (web/hybrid/serve.py --results outputs/p20_hybrid_phase3) must be running.
 The Intel runs are made in the Claude app's browser, which offers only the Intel GPU on this
@@ -19,8 +20,9 @@ filter for decoded pictures of 720 lines or less, the full filter above) and dec
 (decision 2b). Bars: 720p at 30 frames/s with under 1% dropped on the Intel GPU; 1080p at 60
 with under 1% dropped on the RTX 5060. The pilot's integer filter (the camera filter kept on
 2026-12-16, the same shape as full v2) is run at 1080p on the RTX too and reported, not gated.
-A candidate replacing it (pilot_fix, decision of 2026-12-21) is run the same way and reported
-next to it; the gate's runs and verdict are untouched.
+A candidate replacing a kept filter (pilot_fix for the pilot, decision of 2026-12-21; full_fix for
+full v2, decision of 2026-12-22) is run the same way and reported next to it; the gate's runs and
+verdict are untouched.
 """
 
 from __future__ import annotations
@@ -59,15 +61,26 @@ RUNS: dict[str, dict[str, Any]] = {
                                     "paced": False},
 }
 GATED = {"intel": "h3r_720p_intel", "rtx": "h3r_1080p_rtx"}
-# candidates, reported next to the pilot's runs and never gated (pilot_fix: decision of 2026-12-21)
+# candidates, reported next to the kept filter they would replace and never gated (pilot_fix:
+# decision of 2026-12-21; full_fix: decision of 2026-12-22)
 CANDIDATE_RUNS: dict[str, dict[str, Any]] = {
     "h3r_1080p_rtx_pilot_fix": {"size": "1080p", "fps": 60, "model": "model_pilot_fix",
                                 "gpu": "nvidia", "paced": True},
     "h3r_1080p_rtx_pilot_fix_unpaced": {"size": "1080p", "fps": 60, "model": "model_pilot_fix",
                                         "gpu": "nvidia", "paced": False},
+    "h3r_1080p_rtx_full_fix": {"size": "1080p", "fps": 60, "model": "model_full_fix",
+                               "gpu": "nvidia", "paced": True},
+    "h3r_1080p_rtx_full_fix_unpaced": {"size": "1080p", "fps": 60, "model": "model_full_fix",
+                                       "gpu": "nvidia", "paced": False},
 }
 ALL_RUNS = {**RUNS, **CANDIDATE_RUNS}
-CANDIDATE_REPORT = ["h3r_1080p_rtx_pilot", "h3r_1080p_rtx_pilot_unpaced", *CANDIDATE_RUNS]
+# candidate -> (the kept filter it would replace, the runs reported: that filter's, then its own)
+CANDIDATE_REPORT: dict[str, tuple[str, list[str]]] = {
+    "pilot_fix": ("the shipped pilot", ["h3r_1080p_rtx_pilot", "h3r_1080p_rtx_pilot_unpaced",
+                                        "h3r_1080p_rtx_pilot_fix", "h3r_1080p_rtx_pilot_fix_unpaced"]),
+    "full_fix": ("shipped full v2", ["h3r_1080p_rtx", "h3r_1080p_rtx_unpaced",
+                                     "h3r_1080p_rtx_full_fix", "h3r_1080p_rtx_full_fix_unpaced"]),
+}
 
 
 def url(name: str) -> str:
@@ -153,11 +166,13 @@ def verdict(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any]) -> dict
     return out
 
 
-def candidate(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any]) -> dict[str, Any]:
-    """pilot_fix's 1080p RTX runs next to the shipped pilot's (from the H3 rerun): reported with
-    the protocol's validity checks and the 1% dropped rule, never gated."""
-    rows = {name: row_of(name, runs.get(name), exp) for name in CANDIDATE_REPORT}
-    return {"note": "reported, not gated: the pilot and pilot_fix at 1080p 60 frames/s on the RTX, "
+def candidate(runs: dict[str, dict[str, Any] | None], exp: dict[str, Any],
+              model: str = "pilot_fix") -> dict[str, Any]:
+    """A candidate's 1080p RTX runs next to those of the kept filter it would replace (from the
+    H3 rerun): reported with the protocol's validity checks and the 1% dropped rule, never gated."""
+    kept, names = CANDIDATE_REPORT[model]
+    rows = {name: row_of(name, runs.get(name), exp) for name in names}
+    return {"note": f"reported, not gated: {kept} and {model} at 1080p 60 frames/s on the RTX, "
                     "H3's protocol", "display_delay_ms": DELAY_MS, "expected": exp, "runs": rows,
             "complete": all(r["valid"] for r in rows.values())}
 
@@ -238,13 +253,15 @@ def cmd_verdict(args) -> int:
     return 0
 
 
-def cmd_candidate(_args) -> int:
-    v = candidate(load_runs(CANDIDATE_REPORT), expected(("model_light", "model_full", "model",
-                                                         "model_pilot_fix")))
-    (RESULTS / "h3_pilot_fix.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
-    t = text(v, "PILOT_FIX AT H3's PROTOCOL (1080p60 on the RTX, reported next to the shipped pilot, "
+def cmd_candidate(args) -> int:
+    model = args.model
+    kept, names = CANDIDATE_REPORT[model]
+    v = candidate(load_runs(names), expected(("model_light", "model_full", "model", f"model_{model}")),
+                  model)
+    (RESULTS / f"h3_{model}.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
+    t = text(v, f"{model.upper()} AT H3's PROTOCOL (1080p60 on the RTX, reported next to {kept}, "
                 f"not gated){'' if v['complete'] else ': INCOMPLETE'}")
-    (RESULTS / "h3_pilot_fix.txt").write_text(t, encoding="utf-8")
+    (RESULTS / f"h3_{model}.txt").write_text(t, encoding="utf-8")
     print(t, end="")
     return 0
 
@@ -259,7 +276,9 @@ def main() -> int:
                    action="append", help="default: the gate's RTX runs")
     p.set_defaults(func=cmd_rtx)
     sub.add_parser("verdict").set_defaults(func=cmd_verdict)
-    sub.add_parser("candidate").set_defaults(func=cmd_candidate)
+    p = sub.add_parser("candidate")
+    p.add_argument("--model", choices=list(CANDIDATE_REPORT), default="pilot_fix")
+    p.set_defaults(func=cmd_candidate)
     args = ap.parse_args()
     return args.func(args)
 

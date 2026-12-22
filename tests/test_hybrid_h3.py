@@ -85,8 +85,9 @@ def test_urls_follow_the_protocol():
 
 def test_the_candidate_is_reported_next_to_the_pilot_and_never_gated():
     exp = {**EXP, "models": {**EXP["models"], "model_pilot_fix": "pf"}}
-    runs = {n: run(n) for n in h3.CANDIDATE_REPORT if n in h3.RUNS}
-    for n in h3.CANDIDATE_RUNS:
+    names = h3.CANDIDATE_REPORT["pilot_fix"][1]
+    runs = {n: run(n) for n in names if n in h3.RUNS}
+    for n in [n for n in names if n in h3.CANDIDATE_RUNS]:
         h3.RUNS[n] = h3.CANDIDATE_RUNS[n]          # run() reads h3.RUNS
         try:
             runs[n] = run(n, model={"folder": "model_pilot_fix", "channels": 48, "sha256": "pf",
@@ -99,6 +100,27 @@ def test_the_candidate_is_reported_next_to_the_pilot_and_never_gated():
     assert v["runs"]["h3r_1080p_rtx_pilot"]["passed"] is True
     assert "model=model_pilot_fix&" in h3.url("h3r_1080p_rtx_pilot_fix")
     assert set(h3.RUNS) & set(h3.CANDIDATE_RUNS) == set()               # the gate's runs unchanged
+
+
+def test_full_fix_is_reported_next_to_shipped_full_v2_with_its_own_model():
+    exp = {**EXP, "models": {**EXP["models"], "model_full_fix": "ff"}}
+    kept, names = h3.CANDIDATE_REPORT["full_fix"]
+    assert kept == "shipped full v2" and names[:2] == [h3.GATED["rtx"], "h3r_1080p_rtx_unpaced"]
+    runs = {n: run(n) for n in names if n in h3.RUNS}
+    for n in names[2:]:
+        h3.RUNS[n] = h3.CANDIDATE_RUNS[n]          # run() reads h3.RUNS
+        try:
+            runs[n] = run(n, model={"folder": "model_full_fix", "channels": 48, "sha256": "ff",
+                                    "rule": "fixed"})
+        finally:
+            del h3.RUNS[n]
+    v = h3.candidate(runs, exp, "full_fix")
+    assert v["complete"] and "gates" not in v and list(v["runs"]) == names
+    assert v["runs"]["h3r_1080p_rtx_full_fix"]["passed"] is True
+    runs["h3r_1080p_rtx_full_fix"]["model"]["sha256"] = "full"          # shipped v2 loaded instead
+    v = h3.candidate(runs, exp, "full_fix")
+    assert not v["complete"] and v["runs"]["h3r_1080p_rtx_full_fix"]["problems"] == ["model"]
+    assert "model=model_full_fix&" in h3.url("h3r_1080p_rtx_full_fix")
 
 
 def test_a_candidate_run_with_the_wrong_model_or_no_model_file_is_invalid():

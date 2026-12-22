@@ -17,8 +17,8 @@
    "mean_full_fix": -5.742801769605407,
    "worst_full_fix": -4.125073918015643,
    "videos_worse": [],
-   "h4_bar_met": false,
    "points_ahead": 1.6064662962985725,
+   "h4_bar_met": false,
    "pilot": {
     "CityAlley": -4.718395811558063,
     "FlowerKids": -4.501218669908957,
@@ -45,8 +45,8 @@
    "mean_full_fix": -5.0477637860554925,
    "worst_full_fix": -1.9443343170975624,
    "videos_worse": [],
-   "h4_bar_met": true,
    "points_ahead": 1.6683393788919592,
+   "h4_bar_met": true,
    "pilot": {
     "CityAlley": -2.7096660180211285,
     "FlowerKids": -4.300819712447179,
@@ -73,8 +73,8 @@
    "mean_full_fix": -5.619547958653021,
    "worst_full_fix": -3.54989809426296,
    "videos_worse": [],
-   "h4_bar_met": true,
    "points_ahead": 1.73960734861714,
+   "h4_bar_met": true,
    "pilot": {
     "CityAlley": -2.766797215494765,
     "FlowerKids": -4.252848052207692,
@@ -101,8 +101,8 @@
    "mean_full_fix": -4.4655416462772575,
    "worst_full_fix": -3.2483020828449227,
    "videos_worse": [],
-   "h4_bar_met": false,
    "points_ahead": 1.5218051940012298,
+   "h4_bar_met": false,
    "pilot": {
     "CityAlley": -4.035083926229444,
     "FlowerKids": -3.291282722506983,
@@ -131,8 +131,8 @@
    "videos_worse": [
     "screen1003_spreadsheet"
    ],
-   "h4_bar_met": false,
-   "points_ahead": 0.548314124696256
+   "points_ahead": 0.548314124696256,
+   "h4_bar_met": false
   },
   "screen/x264_default": {
    "full": {
@@ -153,8 +153,8 @@
    "videos_worse": [
     "screen1001_typing"
    ],
-   "h4_bar_met": false,
-   "points_ahead": 0.07336349722296975
+   "points_ahead": 0.07336349722296975,
+   "h4_bar_met": false
   },
   "screen/x264_veryfast_lowdelay": {
    "full": {
@@ -175,8 +175,8 @@
    "videos_worse": [
     "screen1003_spreadsheet"
    ],
-   "h4_bar_met": false,
-   "points_ahead": 0.5823184888346877
+   "points_ahead": 0.5823184888346877,
+   "h4_bar_met": false
   },
   "screen/nvenc_lowlatency": {
    "full": {
@@ -195,8 +195,8 @@
    "mean_full_fix": -2.4273391920950296,
    "worst_full_fix": -0.9434485789045821,
    "videos_worse": [],
-   "h4_bar_met": false,
-   "points_ahead": 0.8672567635538755
+   "points_ahead": 0.8672567635538755,
+   "h4_bar_met": false
   },
   "anim/x264_lowdelay": {
    "full": {
@@ -211,8 +211,8 @@
    "mean_full_fix": -9.837703442533568,
    "worst_full_fix": -8.594468552563283,
    "videos_worse": [],
-   "h4_bar_met": true,
-   "points_ahead": 3.755455327171269
+   "points_ahead": 3.755455327171269,
+   "h4_bar_met": true
   },
   "anim/x264_default": {
    "full": {
@@ -227,8 +227,8 @@
    "mean_full_fix": -10.608588536780484,
    "worst_full_fix": -9.740154821604518,
    "videos_worse": [],
-   "h4_bar_met": true,
-   "points_ahead": 4.011483110970799
+   "points_ahead": 4.011483110970799,
+   "h4_bar_met": true
   },
   "anim/x264_veryfast_lowdelay": {
    "full": {
@@ -243,8 +243,8 @@
    "mean_full_fix": -9.777559968720396,
    "worst_full_fix": -8.97036061599219,
    "videos_worse": [],
-   "h4_bar_met": true,
-   "points_ahead": 3.4468870041609936
+   "points_ahead": 3.4468870041609936,
+   "h4_bar_met": true
   },
   "anim/nvenc_lowlatency": {
    "full": {
@@ -259,8 +259,8 @@
    "mean_full_fix": -6.437873667967169,
    "worst_full_fix": -5.582826133106089,
    "videos_worse": [],
-   "h4_bar_met": true,
-   "points_ahead": 2.5793205520124474
+   "points_ahead": 2.5793205520124474,
+   "h4_bar_met": true
   }
  },
  "settings_better": 12,
