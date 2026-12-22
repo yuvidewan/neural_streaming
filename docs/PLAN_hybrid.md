@@ -1814,6 +1814,29 @@ bytes (`full_fix_scores.txt`, `scripts/hybrid_full_fix.py`). Mean BD-rate agains
   full_fix's checks about 09:00 Dec 23, both candidates' browser checks about 11:00 Dec 23. If it
   is met, everything after H5's main bar moves about 11 hours later.
 
+**GATE H5: FAILED on its main bar (21:54 Dec 22).** Bars unchanged; baseline full_fix, as decided on
+2026-12-19 (`h5_verdict.txt`). Camera, x264 low-delay, own maps, sender rule, real SEI bytes:
+
+| Video | shipped full v2 | full_fix | temporal | temporal better by |
+|---|---|---|---|---|
+| CityAlley | -2.66% | -4.13% | -4.71% | 0.58 |
+| FlowerKids | -2.69% | -4.25% | -4.06% | -0.19 |
+| RaceNight | -4.87% | -6.60% | -6.44% | -0.16 |
+| SunBath | -6.33% | -8.00% | -8.50% | 0.50 |
+| **mean** | -4.14% | **-5.74%** | **-5.93%** | **0.18 (bar 1.5)** |
+
+- H5 needs every bar, so its other bars were not scored (decision of 2026-12-21).
+- Checks on the result: both models were scored on the same base streams (equal bytes at all 52
+  points). A separate BD-rate calculation (cubic fit over the full shared range) gives -5.93%
+  against -5.75%. The 15-level search does not change it: -6.10% against -5.92%.
+- Where the previous frame helped: SunBath at low bitrates (+0.13 to +0.17 dB at the three lowest).
+  On FlowerKids and RaceNight it is level or slightly worse at most bitrates.
+- **Consequence, as the gate says:** the spatial model ships and the temporal result is reported.
+  The temporal filter gets no browser checks and does not join `models.json`. It is also behind the
+  shipped pilot (-6.07%) and pilot_fix (-6.76%) on this set.
+- pilot_fix's follow-up started by itself at 21:55. **ETA:** its other bases about 04:00 Dec 23,
+  full_fix's checks about 09:00 Dec 23, both candidates' browser checks about 11:00 Dec 23.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

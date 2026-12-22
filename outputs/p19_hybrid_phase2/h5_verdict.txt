@@ -1,0 +1,7 @@
+GATE H5: FAILED (camera gain) (baseline: spatial v2 with the fix)
+  camera x264 low-delay: temporal -5.93% vs spatial with the fix -5.74% (+0.18 points, bar +1.5)  MISSED   (shipped full v2 -4.14%)
+    CityAlley                shipped  -2.66%  spatial with the fix  -4.13%  temporal  -4.71%
+    FlowerKids               shipped  -2.69%  spatial with the fix  -4.25%  temporal  -4.06%
+    RaceNight                shipped  -4.87%  spatial with the fix  -6.60%  temporal  -6.44%
+    SunBath                  shipped  -6.33%  spatial with the fix  -8.00%  temporal  -8.50%
+  the other bars were not scored: H5 needs every bar, so they cannot change the result (decision of 2026-12-21)
