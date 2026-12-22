@@ -1836,6 +1836,11 @@ bytes (`full_fix_scores.txt`, `scripts/hybrid_full_fix.py`). Mean BD-rate agains
   shipped pilot (-6.07%) and pilot_fix (-6.76%) on this set.
 - pilot_fix's follow-up started by itself at 21:55. **ETA:** its other bases about 04:00 Dec 23,
   full_fix's checks about 09:00 Dec 23, both candidates' browser checks about 11:00 Dec 23.
+- **Stopped by the user 03:03 Dec 23.** pilot_fix is scored on two more camera bases: x264 default
+  -5.97% (shipped pilot -5.32%, 0.65 better) and x264 veryfast low-delay -5.71% (-5.14%, 0.57
+  better); every video gains on both. The NVENC low-latency map was running and starts over (a map
+  saves only at its end). full_fix's checks had not started. **Left:** about 2 hours for NVENC,
+  about 5 hours for full_fix's checks, then up to 2 hours of browser checks for both candidates.
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
