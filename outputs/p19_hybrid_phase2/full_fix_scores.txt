@@ -1,0 +1,55 @@
+SPATIAL V2 WITH THE CALIBRATION FIX (full_fix) NEXT TO THE SHIPPED FILTERS (BD-rate vs each base, sender rule, real SEI bytes; reported, no new bar)
+  camera1080 x264_lowdelay            shipped v2  -4.14%  full_fix  -5.74% (+1.61)  shipped pilot  -6.07% (-0.33)  worst clip  -4.13%  [gate H4 bar missed]
+    CityAlley                        shipped v2  -2.66%  full_fix  -4.13%  pilot  -4.72%
+    FlowerKids                       shipped v2  -2.69%  full_fix  -4.25%  pilot  -4.50%
+    RaceNight                        shipped v2  -4.87%  full_fix  -6.60%  pilot  -6.08%
+    SunBath                          shipped v2  -6.33%  full_fix  -8.00%  pilot  -8.97%
+  camera1080 x264_default             shipped v2  -3.38%  full_fix  -5.05% (+1.67)  shipped pilot  -5.32% (-0.27)  worst clip  -1.94%  [gate H4 bar met]
+    CityAlley                        shipped v2  -0.52%  full_fix  -1.94%  pilot  -2.71%
+    FlowerKids                       shipped v2  -2.50%  full_fix  -4.19%  pilot  -4.30%
+    RaceNight                        shipped v2  -4.49%  full_fix  -6.43%  pilot  -6.01%
+    SunBath                          shipped v2  -6.01%  full_fix  -7.63%  pilot  -8.25%
+  camera1080 x264_veryfast_lowdelay   shipped v2  -3.88%  full_fix  -5.62% (+1.74)  shipped pilot  -5.14% (+0.48)  worst clip  -3.55%  [gate H4 bar met]
+    CityAlley                        shipped v2  -1.64%  full_fix  -3.55%  pilot  -2.77%
+    FlowerKids                       shipped v2  -2.94%  full_fix  -4.31%  pilot  -4.25%
+    RaceNight                        shipped v2  -5.56%  full_fix  -7.83%  pilot  -6.43%
+    SunBath                          shipped v2  -5.38%  full_fix  -6.79%  pilot  -7.09%
+  camera1080 nvenc_lowlatency         shipped v2  -2.94%  full_fix  -4.47% (+1.52)  shipped pilot  -4.65% (-0.19)  worst clip  -3.25%  [gate H4 bar missed]
+    CityAlley                        shipped v2  -2.10%  full_fix  -3.25%  pilot  -4.04%
+    FlowerKids                       shipped v2  -1.88%  full_fix  -3.27%  pilot  -3.29%
+    RaceNight                        shipped v2  -2.95%  full_fix  -4.37%  pilot  -3.95%
+    SunBath                          shipped v2  -4.85%  full_fix  -6.97%  pilot  -7.33%
+  screen     x264_lowdelay            shipped v2  -1.55%  full_fix  -2.10% (+0.55)  worst clip  -0.88%  [gate H4 bar missed]
+    screen1001_typing                shipped v2  -0.63%  full_fix  -1.96%
+    screen1002_terminal              shipped v2  -2.00%  full_fix  -2.54%
+    screen1003_spreadsheet           shipped v2  -3.25%  full_fix  -3.03%
+    screen1004_slides                shipped v2  -0.32%  full_fix  -0.88%
+  screen     x264_default             shipped v2  -1.40%  full_fix  -1.47% (+0.07)  worst clip  +0.55%  [gate H4 bar missed]
+    screen1001_typing                shipped v2  -0.47%  full_fix  +0.55%
+    screen1002_terminal              shipped v2  -2.51%  full_fix  -3.21%
+    screen1003_spreadsheet           shipped v2  -2.40%  full_fix  -2.56%
+    screen1004_slides                shipped v2  -0.20%  full_fix  -0.67%
+  screen     x264_veryfast_lowdelay   shipped v2  -1.80%  full_fix  -2.38% (+0.58)  worst clip  -0.98%  [gate H4 bar missed]
+    screen1001_typing                shipped v2  -0.18%  full_fix  -1.43%
+    screen1002_terminal              shipped v2  -3.04%  full_fix  -3.66%
+    screen1003_spreadsheet           shipped v2  -3.50%  full_fix  -3.43%
+    screen1004_slides                shipped v2  -0.47%  full_fix  -0.98%
+  screen     nvenc_lowlatency         shipped v2  -1.56%  full_fix  -2.43% (+0.87)  worst clip  -0.94%  [gate H4 bar missed]
+    screen1001_typing                shipped v2  -0.73%  full_fix  -2.46%
+    screen1002_terminal              shipped v2  -0.66%  full_fix  -0.94%
+    screen1003_spreadsheet           shipped v2  -3.69%  full_fix  -4.39%
+    screen1004_slides                shipped v2  -1.17%  full_fix  -1.92%
+  anim       x264_lowdelay            shipped v2  -6.08%  full_fix  -9.84% (+3.76)  worst clip  -8.59%  [gate H4 bar met]
+    cosmos_dev_04320                 shipped v2  -6.71%  full_fix -11.08%
+    cosmos_dev_10080                 shipped v2  -5.46%  full_fix  -8.59%
+  anim       x264_default             shipped v2  -6.60%  full_fix -10.61% (+4.01)  worst clip  -9.74%  [gate H4 bar met]
+    cosmos_dev_04320                 shipped v2  -6.89%  full_fix -11.48%
+    cosmos_dev_10080                 shipped v2  -6.31%  full_fix  -9.74%
+  anim       x264_veryfast_lowdelay   shipped v2  -6.33%  full_fix  -9.78% (+3.45)  worst clip  -8.97%  [gate H4 bar met]
+    cosmos_dev_04320                 shipped v2  -6.33%  full_fix -10.58%
+    cosmos_dev_10080                 shipped v2  -6.33%  full_fix  -8.97%
+  anim       nvenc_lowlatency         shipped v2  -3.86%  full_fix  -6.44% (+2.58)  worst clip  -5.58%  [gate H4 bar met]
+    cosmos_dev_04320                 shipped v2  -4.16%  full_fix  -7.29%
+    cosmos_dev_10080                 shipped v2  -3.55%  full_fix  -5.58%
+  better than shipped v2 on 12 of 12 settings; 3 of 40 base-video pairs worse; gate H4's bar met on 6 of 12 (reference only, H4's verdict stands)
+  camera x264 low-delay with the 15-level search instead of the sender rule: -5.92%

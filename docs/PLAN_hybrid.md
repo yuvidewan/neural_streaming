@@ -1756,6 +1756,41 @@ points on camera, which more training and learned scales did not fix.
   same search. **ETA now:** full_fix scored about 19:00 Dec 22; H5 main bar about 23:30 Dec 22;
   if it is missed, pilot_fix's other bases about 05:40 Dec 23, then about 1 hour of browser checks.
 
+**full_fix scored (17:16 Dec 22).** Same scorer as gate H4, own map per base, sender rule, real SEI
+bytes (`full_fix_scores.txt`, `scripts/hybrid_full_fix.py`). Mean BD-rate against each base:
+
+| Set | Base | shipped full v2 | full_fix | better by | shipped pilot |
+|---|---|---|---|---|---|
+| camera | x264 low-delay | -4.14% | -5.74% | 1.61 | -6.07% |
+| camera | x264 default | -3.38% | -5.05% | 1.67 | -5.32% |
+| camera | x264 veryfast low-delay | -3.88% | -5.62% | 1.74 | -5.14% |
+| camera | NVENC low-latency | -2.94% | -4.47% | 1.52 | -4.65% |
+| screen | x264 low-delay | -1.55% | -2.10% | 0.55 | |
+| screen | x264 default | -1.40% | -1.47% | 0.07 | |
+| screen | x264 veryfast low-delay | -1.80% | -2.38% | 0.58 | |
+| screen | NVENC low-latency | -1.56% | -2.43% | 0.87 | |
+| animation | x264 low-delay | -6.08% | -9.84% | 3.76 | |
+| animation | x264 default | -6.60% | -10.61% | 4.01 | |
+| animation | x264 veryfast low-delay | -6.33% | -9.78% | 3.45 | |
+| animation | NVENC low-latency | -3.86% | -6.44% | 2.58 | |
+
+- Better than shipped full v2 on all 12 settings. 3 of 40 base-video pairs are worse, all screen:
+  spreadsheet on x264 low-delay (-3.25% to -3.03%) and veryfast (-3.50% to -3.43%), and typing on
+  x264 default (-0.47% to **+0.55%**). That typing clip now costs bits against plain x264 default;
+  shipped full v2 had no clip above 0% there.
+- Gate H4's bars, for reference only (H4 stays failed): met on 6 of 12 settings (camera on x264
+  default and veryfast, all four animation), against 4 of 12 for shipped full v2. Every screen
+  bar (-3%) is still missed, and camera x264 low-delay (-8%) too.
+- On camera the shipped pilot is still ahead on three of the four bases (by 0.19 to 0.33 points);
+  pilot_fix is further ahead on x264 low-delay (-6.76%), its other bases are not scored yet.
+- **What H5 now needs:** temporal at about -7.2% or better on x264 low-delay camera (full_fix's
+  -5.74% less 1.5 points).
+- full_fix does not replace shipped full v2 by itself. For screen and animation that would still
+  need its QSV and VMAF NEG scores (two maps, four scores, about 5 GPU hours), bit-exactness on
+  both GPUs and H3 on the RTX (H3's gate used shipped full v2). Not queued: the user's decision.
+- **ETA now:** H5 main bar about 22:00 Dec 22; if it is missed, pilot_fix's other bases about
+  04:00 Dec 23, then about 1 hour of browser checks.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
