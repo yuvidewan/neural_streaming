@@ -2088,6 +2088,29 @@ whether McAfee's firewall lets the page through, and whether a device tried afte
 it: `python scripts/hybrid_lan_run.py --name lan_wifi720 --address <Wi-Fi address>`. The bars
 have not moved.
 
+**The normal picture when the filter cannot run: what must happen, fixed before the code
+(2026-12-24; the user: "Fix no-WebGPU viewing").** The plan promises the plain H.264 picture
+without WebGPU. The live player shows nothing then, and with files it was coded but never tested.
+- **Six cases:** (1) the browser has no WebGPU; (2) it has it but offers no adapter; (3) the
+  adapter gives no device; (4) the filter fails to start; (5) the device is lost in the middle
+  (driver reset); (6) the decoded frames cannot be read by the page (some devices hand out frames
+  only the browser can draw), so neither the CRC check nor the filter is possible.
+- **What must happen:** the decoded picture is shown at the moment the filtered one would have
+  been, with its sound, and the page says that it is the normal picture and why.
+- **Checks,** each case live (720p30 with beeps, 15 s or more) and cases 1, 2 and 5 also with a file:
+  1. Every frame drawn, under 1% late, none missing. Case 5: frames waiting in the lost device's
+     buffers may be lost, at most 0.5 s of picture, and everything after that is drawn.
+  2. The right picture: once a second the canvas is read back and compared with the decoded frame
+     converted by the BT.709 rule the filter's own drawing uses, as averages of 8x8 blocks: mean
+     difference at most 1.5 of 255. As a control the same check with BT.601's colours must fail.
+  3. Sound: 95% of frames within 7 ms of their sound, no AAC frame late or missing.
+  4. Cases 1 and 2 with real browser switches and case 5 by ending the browser's own graphics
+     process, not only by a test switch in the page.
+- **Nothing else changes:** with WebGPU working, every shown frame still equals the exact
+  reference (`hybrid_player_check.py`), and the filter stays on in the live run.
+- **Not covered:** browsers without WebCodecs (they get a clear message, no picture), and a
+  graphics chip that works but is too slow for the filter.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
