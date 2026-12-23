@@ -73,25 +73,27 @@ _DISTRIBUTION_FOR = {
     "fastapi": "fastapi",
 }
 
-# Optional subpackages, and the extra that supplies their third-party imports.
-# Importing `nvc` never loads them, so what they import belongs to that extra
-# rather than to every install.
-_OPTIONAL_SUBPACKAGES = {"demo": "demo"}
+# Optional parts of src/nvc (a subpackage or one module), and the extra that
+# supplies their third-party imports. Importing `nvc` never loads them, so what
+# they import belongs to that extra rather than to every install.
+_OPTIONAL_PARTS = {"demo": "demo", "hybrid/wgpu_filter.py": "sender"}
 
 
-def _package_imports(subpackage: str | None = None) -> set[str]:
+def _package_imports(part: str | None = None) -> set[str]:
     """Every third-party top-level module imported under src/nvc - the core
-    package by default (optional subpackages excluded), or one subpackage."""
+    package by default (optional parts excluded), or one optional part."""
     import ast
     import sys
 
     stdlib = set(sys.stdlib_module_names)
     found: set[str] = set()
     base = ROOT / "src" / "nvc"
-    if subpackage is not None:
-        paths = list((base / subpackage).rglob("*.py"))
+    if part is not None:
+        root = base / part
+        paths = [root] if root.suffix == ".py" else list(root.rglob("*.py"))
+        assert paths and all(path.is_file() for path in paths), f"src/nvc/{part} does not exist"
     else:
-        optional = [base / name for name in _OPTIONAL_SUBPACKAGES]
+        optional = [base / name for name in _OPTIONAL_PARTS]
         paths = [path for path in base.rglob("*.py")
                  if not any(path.is_relative_to(root) for root in optional)]
     for path in paths:
@@ -135,29 +137,33 @@ def test_every_module_the_package_imports_is_a_declared_dependency():
     )
 
 
-def test_every_optional_subpackage_import_is_in_its_extra():
+def test_every_optional_part_import_is_in_its_extra():
     """`nvc.demo` imports FastAPI; that has to come from `pip install -e .[demo]`,
-    and the extra has to actually provide it."""
-    for subpackage, extra in _OPTIONAL_SUBPACKAGES.items():
+    and the extra has to actually provide it. The same for the live sender's
+    `nvc.hybrid.wgpu_filter`, wgpu and `.[sender]`."""
+    for part, extra in _OPTIONAL_PARTS.items():
         declared = " ".join(_dependencies_including(extra)).lower()
         missing = [
-            name for name in sorted(_package_imports(subpackage))
+            name for name in sorted(_package_imports(part))
             if _DISTRIBUTION_FOR.get(name, name).lower() not in declared
         ]
         assert not missing, (
-            f"src/nvc/{subpackage} imports {missing} but neither the core dependencies "
+            f"src/nvc/{part} imports {missing} but neither the core dependencies "
             f"nor the [{extra}] extra declare them"
         )
 
 
-def test_importing_nvc_does_not_load_an_optional_subpackage():
+def test_importing_nvc_does_not_load_an_optional_part():
     """What makes it fair to keep their imports out of the core dependencies."""
     import subprocess
     import sys
 
-    probe = ("import sys, nvc, nvc.video, nvc.compression; "
-             "print(sorted(m for m in sys.modules if m.split('.')[0] == 'fastapi' "
-             "or m.startswith('nvc.demo')))")
+    hybrid = ", ".join(f"nvc.hybrid.{path.stem}"
+                       for path in sorted((ROOT / "src" / "nvc" / "hybrid").glob("*.py"))
+                       if path.stem not in ("__init__", "wgpu_filter"))
+    probe = (f"import sys, nvc, nvc.video, nvc.compression, {hybrid}; "
+             "print(sorted(m for m in sys.modules if m.split('.')[0] in ('fastapi', 'wgpu') "
+             "or m.startswith(('nvc.demo', 'nvc.hybrid.wgpu_filter'))))")
     result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True,
                             check=True)
     assert result.stdout.strip() == "[]"
