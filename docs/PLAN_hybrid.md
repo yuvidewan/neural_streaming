@@ -2159,6 +2159,43 @@ without WebGPU. The live player shows nothing then, and with files it was coded 
   cases 3, 4 and 6 outside a test switch; whether the change between the two canvases is visible as a
   flicker; 1080p60 without a graphics chip; Firefox and Safari.
 
+**Broken streams (R20): what must happen and the pass marks, fixed before the code (2026-12-24; the
+user: "Test broken streams").** Until now only the small readers were fuzzed (the SEI parser, 200,000
+inputs; the MPEG-TS demuxer, 3,000; neither ever threw). The player around them was not, and reading
+it shows places where one bad frame ends the video: the live loop waits for ever for a picture the
+decoder never delivers; a decoder error is only logged; a damaged timestamp can put a frame hours
+ahead; a damaged first table of contents locks the wrong stream in; a picture of another size keeps
+the old canvas; the 33-bit timestamps wrap after 26.5 hours.
+- **What must happen:** damage never ends the playback. What cannot be decoded is left out, the last
+  picture stays, and from the first undamaged keyframe on everything is right again. After damage the
+  player has noticed (a lost packet, a decoder error, a missing picture) the filter stays off until a
+  message's CRC proves the picture. A file or stream with nothing playable ends with a clear message.
+- **Kinds of damage:** lost packets (one, a burst, a whole second), flipped bits, overwritten bytes,
+  inserted junk, missing bytes, repeated and swapped packets, damaged timestamps, a timestamp jump,
+  damaged tables of contents, a stream joined in the middle, a change of picture size, false sound
+  headers. Every case has a seed, so that it can be repeated.
+- **Pass marks:**
+  1. *Readers and recovery logic* under Node with a pretended decoder that fails at random: 100,000
+     damaged streams, no exception, none that does not finish, at most 16 MB held back.
+  2. *With the browser's real decoder:* 3,000 damaged short streams, 2,000 in Chrome and 1,000 in the
+     app's browser: no exception, every one finishes, and from the first keyframe that starts after
+     the damage every picture is there and bit-identical to the undamaged stream's. After lost
+     packets no wrong picture is filtered.
+  3. *The player itself, live* (720p30 with sound; 12 kinds of damage one after the other, 1 to 2 s
+     each, with 5 s of undamaged stream between them), on the RTX and on Intel: it plays to the end,
+     and after each one the picture is on time and filtered again within one keyframe interval plus
+     0.5 s of the damage's end, the sound within 1 s. The same stream as a file: it plays to the end
+     and the pictures are back at the next keyframe.
+  4. *Nothing playable* (empty, random bytes, a web page, sound only, cut after 1,000 bytes, a
+     missing file): a clear message within 10 s, no endless wait.
+  5. *The relay:* 20,000 damaged inputs without an exception; a malformed upload gets an error and
+     the relay goes on serving.
+  6. *Undamaged streams as before:* the exact reference (0 frames differ) and the live checks of the
+     working filter, on both chips.
+- **Not covered:** faults inside the browser's own H.264 and AAC decoders; flipped bits that nothing
+  announces are shown as the decoder delivers them until the next keyframe; reconnecting after the
+  connection itself breaks; the sender's tools, which only read their own encoder's output.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
