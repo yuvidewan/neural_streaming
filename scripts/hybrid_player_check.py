@@ -31,8 +31,10 @@ from hybrid import load_tables  # noqa: E402
 from nvc.hybrid import fastint, sei  # noqa: E402
 from nvc.hybrid.live import SliceInfo, _read_exact, split_planes  # noqa: E402
 
-VERSIONS = {6: "C:/hybrid_scratch/h2_int/int_tables.npz", 1: "C:/hybrid_scratch/v2_full/int_tables.npz",
-            2: "C:/hybrid_scratch/v2_light/int_tables.npz"}
+# every version in web/hybrid/models.json (R22: released models stay)
+VERSIONS = {9: "C:/hybrid_scratch/h2_fix/int_tables.npz", 8: "C:/hybrid_scratch/v2_full_fix/int_tables.npz",
+            2: "C:/hybrid_scratch/v2_light/int_tables.npz", 6: "C:/hybrid_scratch/h2_int/int_tables.npz",
+            1: "C:/hybrid_scratch/v2_full/int_tables.npz"}
 
 
 def decoded_frames(stream: bytes, w: int, h: int, ffmpeg: str = "ffmpeg"):

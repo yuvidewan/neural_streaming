@@ -22,7 +22,8 @@ with under 1% dropped on the RTX 5060. The pilot's integer filter (the camera fi
 2026-12-16, the same shape as full v2) is run at 1080p on the RTX too and reported, not gated.
 A candidate replacing a kept filter (pilot_fix for the pilot, decision of 2026-12-21; full_fix for
 full v2, decision of 2026-12-22) is run the same way and reported next to it; the gate's runs and
-verdict are untouched.
+verdict are untouched. Both candidates are shipped since 2026-12-23; the gate's runs (model=auto)
+still name the filters it was judged with.
 """
 
 from __future__ import annotations

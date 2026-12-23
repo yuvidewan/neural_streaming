@@ -20,6 +20,8 @@ WEB = ROOT / "web" / "hybrid"
 sys.path.insert(0, str(ROOT / "scripts"))
 MODELS = {"model": Path("C:/hybrid_scratch/h2_int/int_tables.npz"),
           "model_full": Path("C:/hybrid_scratch/v2_full/int_tables.npz"),
+          "model_pilot_fix": Path("C:/hybrid_scratch/h2_fix/int_tables.npz"),
+          "model_full_fix": Path("C:/hybrid_scratch/v2_full_fix/int_tables.npz"),
           "model_light": Path("C:/hybrid_scratch/v2_light/int_tables.npz")}
 NODE = shutil.which("node")
 

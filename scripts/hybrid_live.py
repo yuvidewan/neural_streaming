@@ -7,8 +7,9 @@ choice and SEI insertion, for 5 minutes, while a fixed load uses about half of t
     python scripts/hybrid_live.py verdict
 
 `run` sends the four 1080p camera development videos, played back to back in a loop at
-30 frames/s, through `nvc.hybrid.live` with the pilot's integer filter (the camera filter kept
-on 2026-12-16) and its NVENC QP-to-level map, writes the stream to C:/hybrid_scratch/h6 and a
+30 frames/s, through `nvc.hybrid.live` with the filter shipped for that content (`--content`,
+decision of 2026-12-23: SHIPPED below; 720 lines or less use light v2) or the one named with
+`--model`, and its NVENC QP-to-level map, writes the stream to C:/hybrid_scratch/h6 and a
 report (every frame's timing, level and size, and what a player sees: decoded frames, SEI
 messages, CRC checks) to outputs/p20_hybrid_phase3/<name>.json (h6, h6_unpaced; the load's
 measurement in h6_load.json).
@@ -17,6 +18,8 @@ measurement in h6_load.json).
 It samples nvidia-smi once a second and writes the mean utilisation it measured. It is measured
 alone first for 30 s (h6_load_alone.json: it must read 40-60%), then runs through the sender's
 run (h6_load.json, which then includes the sender's own GPU work).
+
+Gate H6 was run with the shipped pilot of that day: to repeat it, add `--model pilot`.
 """
 
 from __future__ import annotations
@@ -41,13 +44,24 @@ RESULTS = ROOT / "outputs" / "p20_hybrid_phase3"
 STREAMS = Path("C:/hybrid_scratch/h6")
 SOURCES = [Path(f"C:/pilot_scratch/dev/{v}_1920x1080_50fps_96f.yuv")
            for v in ("CityAlley", "FlowerKids", "RaceNight", "SunBath")]
-MODELS = {"pilot": ("C:/hybrid_scratch/h2_int/int_tables.npz", 6),
-          "full": ("C:/hybrid_scratch/v2_full/int_tables.npz", 1),
-          "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2)}
-WEB_MODELS = {"pilot": "model", "full": "model_full", "light": "model_light"}   # the player's files
+# filter -> (its integer tables, its version in the side message: web/hybrid/models.json)
+MODELS = {"pilot_fix": ("C:/hybrid_scratch/h2_fix/int_tables.npz", 9),
+          "full_fix": ("C:/hybrid_scratch/v2_full_fix/int_tables.npz", 8),
+          "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2),
+          "pilot": ("C:/hybrid_scratch/h2_int/int_tables.npz", 6),        # shipped until 2026-12-23
+          "full": ("C:/hybrid_scratch/v2_full/int_tables.npz", 1)}        # shipped until 2026-12-23
+WEB_MODELS = {"pilot_fix": "model_pilot_fix", "full_fix": "model_full_fix", "light": "model_light",
+              "pilot": "model", "full": "model_full"}                     # the player's files
+# the filters shipped above 720 lines, by the source type the streaming app knows (decision of
+# 2026-12-23: pilot_fix for the pilot, full_fix for full v2); 720 lines or less: light v2
+SHIPPED = {"camera": "pilot_fix", "screen": "full_fix", "animation": "full_fix"}
 MAP_BASE = {"nvenc_cbr": "nvenc_lowlatency", "nvenc_lowlatency": "nvenc_lowlatency"}
 LATENCY_BAR_S = 2.0
 FPS = 30.0
+
+
+def shipped_model(content: str, height: int) -> str:
+    return "light" if height <= 720 else SHIPPED[content]
 
 
 def gpu_utilisation() -> float | None:
@@ -144,6 +158,7 @@ def cmd_load(args) -> int:
 
 
 def cmd_run(args) -> int:
+    args.model = args.model or shipped_model(args.content, args.height)
     tables_path, version = MODELS[args.model]
     tables = load_tables(Path(tables_path))
     map_path = ROOT / "configs" / f"hybrid_v2_map_{args.model}_{MAP_BASE.get(args.base, args.base)}.json"
@@ -290,7 +305,9 @@ def main() -> int:
     p.set_defaults(func=cmd_load)
     p = sub.add_parser("run")
     p.add_argument("--name", default="h6")
-    p.add_argument("--model", choices=list(MODELS), default="pilot")
+    p.add_argument("--content", choices=list(SHIPPED), default="camera",
+                   help="the source type: picks the shipped filter")
+    p.add_argument("--model", choices=list(MODELS), help="this filter instead of the shipped one")
     p.add_argument("--base", default="nvenc_cbr")
     p.add_argument("--value", type=int, default=6000, help="kbit/s for CBR")
     p.add_argument("--seconds", type=float, default=300)

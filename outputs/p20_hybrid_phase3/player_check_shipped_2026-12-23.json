@@ -1,0 +1,382 @@
+{
+ "what": "the player with the filters shipped on 2026-12-23 (versions 9 and 8) and streams of the older ones (6 and 1), every shown frame against the independent reference (scripts/hybrid_player_check.py)",
+ "all_exact": true,
+ "checks": [
+  {
+   "check": "camera_1080p_intel",
+   "stream": "C:/hybrid_scratch/web/ship_camera_1080p.264",
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 18.79333333571752,
+     "prefer-software": 3.456666664282481
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 167,
+   "plain": 25,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    9
+   ]
+  },
+  {
+   "check": "camera_1080p_rtx",
+   "stream": "C:/hybrid_scratch/web/ship_camera_1080p.264",
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 6.003333334128062,
+     "prefer-software": 3.453333334128062
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 167,
+   "plain": 25,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    9
+   ]
+  },
+  {
+   "check": "screen_1080p_intel",
+   "stream": "C:/hybrid_scratch/web/ship_screen_1080p.264",
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 37.31666666666667,
+     "prefer-software": 8.260000002384185
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 89,
+   "plain": 103,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    8
+   ]
+  },
+  {
+   "check": "screen_1080p_rtx",
+   "stream": "C:/hybrid_scratch/web/ship_screen_1080p.264",
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 5.206666668256124,
+     "prefer-software": 2.7100000023841857
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 89,
+   "plain": 103,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    8
+   ]
+  },
+  {
+   "check": "old_pilot_1080p_intel",
+   "stream": "C:/hybrid_scratch/web/ship_old_pilot_1080p.264",
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 31.533333333333335,
+     "prefer-software": 9.233333333333333
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 178,
+   "plain": 14,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    6
+   ]
+  },
+  {
+   "check": "old_pilot_1080p_rtx",
+   "stream": "C:/hybrid_scratch/web/ship_old_pilot_1080p.264",
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 3.996666669845581,
+     "prefer-software": 3.2666666666666666
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 178,
+   "plain": 14,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    6
+   ]
+  },
+  {
+   "check": "old_full_1080p_intel",
+   "stream": "C:/hybrid_scratch/web/ship_old_full_1080p.264",
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 31.816666666666666,
+     "prefer-software": 8.409999998410543
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 102,
+   "plain": 90,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    1
+   ]
+  },
+  {
+   "check": "old_full_1080p_rtx",
+   "stream": "C:/hybrid_scratch/web/ship_old_full_1080p.264",
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 4.076666669050852,
+     "prefer-software": 2.540000001589457
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 102,
+   "plain": 90,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    1
+   ]
+  },
+  {
+   "check": "camera_tampered_intel",
+   "stream": "C:/hybrid_scratch/web/ship_camera_tampered.264",
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 31.909999998410544,
+     "prefer-software": 12.033333333333333
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 163,
+   "plain": 29,
+   "crc_mismatch_frames": 1,
+   "exact": true,
+   "versions": [
+    9,
+    14
+   ]
+  },
+  {
+   "check": "camera_tampered_rtx",
+   "stream": "C:/hybrid_scratch/web/ship_camera_tampered.264",
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 4.059999998410543,
+     "prefer-software": 3.0633333325386047
+    }
+   },
+   "frames_browser": 192,
+   "frames_reference": 192,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 163,
+   "plain": 29,
+   "crc_mismatch_frames": 1,
+   "exact": true,
+   "versions": [
+    9,
+    14
+   ]
+  },
+  {
+   "check": "dec18_pilot_intel",
+   "stream": "C:/hybrid_scratch/web/player_pilot_1080p.264",
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "decoder": {
+    "rule": "probe",
+    "pick": "prefer-software",
+    "times": {
+     "prefer-hardware": 30.816666666666666,
+     "prefer-software": 13.213333332538605
+    }
+   },
+   "frames_browser": 90,
+   "frames_reference": 90,
+   "mismatches": {
+    "in": 0,
+    "shown": 0,
+    "out": 0,
+    "version": 0,
+    "level": 0,
+    "message": 0,
+    "crc_ok": 0
+   },
+   "filtered": 15,
+   "plain": 75,
+   "crc_mismatch_frames": 0,
+   "exact": true,
+   "versions": [
+    6
+   ]
+  }
+ ]
+}

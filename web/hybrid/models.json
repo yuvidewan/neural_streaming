@@ -1,16 +1,16 @@
 {
  "note": "docs/PLAN_hybrid.md R22: the SEI message's 4-bit model version -> the player's model files; every released model stays",
  "versions": {
-  "6": {
-   "folder": "model",
-   "name": "pilot (camera above 720 lines)",
-   "sha256": "97ebde6e9ae7342c6d7bfb9c0b0445d6ccc291be8b9e66a0bd08b812fcfafffe",
+  "9": {
+   "folder": "model_pilot_fix",
+   "name": "pilot_fix (camera above 720 lines)",
+   "sha256": "8ca58b8d46a910e495c104ff0e239d4cefc40e78cf47562be7ee8190d68035f2",
    "channels": 48
   },
-  "1": {
-   "folder": "model_full",
-   "name": "full v2 (screen and animation above 720 lines)",
-   "sha256": "d437daa2a8097a7db2b4c1596952018f5308e20395170f13d075b06d72e70c47",
+  "8": {
+   "folder": "model_full_fix",
+   "name": "full_fix (screen and animation above 720 lines)",
+   "sha256": "f042d3b09f24f651eaaf66449bcc0bf7bb8ac9dcbee1c97db719d67a51a274e7",
    "channels": 48
   },
   "2": {
@@ -18,6 +18,18 @@
    "name": "light v2 (720 lines or less)",
    "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
    "channels": 32
+  },
+  "6": {
+   "folder": "model",
+   "name": "pilot (camera above 720 lines, until 2026-12-23; kept for older streams)",
+   "sha256": "97ebde6e9ae7342c6d7bfb9c0b0445d6ccc291be8b9e66a0bd08b812fcfafffe",
+   "channels": 48
+  },
+  "1": {
+   "folder": "model_full",
+   "name": "full v2 (screen and animation above 720 lines, until 2026-12-23; kept for older streams)",
+   "sha256": "d437daa2a8097a7db2b4c1596952018f5308e20395170f13d075b06d72e70c47",
+   "channels": 48
   }
  }
 }

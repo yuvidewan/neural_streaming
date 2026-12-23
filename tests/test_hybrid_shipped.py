@@ -1,0 +1,57 @@
+"""The shipped filters are the same ones in the player, the sender and the checker (decision of
+2026-12-23), and every released version stays in the player's list (R22)."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web" / "hybrid"
+sys.path.insert(0, str(ROOT / "scripts"))
+import hybrid_live as hl  # noqa: E402
+import hybrid_player_check as pc  # noqa: E402
+import hybrid_v2_eval as ev  # noqa: E402
+
+TABLE = json.loads((WEB / "models.json").read_text(encoding="utf-8"))["versions"]
+# version -> sha256 of every filter ever released: never change or remove a line, only add
+RELEASED = {
+    "6": "97ebde6e9ae7342c6d7bfb9c0b0445d6ccc291be8b9e66a0bd08b812fcfafffe",    # pilot, 2026-12-18
+    "1": "d437daa2a8097a7db2b4c1596952018f5308e20395170f13d075b06d72e70c47",    # full v2, 2026-12-18
+    "2": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",    # light v2, 2026-12-18
+    "9": "8ca58b8d46a910e495c104ff0e239d4cefc40e78cf47562be7ee8190d68035f2",    # pilot_fix, 2026-12-23
+    "8": "f042d3b09f24f651eaaf66449bcc0bf7bb8ac9dcbee1c97db719d67a51a274e7",    # full_fix, 2026-12-23
+}
+
+
+def test_every_released_version_stays_and_its_files_are_the_released_ones():
+    assert {v: m["sha256"] for v, m in TABLE.items()} == RELEASED
+    for m in TABLE.values():
+        meta = json.loads((WEB / m["folder"] / "filter.json").read_text(encoding="utf-8"))
+        assert meta["sha256"] == m["sha256"]
+        assert (WEB / m["folder"] / "filter.bin").is_file()
+
+
+def test_the_sender_the_checker_and_the_scorer_use_the_players_versions():
+    for name, (tables, version) in hl.MODELS.items():
+        assert TABLE[str(version)]["folder"] == hl.WEB_MODELS[name]
+        assert pc.VERSIONS[version] == tables
+        assert ev.MODELS[name] == version
+        assert ev.models_dir(name) == Path(tables).parent
+    assert {str(v) for v in pc.VERSIONS} == set(TABLE) == {str(v) for _, v in hl.MODELS.values()}
+
+
+@pytest.mark.parametrize("content, height, want", [
+    ("camera", 1080, "pilot_fix"), ("screen", 1080, "full_fix"), ("animation", 858, "full_fix"),
+    ("camera", 720, "light"), ("screen", 720, "light"), ("camera", 721, "pilot_fix")])
+def test_the_shipped_filter_for_each_source(content, height, want):
+    assert hl.shipped_model(content, height) == want
+
+
+def test_every_shipped_filter_has_its_level_map_for_the_live_encoder():
+    for name in {*hl.SHIPPED.values(), "light"}:
+        path = ROOT / "configs" / f"hybrid_v2_map_{name}_{hl.MAP_BASE['nvenc_cbr']}.json"
+        assert len(hl.sender.load_map(path)) > 0, path

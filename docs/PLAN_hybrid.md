@@ -1938,6 +1938,47 @@ filters (`bitexact_verdict_<model>.txt`, `h3_<model>.txt` in `outputs/p20_hybrid
 - Until the user decides, the kept filters and `web/hybrid/models.json` stay as they are. Gate H4
   stays failed either way.
 
+**Decision (the user, 2026-12-23, 21:12: "Yes, use both"): the two fixed filters ship.** They
+replace the filters kept on 2026-12-16, and no bar moves:
+
+| Source | Shipped now (version in the side message) | Before |
+|---|---|---|
+| camera, above 720 lines | **pilot_fix** (9) | the pilot (6) |
+| screen, window, game capture, animation, above 720 lines | **full_fix** (8) | full v2 (1) |
+| anything of 720 lines or less | light v2 (2) | light v2 (2) |
+
+- **Known cost, accepted with the decision:** the typing clip on x264 default loses 0.55% against
+  plain x264 default, where full v2 gained 0.47%. So R1 (a win on every video) now holds on every
+  development number of the shipped filters except that one.
+- **What changed:** `web/hybrid/models.json` has versions 9 and 8 and keeps 6 and 1 for older
+  streams (R22). `scripts/hybrid_live.py run` picks the shipped filter from `--content` (camera,
+  screen, animation) and the height; `--model` still names any filter.
+  `scripts/hybrid_player_check.py` knows all five versions. `tests/test_hybrid_shipped.py` holds
+  the player, sender, checker and scorer to the same versions, and every released file to its
+  sha256.
+- **What did not change:** gates H3, H4 and H6 and their verdicts stand with the filters they were
+  judged with. H4 stays failed. The speed bench's `model=auto` still names those filters.
+- **Playback, every shown frame against the independent reference**
+  (`player_check_shipped_2026-12-23.json`; new sender runs with NVENC at 1080p):
+
+  | Stream | Frames | Filtered / plain | Exact on Intel | Exact on the RTX |
+  |---|---|---|---|---|
+  | camera, pilot_fix | 192 | 167 / 25 | yes | yes |
+  | screen, full_fix | 192 | 89 / 103 | yes | yes |
+  | camera, old pilot | 192 | 178 / 14 | yes | yes |
+  | screen, old full v2 | 192 | 102 / 90 | yes | yes |
+  | camera, damaged: one CRC flipped, one message naming version 14 | 192 | 163 / 29 (4 more plain, as the rule says) | yes | yes |
+  | the pilot stream made on 2026-12-18, before the change | 90 | 15 / 75 | yes | not run |
+
+  This is also the player's first frame-by-frame check on the RTX.
+- **Live, 60 s at 1080p30 on the RTX** (`live1080_shipped*.json`; the 2026-12-18 run with the old
+  pilot in brackets): end-to-end delay median 0.531 s (0.524), max 0.545 s (0.536); 1,520 frames
+  shown, 0 late, none missing, 0 CRC mismatches; the level rule 10.2 ms (10.6) per frame. The
+  player's warm-up before connecting took 2.1 s (0.14): it now prepares five filters, and this
+  was their first run in that browser. It adds nothing to the delay.
+- **Not covered:** sender, relay and player were on one machine; animation has no live run of its
+  own (full_fix was checked on screen content); an Iris Xe or Radeon PC is still untested.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

@@ -16,7 +16,9 @@ from nvc.hybrid.filter import PostFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-KEPT = {"pilot": Path("C:/hybrid_scratch/h2_int/int_tables.npz"),
+KEPT = {"pilot_fix": Path("C:/hybrid_scratch/h2_fix/int_tables.npz"),
+        "full_fix": Path("C:/hybrid_scratch/v2_full_fix/int_tables.npz"),
+        "pilot": Path("C:/hybrid_scratch/h2_int/int_tables.npz"),
         "full": Path("C:/hybrid_scratch/v2_full/int_tables.npz"),
         "light": Path("C:/hybrid_scratch/v2_light/int_tables.npz")}
 
