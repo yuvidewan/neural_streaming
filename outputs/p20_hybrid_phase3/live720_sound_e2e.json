@@ -1,0 +1,77 @@
+{
+ "frames_sent": 2550,
+ "frames_drawn": 1861,
+ "first_index": 206,
+ "last_index": 2066,
+ "missing_between": 0,
+ "late": 0,
+ "counts": {
+  "filtered": 1459,
+  "plain": 428,
+  "crc_mismatch": 0,
+  "unknown_version": 0,
+  "late": 0,
+  "skipped_at_join": 26
+ },
+ "buffer_ms": 300,
+ "end_to_end_s": {
+  "median": 0.5147669315338135,
+  "p95": 0.5158336162567139,
+  "max": 0.5174336433410645,
+  "min": 0.5133001804351807
+ },
+ "sender_s": {
+  "median": 0.1510167121887207,
+  "p95": 0.15691256523132324,
+  "max": 0.16518688201904297,
+  "min": 0.14429068565368652
+ },
+ "sent_to_arrival_s": {
+  "median": 0.06758975982666016,
+  "p95": 0.07285737991333008,
+  "max": 0.07798624038696289,
+  "min": 0.05481100082397461
+ },
+ "arrival_to_drawn_s": {
+  "median": 0.29639990234375,
+  "p95": 0.29960009765625,
+  "max": 0.304900146484375,
+  "min": 0.282400146484375
+ },
+ "under_2s": 1861,
+ "frames_joined": 1861,
+ "sound": {
+  "passed": true,
+  "bars": {
+   "in_time": true,
+   "no_breaks": true,
+   "right_sound": true,
+   "picture_no_worse": true
+  },
+  "sound_s": 62.592,
+  "long_enough": true,
+  "frames_heard": 1861,
+  "frames_measured": 1861,
+  "drawn_after_sound_ms": {
+   "median": 0.7430000715248752,
+   "p95": 2.0090000000018335,
+   "max": 3.7150000476840432,
+   "min": -1.9106666189836687,
+   "p95_abs": 2.0090000000018335,
+   "share_within_7ms": 1.0
+  },
+  "median_first_10s_ms": 0.6828334167798857,
+  "median_last_10s_ms": 0.8085000715218484,
+  "counts": {
+   "played": 2934,
+   "late": 0,
+   "missing": 0,
+   "steps": 0,
+   "skipped_at_join": 25
+  },
+  "beeps_expected": 63,
+  "beeps_found": 63,
+  "beep_offset_max_ms": 0.08333333333333333,
+  "output_latency_s": 0.032
+ }
+}

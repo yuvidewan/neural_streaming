@@ -102,6 +102,21 @@ def test_joint_table_of_contents(tmp_path):
     assert b"".join(k for i in range(0, len(data), 77) for k in p(data[i:i + 77])) == data[:1128]
 
 
+@needs_tools
+def test_a_file_as_the_sound(tmp_path):
+    """Any audio file: 48 kHz stereo, repeated to the stream's length."""
+    import hybrid_live as hl
+    wav = tmp_path / "a.wav"
+    subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "sine=frequency=440:sample_rate=44100:duration=1", str(wav)], check=True)
+    pcm = np.frombuffer(subprocess.run(hl.pcm_command(str(wav), 2.5), capture_output=True, check=True).stdout, np.int16)
+    assert abs(len(pcm) // 2 - 120000) <= 1024
+    left, right = pcm[::2], pcm[1::2]
+    assert np.array_equal(left, right)
+    for k in range(5):                                            # sound all the way, not only once
+        assert np.abs(left[k * 24000 + 2000:(k + 1) * 24000 - 2000].astype(int)).max() > 1000
+
+
 SOUND_JS = """
 import { LiveSound, BeepFinder } from './livesound.mjs';
 // a page clock, and an audio device whose clock runs `ppm` faster, is read with +-1 ms of noise and

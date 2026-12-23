@@ -2028,6 +2028,29 @@ sound").** Live streams carry no sound yet; files do (2026-12-18).
   trial also had 14 late frames of 601, all in the first second after joining on the Intel GPU;
   the second had none. The bars have not moved.
 
+**Live sound: PASSED on both GPUs (2026-12-23, 21:55).** Every bar, both runs, first try with the
+committed code (`89a8e81`):
+
+| | 1080p30, pilot_fix, RTX (Chrome) | 720p30, light v2, Intel (Claude app) | Bar |
+|---|---|---|---|
+| Sound played | 62.5 s | 62.6 s | 60 s run |
+| Frames within 7 ms of their sound | 98.3% | 100% | 95% |
+| Frame drawn after its sound: median (range) | +0.5 ms (-1.1 to +9.4) | +0.7 ms (-1.9 to +3.7) | -60 to +40 ms |
+| Median in the first and the last 10 s | +0.43, +0.48 ms | +0.68, +0.81 ms | (reported) |
+| AAC frames played / late / missing | 2,931 / 0 / 0 | 2,934 / 0 / 0 | 0 late, 0 missing |
+| Steps back into place | 0 | 0 | (reported) |
+| Test beeps found, furthest from its second | 62 of 62, 0.08 ms | 63 of 63, 0.08 ms | all, 5 ms |
+| Capture to screen, median (max) | 0.533 s (0.542) | 0.515 s (0.517) | 0.60 s |
+| Picture frames late / missing / CRC mismatches | 0 / 0 / 0 of 1,861 | 0 / 0 / 0 of 1,861 | under 1%, 0, 0 |
+
+- **What this does not show:** what the design note said (a test signal, one machine, no
+  microphone or camera at the end), and three more. The time a sample is heard is the browser's
+  own figure for this laptop's output (32 to 48 ms); the click some browsers want before sound,
+  and stepping back after drift, were tested only against a simulated audio clock, since neither
+  run needed them; and a sound file as the source was tested only up to the encoder.
+- **Tests:** 2,215 passed, 14 skipped (7 new, `tests/test_hybrid_live_sound.py`). Reports:
+  `outputs/p20_hybrid_phase3/live1080_sound*.json`, `live720_sound*.json` and their `web_*`.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
