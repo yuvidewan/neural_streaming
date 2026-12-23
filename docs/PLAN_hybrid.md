@@ -1874,6 +1874,30 @@ per base, sender rule, real SEI bytes (`pilot_fix_bases.txt`). Mean BD-rate agai
 - **ETA:** full_fix's checks about 18:10 Dec 23, pilot_fix on QSV about 20:10, browser checks about
   22:00.
 
+**full_fix's remaining scores (18:09 Dec 23).** Own map per base, sender rule, real SEI bytes
+(`full_fix_checks.txt`). QSV low-delay is a base no filter trained on; VMAF NEG is camera against
+x264 default with its visual tuning. Mean BD-rate:
+
+| Setting | shipped full v2 | full_fix | better by | H4 bar (reference) |
+|---|---|---|---|---|
+| QSV, camera | -3.75% | **-5.37%** | 1.63 | -3%, met |
+| QSV, screen | -1.85% | **-2.58%** | 0.73 | -3%, missed |
+| QSV, animation | -5.42% | **-8.44%** | 3.02 | -3%, met |
+| VMAF NEG, camera | -4.52% | **-5.04%** | 0.53 | 0%, met |
+
+- Better on all 4 settings and on all 14 clips; no clip above 0% (worst: terminal, -0.86%). With the
+  four trained bases, full_fix is ahead of shipped full v2 on all 16 settings; 3 of 54 pairs are
+  worse, all screen, and typing on x264 default (+0.55%) is still the only loss against a plain base.
+- On QSV camera it ties the shipped pilot (-5.37% against -5.39%). pilot_fix's score there is next.
+- Gate H4 stays failed; screen misses its -3% bar on every base with full_fix too.
+- The separate BD-rate calculation (cubic fit, full shared range) agrees within 0.1 points on camera,
+  screen and VMAF NEG. On animation it gives smaller savings for both filters (-5.10% and -8.08%)
+  with the same gap (2.98 points). The base streams are identical at every point.
+- **Before it can replace shipped full v2 on screen and animation:** bit-exactness on both GPUs and
+  H3's protocol on the RTX, then the user's decision.
+- pilot_fix's QSV job started by itself at 18:09 (PID 32188). **ETA:** about 20:10 Dec 23, then the
+  browser checks of both candidates, done about 22:00.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

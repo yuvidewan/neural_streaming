@@ -1,0 +1,91 @@
+{
+ "settings": {
+  "camera1080/qsv_lowdelay": {
+   "full": {
+    "CityAlley": -2.586438837449745,
+    "FlowerKids": -2.511642458994179,
+    "RaceNight": -3.63196245089481,
+    "SunBath": -6.259405335721258
+   },
+   "full_fix": {
+    "CityAlley": -3.632326969445876,
+    "FlowerKids": -4.044840762640478,
+    "RaceNight": -5.10080316891387,
+    "SunBath": -8.717296838991807
+   },
+   "mean_full": -3.747362270764998,
+   "mean_full_fix": -5.373816934998008,
+   "worst_full_fix": -3.632326969445876,
+   "videos_worse": [],
+   "points_ahead": 1.6264546642330098,
+   "h4_bar_met": true,
+   "pilot": {
+    "CityAlley": -4.425495245510714,
+    "FlowerKids": -4.0049275110048965,
+    "RaceNight": -4.446299209021632,
+    "SunBath": -8.671565121515135
+   },
+   "mean_pilot": -5.387071771763095,
+   "points_ahead_of_pilot": -0.013254836765087319
+  },
+  "screen/qsv_lowdelay": {
+   "full": {
+    "screen1001_typing": -1.588817901309103,
+    "screen1002_terminal": -0.6823634029271552,
+    "screen1003_spreadsheet": -4.13631838247367,
+    "screen1004_slides": -1.0106050854606363
+   },
+   "full_fix": {
+    "screen1001_typing": -2.7361018499284073,
+    "screen1002_terminal": -0.8585066193284918,
+    "screen1003_spreadsheet": -4.542894977116385,
+    "screen1004_slides": -2.2010664252233525
+   },
+   "mean_full": -1.8545261930426409,
+   "mean_full_fix": -2.584642467899159,
+   "worst_full_fix": -0.8585066193284918,
+   "videos_worse": [],
+   "points_ahead": 0.7301162748565182,
+   "h4_bar_met": false
+  },
+  "anim/qsv_lowdelay": {
+   "full": {
+    "cosmos_dev_04320": -6.140101805425157,
+    "cosmos_dev_10080": -4.702159425851304
+   },
+   "full_fix": {
+    "cosmos_dev_04320": -9.568631469167332,
+    "cosmos_dev_10080": -7.312047598353777
+   },
+   "mean_full": -5.421130615638231,
+   "mean_full_fix": -8.440339533760554,
+   "worst_full_fix": -7.312047598353777,
+   "videos_worse": [],
+   "points_ahead": 3.019208918122323,
+   "h4_bar_met": true
+  }
+ },
+ "settings_better": 3,
+ "pairs": 10,
+ "pairs_worse": 0,
+ "h4_bars_met": 2,
+ "vmaf_neg": {
+  "full": {
+   "CityAlley": -5.074400131049661,
+   "FlowerKids": -1.8175129908825194,
+   "RaceNight": -4.740294513636966,
+   "SunBath": -6.4293440508343185
+  },
+  "full_fix": {
+   "CityAlley": -6.2037074245742785,
+   "FlowerKids": -2.2614879586388414,
+   "RaceNight": -4.915271647024289,
+   "SunBath": -6.78595145441273
+  },
+  "mean_full": -4.515387921600866,
+  "mean_full_fix": -5.041604621162534,
+  "worst_full_fix": -2.2614879586388414,
+  "videos_worse": [],
+  "points_ahead": 0.5262166995616679
+ }
+}

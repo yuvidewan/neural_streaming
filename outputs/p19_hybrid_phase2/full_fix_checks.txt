@@ -1,0 +1,20 @@
+full_fix ON QSV LOW-DELAY (a base no filter trained on) (BD-rate vs each base, sender rule, real SEI bytes; reported, no new bar)
+  camera1080 qsv_lowdelay             shipped v2  -3.75%  full_fix  -5.37% (+1.63)  shipped pilot  -5.39% (-0.01)  worst clip  -3.63%  [gate H4 bar met]
+    CityAlley                        shipped v2  -2.59%  full_fix  -3.63%  pilot  -4.43%
+    FlowerKids                       shipped v2  -2.51%  full_fix  -4.04%  pilot  -4.00%
+    RaceNight                        shipped v2  -3.63%  full_fix  -5.10%  pilot  -4.45%
+    SunBath                          shipped v2  -6.26%  full_fix  -8.72%  pilot  -8.67%
+  screen     qsv_lowdelay             shipped v2  -1.85%  full_fix  -2.58% (+0.73)  worst clip  -0.86%  [gate H4 bar missed]
+    screen1001_typing                shipped v2  -1.59%  full_fix  -2.74%
+    screen1002_terminal              shipped v2  -0.68%  full_fix  -0.86%
+    screen1003_spreadsheet           shipped v2  -4.14%  full_fix  -4.54%
+    screen1004_slides                shipped v2  -1.01%  full_fix  -2.20%
+  anim       qsv_lowdelay             shipped v2  -5.42%  full_fix  -8.44% (+3.02)  worst clip  -7.31%  [gate H4 bar met]
+    cosmos_dev_04320                 shipped v2  -6.14%  full_fix  -9.57%
+    cosmos_dev_10080                 shipped v2  -4.70%  full_fix  -7.31%
+  better than shipped v2 on 3 of 3 settings; 0 of 10 base-video pairs worse; gate H4's bar met on 2 of 3 (reference only, H4's verdict stands)
+  VMAF NEG, camera, x264 default visual tuning: shipped v2 -4.52%  full_fix -5.04% (+0.53)  [gate H4 bar 0%: met]
+    CityAlley                        shipped v2  -5.07%  full_fix  -6.20%
+    FlowerKids                       shipped v2  -1.82%  full_fix  -2.26%
+    RaceNight                        shipped v2  -4.74%  full_fix  -4.92%
+    SunBath                          shipped v2  -6.43%  full_fix  -6.79%
