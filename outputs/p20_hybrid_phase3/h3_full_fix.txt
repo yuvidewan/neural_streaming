@@ -1,0 +1,5 @@
+FULL_FIX AT H3's PROTOCOL (1080p60 on the RTX, reported next to shipped full v2, not gated)
+  h3r_1080p_rtx: nvidia blackwell, 1920x1080@60, 48-ch model_full (d437daa2a809), software decode: 3600 frames, 0 dropped (0.00%), median latency 6.7 ms  -> PASS
+  h3r_1080p_rtx_unpaced: nvidia blackwell, 1920x1080@60, 48-ch model_full (d437daa2a809), software decode: unpaced 260.5 frames/s
+  h3r_1080p_rtx_full_fix: nvidia blackwell, 1920x1080@60, 48-ch model_full_fix (f042d3b09f24), software decode: 3600 frames, 0 dropped (0.00%), median latency 6.5 ms  -> PASS  (reported)
+  h3r_1080p_rtx_full_fix_unpaced: nvidia blackwell, 1920x1080@60, 48-ch model_full_fix (f042d3b09f24), software decode: unpaced 262.3 frames/s

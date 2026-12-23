@@ -1915,6 +1915,29 @@ rule, real SEI bytes (`pilot_fix_qsv.txt`). BD-rate against plain QSV:
 - Both candidates' browser checks run next. The user approved one push of `master` after them
   (19:41 Dec 23).
 
+**Both candidates pass the browser checks (21:04 Dec 23).** Same bars and protocol as the kept
+filters (`bitexact_verdict_<model>.txt`, `h3_<model>.txt` in `outputs/p20_hybrid_phase3`):
+
+| Check | pilot_fix | full_fix |
+|---|---|---|
+| Bit-exactness, Intel: frames that differ from the exact reference (bar 0 of 4,992) | 0 | 0 |
+| Bit-exactness, RTX: the same | 0 | 0 |
+| Intel against RTX: frames that differ | 0 | 0 |
+| H3's protocol, 1080p at 60 frames/s on the RTX: dropped of 3,600 (bar under 1%) | 0 | 0 |
+| Unpaced speed (kept filter it would replace) | 261.1 (257.4) frames/s | 262.3 (260.5) frames/s |
+| Median latency (kept filter) | 6.7 (6.7) ms | 6.5 (6.7) ms |
+
+- The 1080p runs are reported, not gated: gate H3's verdict stands with the filters it used.
+- **Every check asked for is done. Two decisions are left to the user:**
+  - pilot_fix for the shipped pilot (camera above 720 lines): better on 5 of 5 bases, by 0.57 to
+    0.76 points, and on all 20 base-video pairs.
+  - full_fix for shipped full v2 (screen and animation above 720 lines): screen better by 0.07 to
+    0.87 points, animation by 2.58 to 4.01, on 5 of 5 bases each. Against it: typing on x264
+    default goes from -0.47% to +0.55%, a loss against the plain base, and two more screen pairs
+    are slightly worse (spreadsheet, by 0.22 and 0.07 points).
+- Until the user decides, the kept filters and `web/hybrid/models.json` stay as they are. Gate H4
+  stays failed either way.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

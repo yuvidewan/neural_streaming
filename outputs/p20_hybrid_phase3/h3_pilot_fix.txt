@@ -1,0 +1,5 @@
+PILOT_FIX AT H3's PROTOCOL (1080p60 on the RTX, reported next to the shipped pilot, not gated)
+  h3r_1080p_rtx_pilot: nvidia blackwell, 1920x1080@60, 48-ch model (97ebde6e9ae7), software decode: 3600 frames, 0 dropped (0.00%), median latency 6.7 ms  -> PASS  (reported)
+  h3r_1080p_rtx_pilot_unpaced: nvidia blackwell, 1920x1080@60, 48-ch model (97ebde6e9ae7), software decode: unpaced 257.4 frames/s
+  h3r_1080p_rtx_pilot_fix: nvidia blackwell, 1920x1080@60, 48-ch model_pilot_fix (8ca58b8d46a9), software decode: 3600 frames, 0 dropped (0.00%), median latency 6.7 ms  -> PASS  (reported)
+  h3r_1080p_rtx_pilot_fix_unpaced: nvidia blackwell, 1920x1080@60, 48-ch model_pilot_fix (8ca58b8d46a9), software decode: unpaced 261.1 frames/s

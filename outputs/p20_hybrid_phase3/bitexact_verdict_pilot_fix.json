@@ -1,0 +1,38 @@
+{
+ "what": "pilot_fix",
+ "bar": "per model, on the Intel GPU and the RTX: every one of the 4992 decoded frames equals ffmpeg's and every filtered frame equals the exact integer reference; the two GPUs' hashes identical",
+ "models": {
+  "pilot_fix": {
+   "problems": [],
+   "intel": {
+    "frames": 4992,
+    "decode_mismatch": 0,
+    "filter_mismatch": 0,
+    "bit_exact": true,
+    "gpu": {
+     "vendor": "intel",
+     "architecture": "gen-12lp",
+     "device": "",
+     "description": ""
+    }
+   },
+   "rtx": {
+    "frames": 4992,
+    "decode_mismatch": 0,
+    "filter_mismatch": 0,
+    "bit_exact": true,
+    "gpu": {
+     "vendor": "nvidia",
+     "architecture": "blackwell",
+     "device": "",
+     "description": ""
+    }
+   },
+   "intel_vs_rtx_frames_differ": 0,
+   "complete": true,
+   "passed": true
+  }
+ },
+ "complete": true,
+ "passed": true
+}

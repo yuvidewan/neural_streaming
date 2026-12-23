@@ -1,0 +1,2 @@
+BIT-EXACTNESS OF pilot_fix (both GPUs): PASSED
+  pilot_fix: intel 4992 frames, decode mismatches 0, filter mismatches 0; rtx 4992 frames, decode mismatches 0, filter mismatches 0; Intel vs RTX frames differing 0  -> PASS
