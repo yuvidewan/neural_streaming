@@ -2051,6 +2051,33 @@ committed code (`89a8e81`):
 - **Tests:** 2,215 passed, 14 skipped (7 new, `tests/test_hybrid_live_sound.py`). Reports:
   `outputs/p20_hybrid_phase3/live1080_sound*.json`, `live720_sound*.json` and their `web_*`.
 
+**Real network test: design and bars, fixed before any run (2026-12-23, 22:15; the user: "Yes,
+start it").** So far sender and viewer were one machine. Now a second device on the same Wi-Fi
+watches the stream this laptop sends.
+- **The page needs HTTPS there:** browsers give WebGPU, WebCodecs and SHA-256 only to secure
+  pages, and plain HTTP is one only on the machine itself. The relay gets a Wi-Fi mode: a second,
+  encrypted port with a certificate made for the test. It asks for a random key and serves only
+  the player's files, the live streams and the clock; it takes only the player's report. Sending
+  a stream, the scratch folder and everything else stay on this machine. It is open only while
+  testing.
+- **Two clocks:** the player asks this laptop's time over the same connection, 15 times before
+  and after the run, and uses the answer with the shortest round trip. Its error is at most half
+  of that round trip, and it is reported.
+- **Run:** 720p30, light v2, NVENC at 3,000 kbit/s, with the test beeps, at least 60 s of
+  picture and 55 s of sound, 300 ms buffer. If the device has a graphics card of its own, a
+  second run at 1080p30 with pilot_fix at 6,000 kbit/s, same bars.
+- **Bars:**
+  1. Delay from capture to screen: every frame under 2 s (R8), median at most 0.70 s.
+  2. Picture: under 1% of frames late, none missing, no CRC mismatch.
+  3. Sound: 95% of frames within 7 ms of their sound and none outside 40 ms early or 60 ms late;
+     under 1% of AAC frames late, none missing; every beep within 5 ms of its second.
+- **Not valid, so repeated and not counted:** a clock error over 25 ms, a page that was hidden
+  during the run, or too short a run.
+- If frames are late, the report separates those that arrived late (the network) from those the
+  device filtered too slowly.
+- **Not covered:** the internet (longer delays, lost packets, many viewers), and more than one
+  second device.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
