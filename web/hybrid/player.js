@@ -34,8 +34,8 @@
 //     itself.
 // Where the filter cannot run at all (no WebGPU, no graphics chip, a GPU error, the device lost in
 // the middle, frames the page may not read), the decoded frame is drawn on a plain 2D canvas at the
-// same moment, with its sound, and the page says why (web/hybrid/plain.js). While the filter does not
-// keep up (Gpu.behind), single frames are shown unfiltered instead of late.
+// same moment, with its sound, and the page says why (web/hybrid/plain.js). A frame whose
+// filter is not done when it is due is drawn unfiltered too, so a slow filter never delays the video.
 // Frames are matched to their access units by timestamp, so decode and display order may differ.
 // play: a frame "arrives" at its PTS slot and is shown `delay` frame times later (100 ms at
 // 30 frames/s, the H3 protocol): filtered frames wait in a ring of GPU buffers until then; a frame
@@ -114,6 +114,13 @@ function drawPlain(screen, x, row) {
   return () => {
     row.picture_error = pictureError(screen.ctx.getImageData(0, 0, x.W, x.H).data, x.original.buf, x.original.layout, x.W, x.H);
   };
+}
+
+// a frame meant for the filter is shown without it: the GPU stopped, or it was not done in time (busy)
+function unfiltered(row, counts, G) {
+  if (row.shown !== "filter") return;
+  row.shown = "plain"; counts.filtered--; counts.plain++;
+  if (G.ok) counts.busy++;
 }
 
 const UNREADABLE = "the page cannot read this device's decoded frames";
@@ -324,14 +331,12 @@ async function main() {
       trusted = crcOk && known;
     }
     last = x;
-    let filterOn = !!(G.ok && trusted && tracked && tracked.level !== OFF);
-    const busy = filterOn && mode === "play" && G.behind();
-    if (busy) { filterOn = false; counts.busy++; }
+    const filterOn = !!(G.ok && trusted && tracked && tracked.level !== OFF);
     const row = { i: n, n, pts: ptsOf(n), version: tracked ? tracked.version : null, level: tracked ? tracked.level : null,
                   message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
-    const plainly = () => { if (row.shown === "filter") { row.shown = "plain"; counts.filtered--; counts.plain++; } return drawPlain(screen, x, row); };
+    const plainly = () => { unfiltered(row, counts, G); return drawPlain(screen, x, row); };
     counts[filterOn ? "filtered" : "plain"]++;
-    if (!G.ok) return { row, draw: mode === "play" ? plainly : null, done: Promise.resolve() };
+    if (!G.ok || (mode === "play" && G.behind())) return { row, draw: mode === "play" ? plainly : null, plainly, done: Promise.resolve() };
     const f = filterOn ? await models.get(tracked.version) : await models.any();
     f.setFrame(W, H, layout);
     if (filterOn) f.setLevel(tracked.level);
@@ -350,8 +355,9 @@ async function main() {
       if (!drawers.has(key)) drawers.set(key, f.drawer(ctxgpu, format, ring[j]));
       const drawer = drawers.get(key);
       draw = () => {
-        if (!G.ok) return plainly();                          // lost while this frame waited
+        if (!G.ok) return plainly();                               // lost while this frame waited
         const e = device.createCommandEncoder(); drawer(e); device.queue.submit([e.finish()]);
+        screen.hide();
         row.screen = "gpu";
         return null;
       };
@@ -369,7 +375,7 @@ async function main() {
       row.in = await sha(tightI420(buf, layout, W, H));
       row.out = await sha(out);
     }
-    return { row, draw, done: G.finished() };
+    return { row, draw, plainly, done: G.finished() };
   };
   const tell = () => status(`${mode}: ${src.container}, ${units.length} access units, ${results.messages} side messages, ` +
     `${src.audio.length} audio frames, ${G.ok ? gpu.vendor + " " + gpu.architecture : noFilter(G.why)}`);
@@ -464,16 +470,18 @@ async function main() {
       const wait = T - delayMs - performance.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       const p = await process(await waitFrame());
-      const shown = p.done.then(() => new Promise((resolve) => {
+      let ready = false;
+      p.done.then(() => { ready = true; });
+      const shown = new Promise((resolve) => {
         if (performance.now() > T) counts.late++;
         at(T, () => {
-          const check = p.draw(), now = performance.now();
+          const check = ready ? p.draw() : p.plainly(), now = performance.now();
           offsets.push(now - T);
           p.row.due = performance.timeOrigin + T; p.row.drawn = performance.timeOrigin + now;
           if (check) check();
           resolve();
         });
-      }));
+      });
       inflight.push(shown);
       if (results.frames.length < 2000) results.frames.push(p.row);
       while (inflight.length >= RING - 1) await inflight.shift();
@@ -493,7 +501,7 @@ async function main() {
   decoder.close();
   results.counts = counts;
   results.no_filter = G.why;
-  results.plain_colours = screen.canvas ? (screen.own ? "own" : "browser") : null;
+  results.plain_colours = screen.used ? (screen.own ? "own" : "browser") : null;
   results.test_lost_at = G.lostAt || null;
   log(JSON.stringify({ ...results, frames: results.frames.length }, null, 1));
   await post(name, results);
@@ -678,8 +686,7 @@ async function liveMain() {
       if (!known) counts.unknown_version++;
       trusted = crcOk && known;
     }
-    let filterOn = !!(G.ok && trusted && meta.tracked && meta.tracked.level !== OFF);
-    if (filterOn && meta.unit.pts >= P0 && G.behind()) { filterOn = false; counts.busy++; }
+    const filterOn = !!(G.ok && trusted && meta.tracked && meta.tracked.level !== OFF);
     counts[filterOn ? "filtered" : "plain"]++;
     const T = due(meta.unit.pts);
     if (meta.unit.pts < P0) { if (x.bitmap) x.bitmap.close(); counts.skipped_at_join = (counts.skipped_at_join || 0) + 1; continue; }   // before the live edge
@@ -687,8 +694,8 @@ async function liveMain() {
                   version: meta.tracked ? meta.tracked.version : null, level: meta.tracked ? meta.tracked.level : null,
                   message: !!meta.own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
     // on the GPU: the picture into a buffer of the ring, to be drawn when it is due
-    let drawer = null, done = Promise.resolve();
-    if (G.ok) {
+    let drawer = null, ready = false;
+    if (G.ok && !G.behind()) {
       try {
         const f = filterOn ? await models.get(meta.tracked.version) : await models.any();
         f.setFrame(W, H, layout);
@@ -706,20 +713,19 @@ async function liveMain() {
         const key = `${f.meta.sha256}:${j}`;
         if (!drawers.has(key)) drawers.set(key, f.drawer(ctxgpu, format, ring[j]));
         drawer = drawers.get(key);
-        done = G.finished();
+        G.finished().then(() => { ready = true; row.ready = wall(performance.now()); });
       } catch (e) { G.stop(`a graphics error: ${e.message}`); }
     }
-    const shown = done.then(() => new Promise((resolve) => {
-      const now = performance.now();
-      row.ready = wall(now);
-      if (now > T) { counts.late++; row.late = true; }
+    const shown = new Promise((resolve) => {
+      if (performance.now() > T) { counts.late++; row.late = true; }
       at(T, () => {
         let check = null;
-        if (G.ok && drawer) {
+        if (G.ok && ready) {
           const e = device.createCommandEncoder(); drawer(e); device.queue.submit([e.finish()]);
+          screen.hide();
           row.screen = "gpu";
-        } else {                                                   // also if it stopped while this frame waited
-          if (row.shown === "filter") { row.shown = "plain"; counts.filtered--; counts.plain++; }
+        } else {                                                   // no filter, or not done in time
+          unfiltered(row, counts, G);
           check = drawPlain(screen, x, row);
         }
         row.drawn = wall(performance.now());
@@ -727,7 +733,7 @@ async function liveMain() {
         if (check) check();
         resolve();
       });
-    }));
+    });
     inflight.push(shown);
     results.frames.push(row);
     n++;
@@ -747,7 +753,7 @@ async function liveMain() {
   if (sctx) await sctx.close();
   results.counts = counts;
   results.no_filter = G.why;
-  results.plain_colours = screen.canvas ? (screen.own ? "own" : "browser") : null;
+  results.plain_colours = screen.used ? (screen.own ? "own" : "browser") : null;
   results.test_lost_at = G.lostAt || null;
   results.elapsed_s = (performance.now() - t0) / 1000;
   log(JSON.stringify({ ...results, frames: results.frames.length, sound: results.sound && { ...results.sound, beeps: undefined } }, null, 1));

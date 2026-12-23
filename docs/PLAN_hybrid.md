@@ -2114,9 +2114,11 @@ without WebGPU. The live player shows nothing then, and with files it was coded 
   - On many page loads the Intel chip needs about 110 ms a frame, not 16, for the first two seconds
     of filtering, so the picture came up to 2.7 s late at the start. This has nothing to do with the
     fallback: a page that only runs the filter shows it too, and so does the player with everything
-    working (142 of 485 frames late). New rule: with two frames still in work on the chip, the next
-    one is shown unfiltered instead of late; a file starts once its filter keeps up. Bar for the
-    working filter, live on Intel: under 1% late, every frame drawn, as in the other cases.
+    working (142 of 485 frames late). New rule: a frame whose filter is not done when it is due
+    is shown unfiltered; with two frames still in work the chip gets no more; a file starts once its
+    filter keeps up. (Only stopping at two frames was tried first: 7 and 5 of 481 late, not enough.)
+    Bars for the working filter, live: under 1% late, every frame drawn, and after the first 5 s at
+    least 99% of the frames meant for the filter shown filtered.
   - The colour check needs strong colours: on the four camera clips BT.601 is only 0.7 to 1.3 off, so
     the control could not fail. The stream now also has a colour test pattern.
   - This Chrome (159) has no switch that takes WebGPU away. For case 1 the browser deletes

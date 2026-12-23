@@ -73,21 +73,45 @@ def judge(r: dict, killed_at: float | None = None) -> dict:
             "frames_near_their_sound": near, "furthest_from_sound_ms": worst}
 
 
+def judge_working(r: dict) -> dict:
+    """The filter works: every frame drawn and on time, and once the first 5 s are over at least 99% of
+    the frames meant for the filter are shown filtered."""
+    if r.get("error"):
+        return {"passed": False, "error": r["error"]}
+    rows = r["frames"]
+    drawn = [x for x in rows if x.get("screen")]
+    behind = sum(x["drawn"] - x["due"] > LATE_MS for x in drawn)
+    # `level` 15 is the sender's "off"; before the first message there is none
+    meant = [x for x in drawn if x["level"] not in (None, 15) and x["due"] >= rows[0]["due"] + 5000]
+    share = sum(x["shown"] == "filter" for x in meant) / len(meant) if meant else 0.0
+    off = np.abs([x["after_sound_ms"] for x in drawn if x.get("after_sound_ms") is not None])
+    checks = {"filter_running": r.get("no_filter") is None and share >= 0.99,
+              "all_drawn": len(drawn) == len(rows) > 0 and max(behind, r["counts"]["late"]) < LATE_SHARE * len(rows)}
+    if r["mode"] == "live":
+        checks["sound_together"] = bool(len(off) and (off <= NEAR_MS).mean() >= NEAR_SHARE)
+    return {"passed": all(checks.values()), "checks": checks, "frames": len(rows), "late": r["counts"]["late"],
+            "drawn_late": behind, "unfiltered_because_busy": r["counts"].get("busy"), "meant_after_5s": len(meant),
+            "filtered_after_5s": share, "frames_near_their_sound": float((off <= NEAR_MS).mean()) if len(off) else None}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--killed", nargs="*", default=[], help="NAME=MS: when the graphics process was ended (ms since the epoch)")
-    ap.add_argument("reports", type=Path, nargs="+")
+    ap.add_argument("--working", type=Path, nargs="*", default=[], help="reports of runs with the filter working")
+    ap.add_argument("reports", type=Path, nargs="*")
     args = ap.parse_args()
     killed = {k: float(v) for k, v in (x.split("=") for x in args.killed)}
     out = {}
     for p in args.reports:
         name = p.stem.removeprefix("web_")
         out[name] = judge(json.loads(p.read_text(encoding="utf-8")), killed.get(name))
+    for p in args.working:
+        out[p.stem.removeprefix("web_")] = judge_working(json.loads(p.read_text(encoding="utf-8")))
     args.out.write_text(json.dumps(out, indent=1), encoding="utf-8")
     for name, v in out.items():
         print(f"{'PASSED' if v['passed'] else 'FAILED'} {name}: " + json.dumps({k: x for k, x in v.items() if k != "passed"}))
-    return 0 if all(v["passed"] for v in out.values()) else 1
+    return 0 if out and all(v["passed"] for v in out.values()) else 1
 
 
 if __name__ == "__main__":

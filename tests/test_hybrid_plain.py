@@ -145,6 +145,24 @@ const t = performance.now(); for (let i = 0; i < 10; i++) toPixels(big, l, w, h,
     print("1080p frame:", got["ms"], "ms")
 
 
+def test_the_verdict_for_a_working_filter():
+    import hybrid_plain_check as pc
+
+    def run(change=lambda x: x, **top):
+        rows = [change({"n": i, "level": 3, "shown": "filter", "screen": "gpu", "after_sound_ms": 1.0,
+                        "due": 1000 + i * 100 / 3, "drawn": 1001 + i * 100 / 3}) for i in range(480)]
+        return pc.judge_working({"mode": "live", "frames": rows, "no_filter": None, "counts": {"late": 0, "busy": 0}, **top})
+    plain = {"shown": "plain", "screen": "plain"}
+    assert run()["passed"]
+    assert run(lambda x: {**x, **plain} if x["n"] < 100 else x)["passed"]                     # a slow start
+    assert not run(lambda x: {**x, **plain} if x["n"] % 50 == 0 else x)["passed"]             # 2% later on
+    assert run(lambda x: {**x, **plain, "level": 15} if x["n"] % 50 == 0 else x)["passed"]    # the sender's "off"
+    assert not run(lambda x: {**x, "drawn": x["due"] + 40} if x["n"] < 5 else x)["passed"]
+    assert not run(lambda x: {**x, "screen": None} if x["n"] == 7 else x)["passed"]
+    assert not run(no_filter="lost")["passed"] and not run(lambda x: {**x, "level": 15})["passed"]
+    assert not run(lambda x: {**x, "after_sound_ms": 9.0} if x["n"] < 30 else x)["passed"]
+
+
 def test_the_plain_verdict():
     import hybrid_plain_check as pc
 

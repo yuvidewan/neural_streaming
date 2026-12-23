@@ -21,9 +21,9 @@ export class Gpu {
     if (this.onStop) this.onStop(why);
   }
 
-  // Two frames still in work: the filter does not keep up just now, so the next frame is better shown
-  // unfiltered than late. The Intel chip often needs ~110 ms a frame, not 16, for the first two
-  // seconds of filtering (its driver, 2026-12-24).
+  // Two frames still in work: the filter does not keep up just now, and giving it one more would only
+  // make the queue longer. The Intel chip often needs ~110 ms a frame, not 16, for the first two
+  // seconds of filtering (its driver, 2026-12-24), and ~350 ms for the very first one.
   behind() { return this.pending.size >= 2; }
 
   // when the work submitted so far is done, or the GPU has stopped (a lost device may never answer)
@@ -135,17 +135,19 @@ function browserColoursAreRight() {
 }
 
 export class PlainScreen {
-  constructor(view) { this.view = view; this.canvas = null; this.ctx = null; this.own = false; this.image = null; }
+  constructor(view) {
+    this.view = view; this.image = null; this.used = false;
+    this.canvas = document.createElement("canvas");
+    this.canvas.id = "plain";
+    this.canvas.style.display = "none";
+    view.after(this.canvas);
+    this.ctx = this.canvas.getContext("2d", { alpha: false });
+    this.own = !browserColoursAreRight();
+  }
 
   // draws the decoded bytes or, where the page could not read them, the browser's `bitmap` of the frame
   draw({ bitmap, buf, layout, W: w, H: h }) {
-    if (!this.canvas) {
-      this.canvas = document.createElement("canvas");
-      this.canvas.id = "plain";
-      this.view.after(this.canvas);
-      this.ctx = this.canvas.getContext("2d", { alpha: false });
-      this.own = !browserColoursAreRight();
-    }
+    this.used = true;
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.image = null; }
     if (this.own && !bitmap) {
       if (!this.image) this.image = this.ctx.createImageData(w, h);
@@ -157,6 +159,13 @@ export class PlainScreen {
       picture.close();
     }
     this.view.style.display = "none";
+    this.canvas.style.display = "";
+  }
+
+  // back to the filter's own canvas
+  hide() {
+    this.canvas.style.display = "none";
+    this.view.style.display = "";
   }
 }
 
