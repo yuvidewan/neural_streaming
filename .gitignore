@@ -189,6 +189,9 @@ outputs/**/m19_raw_*bit.json
 # alongside them IS committed - every reported conclusion comes from those.
 *.nvct
 *.bin
+# ... except the web player's filter weights (web/hybrid/models.json), which ship with it
+!web/hybrid/model/filter.bin
+!web/hybrid/model_*/filter.bin
 
 # --- Video / image artifacts (raw footage, reconstructed output, frame dumps) ---
 *.mp4

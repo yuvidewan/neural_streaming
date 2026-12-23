@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -32,7 +33,10 @@ def test_every_released_version_stays_and_its_files_are_the_released_ones():
     for m in TABLE.values():
         meta = json.loads((WEB / m["folder"] / "filter.json").read_text(encoding="utf-8"))
         assert meta["sha256"] == m["sha256"]
-        assert (WEB / m["folder"] / "filter.bin").is_file()
+        # the weights themselves: *.bin is git-ignored by default, so a new filter's file is easy to
+        # leave out of a commit (it happened on 2026-12-10 and 2026-12-23)
+        weights = (WEB / m["folder"] / "filter.bin").read_bytes()
+        assert hashlib.sha256(weights).hexdigest() == m["sha256"]
 
 
 def test_the_sender_the_checker_and_the_scorer_use_the_players_versions():
