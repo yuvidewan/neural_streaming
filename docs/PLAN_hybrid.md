@@ -2124,6 +2124,41 @@ without WebGPU. The live player shows nothing then, and with files it was coded 
   - This Chrome (159) has no switch that takes WebGPU away. For case 1 the browser deletes
     `navigator.gpu` before the page loads (debugging port).
 
+**Result (2026-12-24): 14 of 15 counted runs passed; one case missed the lateness bar.** Verdicts in
+`outputs/p20_hybrid_phase3/plain_check.json`; code `web/hybrid/plain.js`, `scripts/hybrid_plain_runs.py`,
+`scripts/hybrid_plain_check.py`.
+
+| Case | Live, 720p30 with sound | File, 720p30 with sound |
+|---|---|---|
+| 1 no WebGPU (Chrome) | passed | passed |
+| 2 no graphics chip (Chrome, `--disable-gpu`) | passed | passed |
+| 3 the chip gives no device (Intel, test switch) | passed | not run |
+| 4 the filter does not start (Intel, test switch) | passed | not run |
+| 5 device lost (Intel, test switch) | passed, plain picture after 34 ms | passed, 33 ms |
+| 5 graphics process really ended (Chrome, RTX) | passed, on time again after 0.31 s | **FAILED: 9 of 350 frames late (2.6%, bar 1%)** |
+| 6 frames the page may not read (Intel, test switch) | passed | not run |
+| filter working, RTX and Intel | passed, 0 late | passed, 0 late |
+
+- **The failed case:** all late frames fall in the 0.46 s Chrome needs to restart its graphics process;
+  the lost and late picture adds up to 0.4 s, inside the 0.5 s allowed for a lost device, but the 1%
+  bar has no exception for it, so it stays failed. A file has only 100 ms of frames waiting, live 300 ms.
+- **Right picture:** at most 0.46 of 255 off (bar 1.5); BT.601 as the control 2.9 to 4.6 on average.
+  Chrome's own drawing without a graphics chip gets blue wrong by up to 12 of 255 (2.65 on average
+  on the test pattern, over the bar), so the player tests the browser's colours once and converts the
+  picture itself where they are off: 0.13, 6 ms for a 1080p frame.
+- **Sound:** 98.3 to 100% of live frames within 7 ms of their sound; no AAC frame late or missing.
+- **The slow start on Intel:** the working filter had 142 of 485 frames late before the new rule, 0
+  after it (37 frames in the first 3 s shown unfiltered); after 5 s every frame meant for the filter
+  was filtered. The cause is outside the player and not proven (the chip's driver is the guess).
+- **The filter's pictures did not change:** 0 frames differ from the exact reference (90 of light v2 on
+  Intel; 192 of the tampered camera stream on Intel and on the RTX).
+- **1080p30 without a graphics chip** (extra, no bar): 350 of 350 frames drawn, none late, at most 18 ms
+  from their sound.
+- Tests: 2,227 passed, 14 skipped.
+- **Not shown:** a real device without WebGPU (only this laptop, Chrome 159 and the app's browser);
+  cases 3, 4 and 6 outside a test switch; whether the change between the two canvases is visible as a
+  flicker; 1080p60 without a graphics chip; Firefox and Safari.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

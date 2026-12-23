@@ -1,0 +1,31 @@
+{
+ "stream": "C:\\hybrid_scratch\\web\\ship_camera_tampered.264",
+ "gpu": {
+  "vendor": "nvidia",
+  "architecture": "blackwell"
+ },
+ "decoder": {
+  "rule": "probe",
+  "pick": "prefer-software",
+  "times": {
+   "prefer-hardware": 9.983333333333333,
+   "prefer-software": 3.736666667461395
+  }
+ },
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "frames_browser": 192,
+ "frames_reference": 192,
+ "mismatches": {
+  "in": 0,
+  "shown": 0,
+  "out": 0,
+  "version": 0,
+  "level": 0,
+  "message": 0,
+  "crc_ok": 0
+ },
+ "filtered": 163,
+ "plain": 29,
+ "crc_mismatch_frames": 1,
+ "exact": true
+}
