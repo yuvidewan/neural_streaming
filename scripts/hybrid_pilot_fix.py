@@ -2,10 +2,13 @@
 queued by the user on 2026-12-21 after pilot_fix met its rule, +0.70 points on x264 low-delay).
 
     python scripts/hybrid_pilot_fix.py camera    # pilot_fix_bases.json / .txt
+    python scripts/hybrid_pilot_fix.py qsv       # pilot_fix_qsv.json / .txt
 
-Its camera BD-rate on the four trained bases next to the shipped pilot's, in the same scorer as
-gate H4 and the pilot check (hybrid_v2_eval.py: own fitted map per base, sender rule, real SEI
-bytes). Reported for the user's decision, with gate H4's camera bars for reference; no new bar.
+Its camera BD-rate next to the shipped pilot's, in the same scorer as gate H4 and the pilot check
+(hybrid_v2_eval.py: own fitted map per base, sender rule, real SEI bytes): `camera` on the four
+trained bases, `qsv` on QSV low-delay, a base no filter trained on (queued by the user on
+2026-12-23, run_pilotfix_qsv.sh). Reported for the user's decision, with gate H4's camera bars for
+reference; no new bar.
 """
 
 from __future__ import annotations
@@ -18,12 +21,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import hybrid_v2_eval as E  # noqa: E402
 
 BASES = ["x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency"]
+QSV = ["qsv_lowdelay"]
 
 
-def compare(old: dict[str, dict[str, float]], new: dict[str, dict[str, float]]) -> dict:
+def compare(old: dict[str, dict[str, float]], new: dict[str, dict[str, float]], bases=BASES) -> dict:
     """old / new: base -> video -> BD-rate (%) for the shipped pilot and pilot_fix."""
     rows = {}
-    for b in BASES:
+    for b in bases:
         o, n = old[b], new[b]
         mo, mn = E.mean(o.values()), E.mean(n.values())
         rows[b] = {"shipped": o, "fix": n, "mean_shipped": mo, "mean_fix": mn,
@@ -34,8 +38,8 @@ def compare(old: dict[str, dict[str, float]], new: dict[str, dict[str, float]]) 
             "videos_worse": sum(len(r["videos_worse"]) for r in rows.values())}
 
 
-def text(c: dict) -> str:
-    lines = ["PILOT WITH THE CALIBRATION FIX ON THE FOUR TRAINED BASES (camera, BD-rate vs each base, "
+def text(c: dict, where: str = "ON THE FOUR TRAINED BASES") -> str:
+    lines = [f"PILOT WITH THE CALIBRATION FIX {where} (camera, BD-rate vs each base, "
              "sender rule, real SEI bytes; reported, no new bar)"]
     for b, r in c["bases"].items():
         lines.append(f"  {b:24s} shipped pilot {r['mean_shipped']:+6.2f}%  with the fix {r['mean_fix']:+6.2f}%  "
@@ -48,21 +52,30 @@ def text(c: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def cmd_camera(_args) -> int:
-    old = {b: E.bd_rates("pilot", b, "camera1080") for b in BASES}
-    new = {b: E.bd_rates("pilot_fix", b, "camera1080") for b in BASES}
-    c = compare(old, new)
-    E.write_json(E.OUT / "pilot_fix_bases.json", c)
-    t = text(c)
-    (E.OUT / "pilot_fix_bases.txt").write_text(t, encoding="utf-8")
+def report(stem: str, bases: list[str], **where) -> int:
+    old = {b: E.bd_rates("pilot", b, "camera1080") for b in bases}
+    new = {b: E.bd_rates("pilot_fix", b, "camera1080") for b in bases}
+    c = compare(old, new, bases)
+    E.write_json(E.OUT / f"{stem}.json", c)
+    t = text(c, **where)
+    (E.OUT / f"{stem}.txt").write_text(t, encoding="utf-8")
     print(t, end="")
     return 0
+
+
+def cmd_camera(_args) -> int:
+    return report("pilot_fix_bases", BASES)
+
+
+def cmd_qsv(_args) -> int:
+    return report("pilot_fix_qsv", QSV, where="ON QSV LOW-DELAY, A BASE NO FILTER TRAINED ON")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("camera").set_defaults(func=cmd_camera)
+    sub.add_parser("qsv").set_defaults(func=cmd_qsv)
     args = ap.parse_args()
     return args.func(args)
 

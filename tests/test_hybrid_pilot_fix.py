@@ -20,3 +20,12 @@ def test_compare_counts_bases_and_worse_videos():
     assert c["bases"]["nvenc_lowlatency"]["videos_worse"] == ["A"]
     t = pf.text(c)
     assert "better on 3 of 4 bases; 1 base-video pairs worse" in t and "[gate H4 camera bar -5.0%]" in t
+
+
+def test_qsv_report_covers_only_the_untrained_base():
+    c = pf.compare({"qsv_lowdelay": {"A": -5.0, "B": -6.0}}, {"qsv_lowdelay": {"A": -5.5, "B": -5.5}}, pf.QSV)
+    assert list(c["bases"]) == ["qsv_lowdelay"] and c["bases_better"] == 0 and c["videos_worse"] == 1
+    r = c["bases"]["qsv_lowdelay"]
+    assert abs(r["points_ahead"]) < 1e-9 and r["h4_bar"] == -3.0 and r["videos_worse"] == ["B"]
+    t = pf.text(c, where="ON QSV LOW-DELAY, A BASE NO FILTER TRAINED ON")
+    assert "ON QSV LOW-DELAY" in t and "FOUR TRAINED" not in t and "better on 0 of 1 bases" in t

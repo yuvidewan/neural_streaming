@@ -1863,6 +1863,17 @@ per base, sender rule, real SEI bytes (`pilot_fix_bases.txt`). Mean BD-rate agai
 - full_fix's checks started by themselves at 13:07 (PID 3844). **ETA:** about 18:10 Dec 23, then the
   browser checks of both candidates, done about 20:00.
 
+**pilot_fix on QSV, queued (user's decision 2026-12-23, about 13:30: "Yes, queue it").**
+- `outputs/p19_hybrid_phase2/run_pilotfix_qsv.sh` (started 13:37 Dec 23, PID 32188) waits for
+  full_fix's checks (PID 3844). It starts only if they log "FULL_FIX CHECKS DONE"; after a stop or a
+  failure it logs that it did not start, and is relaunched behind them.
+- Then pilot_fix's own map on QSV low-delay, its camera score there, and
+  `scripts/hybrid_pilot_fix.py qsv` (`pilot_fix_qsv.txt`, next to the shipped pilot's -5.39%). Gate
+  H4's bar (-3%) beside it for reference; no new bar.
+- The browser checks of both candidates now run after this job.
+- **ETA:** full_fix's checks about 18:10 Dec 23, pilot_fix on QSV about 20:10, browser checks about
+  22:00.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
