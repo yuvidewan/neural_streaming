@@ -1431,7 +1431,8 @@ extra in `pyproject.toml`.
   - **The screen step.** The page cannot see how long the canvas takes to reach the screen
     (the next display refresh, typically one or two frames, 16 to 33 ms). So true lip sync is
     estimated as the picture up to about 33 ms after the sound. Common broadcast tolerances (EBU
-    R37: the picture up to 60 ms after the sound) allow that, but it was not measured with a
+    R37: sound up to 40 ms before the picture or 60 ms after it; corrected 2026-12-23, this line
+    had the two the wrong way round) allow that, but it was not measured with a
     camera and a microphone.
   - **One machine.** The audio output was this laptop's (32 ms output latency).
   - **Still to come:** MP4, live network input, and long runs.
@@ -1978,6 +1979,36 @@ replace the filters kept on 2026-12-16, and no bar moves:
   was their first run in that browser. It adds nothing to the delay.
 - **Not covered:** sender, relay and player were on one machine; animation has no live run of its
   own (full_fix was checked on screen content); an Iris Xe or Radeon PC is still untested.
+
+**Live sound: design and bars, fixed before any run (2026-12-23, 21:45; the user: "Start live
+sound").** Live streams carry no sound yet; files do (2026-12-18).
+- **Sender** (`hybrid_live.py run --live URL --audio beeps|FILE`): the sound is handed over in
+  10 ms blocks as it would be captured, on the same clock as the frames, encoded as AAC (48 kHz
+  stereo, 128 kbit/s) by the live muxer, and stamped so that a sample captured at time t has the
+  same timestamp as a frame captured at t. AAC's 1,024-sample start-up delay is taken out at the
+  source, because ffmpeg would otherwise move the video's timestamps instead.
+- **Player:** each AAC frame is decoded as it arrives and scheduled on the audio clock for the
+  moment the picture with the same timestamp is due. The picture never waits for the sound: if the
+  browser wants a click before it plays sound, the picture runs and the sound joins after the
+  click. The audio device's clock drifts against the page's; when the two are 10 ms apart, the
+  sound steps back into place (counted).
+- **What is measured, per frame:** when it was drawn, minus when the sound with the same timestamp
+  is heard, read from the audio clock at that moment (so drift is included).
+- **Two runs of 60 s, with test beeps (1 kHz for 50 ms at every whole second):** 1080p30 with
+  pilot_fix, watched in Chrome on the RTX; 720p30 with light v2, watched in the Claude app's
+  browser on the Intel GPU. The sender uses NVENC and the RTX in both.
+- **Bars, for each run:**
+  1. In time: 95% of frames within 7 ms of their sound, and none outside 40 ms sound early or
+     60 ms sound late. 7 ms leaves room for the step to the screen, up to 33 ms, inside R37's 40.
+  2. No breaks: from the first sound played to the last, no AAC frame late or missing.
+  3. The right sound: every beep found in the player's decoded sound starts within 5 ms of its
+     whole second, and none is missing.
+  4. The picture is no worse: median delay from capture to screen at most 0.60 s, under 1% of
+     frames late, none missing, no CRC mismatch.
+- **Not covered, said now:** the sound is a test signal or a file, not a microphone; sender and
+  player are on one machine; the last step to the loudspeaker and the screen is not measured with
+  a microphone and a camera; a viewer's clock drifting from the sender's over hours (it slowly
+  eats or grows the buffer, for the picture as well) is not handled yet.
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
