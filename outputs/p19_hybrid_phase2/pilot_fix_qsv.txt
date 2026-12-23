@@ -1,0 +1,7 @@
+PILOT WITH THE CALIBRATION FIX ON QSV LOW-DELAY, A BASE NO FILTER TRAINED ON (camera, BD-rate vs each base, sender rule, real SEI bytes; reported, no new bar)
+  qsv_lowdelay             shipped pilot  -5.39%  with the fix  -6.15%  (+0.76 points)  [gate H4 camera bar -3.0%]
+    CityAlley                shipped  -4.43%  with the fix  -4.98%  (+0.56)
+    FlowerKids               shipped  -4.00%  with the fix  -4.86%  (+0.85)
+    RaceNight                shipped  -4.45%  with the fix  -5.25%  (+0.81)
+    SunBath                  shipped  -8.67%  with the fix  -9.49%  (+0.82)
+  better on 1 of 1 bases; 0 base-video pairs worse with the fix

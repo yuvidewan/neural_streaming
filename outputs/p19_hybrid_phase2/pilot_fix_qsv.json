@@ -1,0 +1,25 @@
+{
+ "bases": {
+  "qsv_lowdelay": {
+   "shipped": {
+    "CityAlley": -4.425495245510714,
+    "FlowerKids": -4.0049275110048965,
+    "RaceNight": -4.446299209021632,
+    "SunBath": -8.671565121515135
+   },
+   "fix": {
+    "CityAlley": -4.980717568489535,
+    "FlowerKids": -4.858027869572035,
+    "RaceNight": -5.254377490953432,
+    "SunBath": -9.490737531574545
+   },
+   "mean_shipped": -5.387071771763095,
+   "mean_fix": -6.145965115147387,
+   "points_ahead": 0.7588933433842922,
+   "h4_bar": -3.0,
+   "videos_worse": []
+  }
+ },
+ "bases_better": 1,
+ "videos_worse": 0
+}

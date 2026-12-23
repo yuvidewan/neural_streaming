@@ -1898,6 +1898,23 @@ x264 default with its visual tuning. Mean BD-rate:
 - pilot_fix's QSV job started by itself at 18:09 (PID 32188). **ETA:** about 20:10 Dec 23, then the
   browser checks of both candidates, done about 22:00.
 
+**pilot_fix on QSV low-delay camera (20:10 Dec 23).** A base no filter trained on; own map, sender
+rule, real SEI bytes (`pilot_fix_qsv.txt`). BD-rate against plain QSV:
+
+| Video | shipped pilot | pilot_fix | better by | full_fix |
+|---|---|---|---|---|
+| CityAlley | -4.43% | -4.98% | 0.56 | -3.63% |
+| FlowerKids | -4.00% | -4.86% | 0.85 | -4.04% |
+| RaceNight | -4.45% | -5.25% | 0.81 | -5.10% |
+| SunBath | -8.67% | -9.49% | 0.82 | -8.72% |
+| **mean** | **-5.39%** | **-6.15%** | **0.76** | **-5.37%** |
+
+- pilot_fix is now ahead of the shipped pilot on all five camera bases and all 20 base-video pairs,
+  and it is the best camera filter on every base. H4's QSV bar (-3%) is met, for reference only.
+- The separate BD-rate calculation gives -6.17% against -5.41%; the base streams are identical.
+- Both candidates' browser checks run next. The user approved one push of `master` after them
+  (19:41 Dec 23).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
