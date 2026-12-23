@@ -2110,6 +2110,17 @@ without WebGPU. The live player shows nothing then, and with files it was coded 
   reference (`hybrid_player_check.py`), and the filter stays on in the live run.
 - **Not covered:** browsers without WebCodecs (they get a clear message, no picture), and a
   graphics chip that works but is too slow for the filter.
+- **Added after the first trials, before the counted runs (2026-12-24; no bar changed):**
+  - On many page loads the Intel chip needs about 110 ms a frame, not 16, for the first two seconds
+    of filtering, so the picture came up to 2.7 s late at the start. This has nothing to do with the
+    fallback: a page that only runs the filter shows it too, and so does the player with everything
+    working (142 of 485 frames late). New rule: with two frames still in work on the chip, the next
+    one is shown unfiltered instead of late; a file starts once its filter keeps up. Bar for the
+    working filter, live on Intel: under 1% late, every frame drawn, as in the other cases.
+  - The colour check needs strong colours: on the four camera clips BT.601 is only 0.7 to 1.3 off, so
+    the control could not fail. The stream now also has a colour test pattern.
+  - This Chrome (159) has no switch that takes WebGPU away. For case 1 the browser deletes
+    `navigator.gpu` before the page loads (debugging port).
 
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 

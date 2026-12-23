@@ -65,7 +65,7 @@ def test_nothing_without_the_key(lan):
 def test_with_the_key_only_what_the_player_needs(lan):
     ask = lan["ask"]
     web = ROOT / "web" / "hybrid"
-    names = ["player.html", "player.js", "filter.js", "sei.js", "ts.js", "livesound.js", "models.json"]
+    names = ["player.html", "player.js", "filter.js", "sei.js", "ts.js", "livesound.js", "plain.js", "models.json"]
     folders = {v["folder"] for v in json.loads((web / "models.json").read_text(encoding="utf-8"))["versions"].values()}
     for n in names + [f"{f}/{x}" for f in sorted(folders) for x in ("filter.json", "filter.bin")]:
         code, body, _ = ask("GET", f"/hybrid/{n}")
