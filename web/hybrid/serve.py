@@ -10,15 +10,32 @@ Live relay: a sender streams MPEG-TS into POST /live/<name> (chunked); a viewer 
 GET /live/<name>.ts (chunked): first the stream's latest PAT and PMT, then everything from the
 start of the last video keyframe (the muxer's random_access_indicator on the video PID), then the
 stream as it arrives, until the sender ends. A viewer can join at any time and decode at once.
+GET /clock is this machine's time, for a viewer on another machine (scripts/hybrid_live_check.py).
+
+    python web/hybrid/serve.py ... --lan 192.168.1.8 [--lan-port 8443] [--lan-page "live=..."]
+
+--lan also opens an encrypted port on that address for a second device on the same network
+(browsers give WebGPU and WebCodecs only to HTTPS pages there). It prints the link to open there:
+https://<address>:<port>/?key=<random key>, which leads to the player with the --lan-page query. Without
+the key it answers nothing but 403. With it: the player's own files, live streams and the clock,
+and the player's report if its name starts with "lan_". Sending a stream, the scratch folder and
+all the rest stay on this machine. The certificate is made for the run (openssl), so the browser
+warns that it does not know it.
 """
 
 from __future__ import annotations
 
 import argparse
 import functools
+import hmac
 import json
 import re
+import secrets
+import ssl
+import subprocess
+import tempfile
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -90,6 +107,7 @@ class Handler(SimpleHTTPRequestHandler):
     live: dict[str, LiveStream] = {}
     live_lock = threading.Lock()
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True       # small live chunks go out at once
 
     def translate_path(self, path: str) -> str:
         url = urlparse(path).path
@@ -114,7 +132,18 @@ class Handler(SimpleHTTPRequestHandler):
                 self.live[name] = LiveStream()
             return self.live.get(name)
 
+    def _answer(self, code: int, body: bytes = b"", **headers: str) -> None:
+        self.send_response(code)
+        for k, v in headers.items():
+            self.send_header(k.replace("_", "-"), v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self) -> None:
+        if urlparse(self.path).path == "/clock":
+            self._answer(200, json.dumps({"ms": time.time() * 1000}).encode(), Content_Type="application/json")
+            return
         m = re.fullmatch(r"/live/([A-Za-z0-9_.-]{1,64})\.ts", urlparse(self.path).path)
         if not m:
             return super().do_GET()
@@ -210,6 +239,80 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(b"ok")
 
 
+class LanHandler(Handler):
+    """What a second device may do, once it has opened the link with the key."""
+
+    key = ""
+    landing = "/hybrid/player.html"
+    timeout = 120                        # a silent connection is dropped
+    FILES = re.compile(r"/hybrid/(player\.html|(player|filter|sei|ts|livesound)\.js|models\.json"
+                       r"|model(_[a-z0-9_]+)?/filter\.(json|bin))|/live/[A-Za-z0-9_.-]{1,64}\.ts|/clock")
+    MAX_REPORT = 8 * 1024 * 1024
+
+    def _known(self) -> bool:
+        cookies = dict(c.strip().partition("=")[::2] for c in (self.headers.get("Cookie") or "").split(";"))
+        return bool(self.key) and hmac.compare_digest(cookies.get("key", "").encode(), self.key.encode())
+
+    def _refuse(self, code: int) -> None:
+        self.close_connection = True     # an unread body must not be taken for the next request
+        self._answer(code, Connection="close")
+
+    def do_GET(self) -> None:
+        url = urlparse(self.path)
+        given = parse_qs(url.query).get("key", [""])[0]
+        if url.path == "/" and self.key and hmac.compare_digest(given.encode(), self.key.encode()):
+            self._answer(303, Location=self.landing,
+                         Set_Cookie=f"key={self.key}; Path=/; Max-Age=7200; Secure; HttpOnly; SameSite=Strict")
+        elif not self._known():
+            self._refuse(403)
+        elif not self.FILES.fullmatch(url.path):
+            self._refuse(404)
+        else:
+            super().do_GET()
+
+    def do_HEAD(self) -> None:
+        self._refuse(405)
+
+    def do_POST(self) -> None:
+        url = urlparse(self.path)
+        length = self.headers.get("Content-Length", "")
+        if not self._known():
+            self._refuse(403)
+        elif (url.path != "/result" or not parse_qs(url.query).get("name", [""])[0].startswith("lan_")
+              or not length.isdigit() or int(length) > self.MAX_REPORT):
+            self._refuse(400)
+        else:
+            super().do_POST()
+
+    def log_message(self, fmt, *args) -> None:      # who came, without the key
+        line = re.sub(r"key=[^\s&\"]*", "key=...", fmt % args)
+        print(f"[{time.strftime('%H:%M:%S')}] {self.client_address[0]} {line}", flush=True)
+
+
+def make_certificate(folder: Path, address: str, days: int = 2) -> tuple[Path, Path]:
+    """A certificate for `address`, signed by itself, and its key."""
+    cert, key = folder / "cert.pem", folder / "key.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+                    "-nodes", "-keyout", str(key), "-out", str(cert), "-days", str(days),
+                    "-subj", "/CN=hybrid player test", "-addext", f"subjectAltName=IP:{address}"],
+                   check=True, capture_output=True)
+    return cert, key
+
+
+def make_lan_server(address: str, port: int, cert: Path, cert_key: Path, results: Path, key: str,
+                    landing: str = LanHandler.landing) -> ThreadingHTTPServer:
+    if len(key) < 8:
+        raise ValueError("the key is too short")
+    handler = type("KeyedLanHandler", (LanHandler,), {"key": key, "landing": landing, "results": results})
+    server = ThreadingHTTPServer((address, port), functools.partial(handler, directory=str(WEB)))
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(cert, cert_key)
+    # the handshake happens in the connection's own thread, so a silent caller blocks nobody
+    server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+    return server
+
+
 def make_server(port: int, scratch: Path, results: Path) -> ThreadingHTTPServer:
     Handler.scratch = scratch
     Handler.results = results
@@ -222,8 +325,20 @@ def main() -> None:
     parser.add_argument("--scratch", type=Path, default=Path("C:/hybrid_scratch/web"))
     parser.add_argument("--results", type=Path,
                         default=WEB.parent / "outputs" / "p18_hybrid_phase1")
+    parser.add_argument("--lan", metavar="ADDRESS",
+                        help="also serve the player and live streams, encrypted and with a key, on this address")
+    parser.add_argument("--lan-port", type=int, default=8443)
+    parser.add_argument("--lan-page", default="", help="the player's query for a device that opens the link")
     args = parser.parse_args()
     server = make_server(args.port, args.scratch, args.results)
+    if args.lan:
+        key = secrets.token_hex(6)
+        with tempfile.TemporaryDirectory() as folder:
+            cert, cert_key = make_certificate(Path(folder), args.lan)
+            lan = make_lan_server(args.lan, args.lan_port, cert, cert_key, args.results, key,
+                                  LanHandler.landing + (f"?{args.lan_page}" if args.lan_page else ""))
+        threading.Thread(target=lan.serve_forever, daemon=True).start()
+        print(f"second device: https://{args.lan}:{args.lan_port}/?key={key}", flush=True)
     print(f"serving {WEB} on http://127.0.0.1:{args.port}/ (scratch {args.scratch})", flush=True)
     server.serve_forever()
 

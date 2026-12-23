@@ -3,7 +3,7 @@
 //   player.html?stream=/scratch/x.ts|x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
 //              [&seconds=60][&mode=play|verify][&audio=0][&name=N]
 //   player.html?live=/live/<name>.ts[&buffer=300][&decoder=software|hardware][&seconds=0][&audio=0]
-//              [&beeps=1][&name=N]
+//              [&beeps=1][&wait=120][&clock=1][&name=N]
 //
 // live: the stream is read as it arrives (MPEG-TS over HTTP from the relay in web/hybrid/serve.py,
 // which starts a viewer at the last keyframe) and played on a clock: a frame with timestamp PTS is
@@ -14,7 +14,9 @@
 // arrives and heard when the picture with the same timestamp is shown (web/hybrid/livesound.js);
 // the picture never waits for it: where the browser wants a click before it plays sound, the
 // picture runs and the sound joins after the click. `beeps=1` (test sound) also records where each
-// beep starts in the decoded sound.
+// beep starts in the decoded sound. For a viewer on another machine: `wait` waits this many
+// seconds for the stream to start, and `clock=1` compares this machine's clock with the server's
+// before and after the run, to join the two machines' times.
 //
 // Input: MPEG-TS (web/hybrid/ts.js: H.264 + AAC, timestamps from the container, R19) or raw
 // H.264 (Annex B; timestamps made from `fps`). The browser decodes the video (WebCodecs; at
@@ -428,7 +430,24 @@ async function main() {
   status(`done: ${counts.filtered} filtered, ${counts.plain} plain, ${counts.crc_mismatch} CRC mismatches, ${counts.late} late`);
 }
 
+// This machine's clock against the server's: 15 questions, the answer with the shortest round trip.
+// server time = wall + offset_ms, wrong by at most half the round trip
+async function compareClocks(wall) {
+  let best = null;
+  for (let i = 0; i < 15; i++) {
+    const a = wall(performance.now());
+    const { ms } = await (await fetch("/clock")).json();
+    const b = wall(performance.now());
+    if (!best || b - a < best.rtt_ms) best = { offset_ms: ms - (a + b) / 2, rtt_ms: b - a, at: (a + b) / 2 };
+  }
+  return best;
+}
+
 async function liveMain() {
+  if (!("VideoDecoder" in window)) {
+    throw new Error(window.isSecureContext ? "this browser has no video decoder for pages (WebCodecs)"
+      : "the browser gives its video decoder and graphics only to https pages");
+  }
   const name = q.get("name") || "live";
   const bufferMs = Number(q.get("buffer") || 300);
   const seconds = Number(q.get("seconds") || 0);
@@ -471,12 +490,17 @@ async function liveMain() {
     }
     warmMs = performance.now() - t;
   }
-  const results = { mode: "live", url: q.get("live"), buffer_ms: bufferMs, warmup_ms: warmMs, gpu, user_agent: navigator.userAgent, frames: [] };
+  const clock = q.get("clock") === "1" ? { before: await compareClocks(wall) } : null;
+  const results = { mode: "live", clock, url: q.get("live"), buffer_ms: bufferMs, warmup_ms: warmMs, gpu, user_agent: navigator.userAgent, frames: [] };
   // The sound's own output, opened before connecting so that its clock already runs when the first
   // sound comes. A browser that wants a click first leaves it suspended: the click starts it.
   const sctx = q.get("audio") !== "0" && "AudioDecoder" in window
     ? new AudioContext({ sampleRate: 48000, latencyHint: "interactive" }) : null;
   const sound = sctx ? new LiveSound(sctx) : null;
+  if (sctx && sctx.state !== "running") {                         // a click counts before the stream, too
+    document.addEventListener("click", () => sctx.resume(), { once: true });
+    sctx.addEventListener("statechange", () => { if (sctx.state === "running") $("sound").textContent = ""; });
+  }
   const beeps = q.get("beeps") === "1" ? new BeepFinder() : null;
   let soundDecoder = null, soundFrames = 0;
   const hear = (a, config) => {                                   // one AAC frame, as it arrives
@@ -486,11 +510,7 @@ async function liveMain() {
         if (beeps) beeps.push(pts, buffer.getChannelData(0), buffer.sampleRate);
         sound.push(pts, buffer);
       });
-      if (sctx.state !== "running") {
-        $("sound").textContent = "click the page for sound";
-        document.addEventListener("click", () => sctx.resume(), { once: true });
-        sctx.addEventListener("statechange", () => { if (sctx.state === "running") $("sound").textContent = ""; });
-      }
+      if (sctx.state !== "running") $("sound").textContent = "click the page for sound";
     }
     soundFrames++;
     soundDecoder.decode(audioChunk(a));
@@ -501,7 +521,14 @@ async function liveMain() {
     await new Promise((r) => setTimeout(r, 10));
   }
   // read the stream as it arrives
-  const res = await fetch(q.get("live"));
+  const giveUp = performance.now() + 1000 * Number(q.get("wait") || 0);
+  let res = await fetch(q.get("live"));
+  while (res.status === 404 && performance.now() < giveUp) {
+    status(`ready (${gpu ? gpu.vendor + " " + gpu.architecture : "no WebGPU"}): waiting for the stream` +
+           (sctx && sctx.state !== "running" ? "; click the page now to allow sound" : ""));
+    await new Promise((r) => setTimeout(r, 500));
+    res = await fetch(q.get("live"));
+  }
   if (!res.ok) throw new Error(`live stream: HTTP ${res.status}`);
   const reader = res.body.getReader();
   const demux = new TSDemuxer();
@@ -552,6 +579,9 @@ async function liveMain() {
   const counts = { filtered: 0, plain: 0, crc_mismatch: 0, unknown_version: 0, late: 0 };
   const inflight = [];
   let n = 0;
+  results.hidden_during_run = document.visibilityState !== "visible";
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") results.hidden_during_run = true; });
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {});   // a phone stays on
   status(`live: ${results.url}, buffer ${bufferMs} ms, ${gpu ? gpu.vendor + " " + gpu.architecture : "no WebGPU"}`);
   const t0 = performance.now();
   for (let unit = first; unit; unit = await nextUnit()) {
@@ -619,6 +649,7 @@ async function liveMain() {
   }
   await Promise.all(inflight);
   try { await reader.cancel(); } catch (e) { /* ended */ }
+  if (clock) clock.after = await compareClocks(wall);
   decoder.close();
   if (sound && soundFrames) {
     results.sound = { config: { ...demux.audioConfig, description: undefined }, received: soundFrames, state: sctx.state,

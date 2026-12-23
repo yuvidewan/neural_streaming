@@ -13,6 +13,10 @@ late and missing frames.
 With sound in the stream, also the bars of phase 3's live sound test (fixed in the plan before
 any run, 2026-12-23): sound and picture together, no breaks, every test beep in its place
 (--audio beeps, player &beeps=1), and the picture no worse.
+
+--network judges a viewer on another machine (player &clock=1) by the bars of the real network
+test instead (fixed 2026-12-23, before any run). Its times are moved to the sender's clock with the
+player's comparison of the two before and after the run.
 """
 
 from __future__ import annotations
@@ -80,11 +84,54 @@ def judge_sound(player: dict, report: dict) -> dict:
             "output_latency_s": snd["output_latency_s"]}
 
 
+# the real network test's bars (docs/PLAN_hybrid.md, 2026-12-23)
+NET_DELAY_MEDIAN_S, NET_DELAY_MAX_S = 0.70, 2.0
+CLOCK_ERROR_MS = 25.0
+
+
+def to_server(clock: dict | None):
+    """The viewer's wall time (ms) -> the sender's, from the comparisons before and after the run."""
+    if not clock:
+        return lambda ms: ms
+    a, b = clock["before"], clock["after"]
+    slope = (b["offset_ms"] - a["offset_ms"]) / max(1.0, b["at"] - a["at"])
+    return lambda ms: ms + a["offset_ms"] + slope * (ms - a["at"])
+
+
+def judge_network(player: dict, report: dict) -> dict:
+    counts, sound = report["counts"], report.get("sound") or {}
+    clock = player.get("clock") or {}
+    error = max((c["rtt_ms"] / 2 for c in clock.values()), default=None)
+    late = [r for r in player["frames"] if r.get("late")]
+    # a frame on its due time already when it arrived is the network's; the rest the device's
+    network_late = sum(1 for r in late if r["arrival"] >= r["due"])
+    drawn = max(1, report["frames_drawn"])
+    aac = sound.get("counts") or {"played": 0, "late": 0, "missing": 0}
+    played = max(1, aac["played"] + aac["late"])
+    bars = {"delay": bool(report["end_to_end_s"].get("median", 9) <= NET_DELAY_MEDIAN_S
+                          and report["end_to_end_s"]["max"] < NET_DELAY_MAX_S),
+            "picture": bool(len(late) / drawn < LATE_SHARE and report["missing_between"] == 0
+                            and counts["crc_mismatch"] == 0),
+            "sound": bool(sound.get("bars") and sound["bars"]["in_time"] and sound["bars"]["right_sound"]
+                          and aac["late"] / played < LATE_SHARE and aac["missing"] == 0)}
+    invalid = [why for why, bad in (
+        (f"clock error over {CLOCK_ERROR_MS:.0f} ms, or not compared", error is None or error > CLOCK_ERROR_MS),
+        ("the page was hidden", player.get("hidden_during_run") is not False),
+        ("under 60 s of picture", report["frames_drawn"] < 60 * report["fps"]),
+        (f"under {MIN_SOUND_S:.0f} s of sound", sound.get("sound_s", 0) < MIN_SOUND_S)) if bad]
+    return {"valid": not invalid, "invalid_because": invalid, "passed": not invalid and all(bars.values()),
+            "bars": bars, "late": len(late), "late_by_network": network_late,
+            "late_by_device": len(late) - network_late, "clock_error_ms": error,
+            "clock_offset_ms": {k: c["offset_ms"] for k, c in clock.items()},
+            "device": {"gpu": player.get("gpu"), "user_agent": player.get("user_agent")}}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sender", type=Path, required=True)
     ap.add_argument("--player", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--network", action="store_true", help="the viewer is another machine: the network test's bars")
     args = ap.parse_args()
     s = json.loads(args.sender.read_text(encoding="utf-8"))
     p = json.loads(args.player.read_text(encoding="utf-8"))
@@ -92,23 +139,27 @@ def main() -> int:
     base = s["clock"]["t0_perf"] + s["clock"]["wall_minus_perf"]          # wall time of t0 (s)
     capture = {r["i"]: base + r["in"] for r in s["records"]}
     sent = {r["i"]: base + r["out"] for r in s["records"]}
+    there = to_server(p.get("clock"))
     rows = [r for r in p["frames"] if r.get("drawn")]
     idx = [round(r["pts"] * fps / 90000) for r in rows]
-    e2e = [r["drawn"] / 1000 - capture[i] for r, i in zip(rows, idx) if i in capture]
+    e2e = [there(r["drawn"]) / 1000 - capture[i] for r, i in zip(rows, idx) if i in capture]
     sender_part = [sent[i] - capture[i] for i in idx if i in capture]
-    network = [r["arrival"] / 1000 - sent[i] for r, i in zip(rows, idx) if i in sent]
+    network = [there(r["arrival"]) / 1000 - sent[i] for r, i in zip(rows, idx) if i in sent]
     player = [(r["drawn"] - r["arrival"]) / 1000 for r in rows]
+    filtering = [(r["ready"] - r["arrival"]) / 1000 for r in rows]
     first, last = (min(idx), max(idx)) if idx else (None, None)
     missing = sorted(set(range(first, last + 1)) - set(idx)) if idx else []
-    report = {"frames_sent": len(s["records"]), "frames_drawn": len(rows), "first_index": first,
+    report = {"fps": fps, "frames_sent": len(s["records"]), "frames_drawn": len(rows), "first_index": first,
               "last_index": last, "missing_between": len(missing),
               "late": p.get("counts", {}).get("late"), "counts": p.get("counts"),
               "buffer_ms": p.get("buffer_ms"),
               "end_to_end_s": stats(e2e), "sender_s": stats(sender_part),
-              "sent_to_arrival_s": stats(network), "arrival_to_drawn_s": stats(player),
+              "sent_to_arrival_s": stats(network), "arrival_to_drawn_s": stats(player), "arrival_to_ready_s": stats(filtering),
               "under_2s": int(sum(1 for x in e2e if x < 2.0)), "frames_joined": len(e2e)}
     if p.get("sound"):
         report["sound"] = judge_sound(p, report)
+    if args.network:
+        report["network"] = judge_network(p, report)
     args.out.write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report, indent=1), flush=True)
     return 0
