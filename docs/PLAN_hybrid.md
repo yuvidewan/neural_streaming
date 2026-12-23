@@ -1842,6 +1842,27 @@ bytes (`full_fix_scores.txt`, `scripts/hybrid_full_fix.py`). Mean BD-rate agains
   saves only at its end). full_fix's checks had not started. **Left:** about 2 hours for NVENC,
   about 5 hours for full_fix's checks, then up to 2 hours of browser checks for both candidates.
 
+**pilot_fix on all four trained camera bases (13:06 Dec 23; restarted by the user 11:05).** Own map
+per base, sender rule, real SEI bytes (`pilot_fix_bases.txt`). Mean BD-rate against each base:
+
+| Base | shipped pilot | pilot_fix | better by | full_fix | H4 bar (reference) |
+|---|---|---|---|---|---|
+| x264 low-delay | -6.07% | **-6.76%** | 0.70 | -5.74% | -8%, missed |
+| x264 default | -5.32% | **-5.97%** | 0.65 | -5.05% | -5%, met |
+| x264 veryfast low-delay | -5.14% | **-5.71%** | 0.57 | -5.62% | -5%, met |
+| NVENC low-latency | -4.65% | **-5.30%** | 0.65 | -4.47% | -5%, met |
+
+- Better on 4 of 4 bases and on all 16 base-video pairs (smallest gain 0.07 points, SunBath on
+  veryfast). It is the best filter so far on camera on every trained base.
+- The separate BD-rate calculation (cubic fit, full shared range) agrees within 0.05 points on
+  every mean.
+- Gate H4 stays failed; its bars are only shown for reference (shipped pilot met 2 of these 4).
+- **Before it can replace the shipped pilot:** bit-exactness on both GPUs and H3's protocol on the
+  RTX (browser checks, after full_fix's checks), then the user's decision. It has no QSV score
+  (shipped pilot: -5.39% there); that needs one map and one camera score, about 2 GPU hours.
+- full_fix's checks started by themselves at 13:07 (PID 3844). **ETA:** about 18:10 Dec 23, then the
+  browser checks of both candidates, done about 20:00.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

@@ -1,0 +1,22 @@
+PILOT WITH THE CALIBRATION FIX ON THE FOUR TRAINED BASES (camera, BD-rate vs each base, sender rule, real SEI bytes; reported, no new bar)
+  x264_lowdelay            shipped pilot  -6.07%  with the fix  -6.76%  (+0.70 points)  [gate H4 camera bar -8.0%]
+    CityAlley                shipped  -4.72%  with the fix  -5.20%  (+0.48)
+    FlowerKids               shipped  -4.50%  with the fix  -5.40%  (+0.89)
+    RaceNight                shipped  -6.08%  with the fix  -6.98%  (+0.90)
+    SunBath                  shipped  -8.97%  with the fix  -9.48%  (+0.51)
+  x264_default             shipped pilot  -5.32%  with the fix  -5.97%  (+0.65 points)  [gate H4 camera bar -5.0%]
+    CityAlley                shipped  -2.71%  with the fix  -3.13%  (+0.42)
+    FlowerKids               shipped  -4.30%  with the fix  -5.17%  (+0.87)
+    RaceNight                shipped  -6.01%  with the fix  -6.81%  (+0.80)
+    SunBath                  shipped  -8.25%  with the fix  -8.74%  (+0.50)
+  x264_veryfast_lowdelay   shipped pilot  -5.14%  with the fix  -5.71%  (+0.57 points)  [gate H4 camera bar -5.0%]
+    CityAlley                shipped  -2.77%  with the fix  -3.21%  (+0.44)
+    FlowerKids               shipped  -4.25%  with the fix  -5.33%  (+1.08)
+    RaceNight                shipped  -6.43%  with the fix  -7.12%  (+0.68)
+    SunBath                  shipped  -7.09%  with the fix  -7.17%  (+0.07)
+  nvenc_lowlatency         shipped pilot  -4.65%  with the fix  -5.30%  (+0.65 points)  [gate H4 camera bar -5.0%]
+    CityAlley                shipped  -4.04%  with the fix  -4.58%  (+0.54)
+    FlowerKids               shipped  -3.29%  with the fix  -3.99%  (+0.70)
+    RaceNight                shipped  -3.95%  with the fix  -4.62%  (+0.67)
+    SunBath                  shipped  -7.33%  with the fix  -8.01%  (+0.67)
+  better on 4 of 4 bases; 0 base-video pairs worse with the fix

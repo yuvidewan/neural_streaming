@@ -1,0 +1,82 @@
+{
+ "bases": {
+  "x264_lowdelay": {
+   "shipped": {
+    "CityAlley": -4.718395811558063,
+    "FlowerKids": -4.501218669908957,
+    "RaceNight": -6.084468898706207,
+    "SunBath": -8.967950735316599
+   },
+   "fix": {
+    "CityAlley": -5.199837742722413,
+    "FlowerKids": -5.395507863818716,
+    "RaceNight": -6.980373220551028,
+    "SunBath": -9.48000202304563
+   },
+   "mean_shipped": -6.068008528872456,
+   "mean_fix": -6.763930212534447,
+   "points_ahead": 0.6959216836619913,
+   "h4_bar": -8.0,
+   "videos_worse": []
+  },
+  "x264_default": {
+   "shipped": {
+    "CityAlley": -2.7096660180211285,
+    "FlowerKids": -4.300819712447179,
+    "RaceNight": -6.011650436041971,
+    "SunBath": -8.246425901068477
+   },
+   "fix": {
+    "CityAlley": -3.133214058371303,
+    "FlowerKids": -5.173428757164511,
+    "RaceNight": -6.810173074162796,
+    "SunBath": -8.743669376540609
+   },
+   "mean_shipped": -5.317140516894689,
+   "mean_fix": -5.965121316559804,
+   "points_ahead": 0.647980799665115,
+   "h4_bar": -5.0,
+   "videos_worse": []
+  },
+  "x264_veryfast_lowdelay": {
+   "shipped": {
+    "CityAlley": -2.766797215494765,
+    "FlowerKids": -4.252848052207692,
+    "RaceNight": -6.432722053317486,
+    "SunBath": -7.09411054604031
+   },
+   "fix": {
+    "CityAlley": -3.2106472036181,
+    "FlowerKids": -5.330149191034317,
+    "RaceNight": -7.115507457981862,
+    "SunBath": -7.166903071652564
+   },
+   "mean_shipped": -5.1366194667650635,
+   "mean_fix": -5.705801731071711,
+   "points_ahead": 0.5691822643066473,
+   "h4_bar": -5.0,
+   "videos_worse": []
+  },
+  "nvenc_lowlatency": {
+   "shipped": {
+    "CityAlley": -4.035083926229444,
+    "FlowerKids": -3.291282722506983,
+    "RaceNight": -3.9474778237990615,
+    "SunBath": -7.334379037084393
+   },
+   "fix": {
+    "CityAlley": -4.575923389058745,
+    "FlowerKids": -3.9941914147536783,
+    "RaceNight": -4.615683286614414,
+    "SunBath": -8.006189141474184
+   },
+   "mean_shipped": -4.652055877404971,
+   "mean_fix": -5.297996807975255,
+   "points_ahead": 0.6459409305702843,
+   "h4_bar": -5.0,
+   "videos_worse": []
+  }
+ },
+ "bases_better": 4,
+ "videos_worse": 0
+}
