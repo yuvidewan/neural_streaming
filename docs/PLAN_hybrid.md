@@ -2078,6 +2078,16 @@ watches the stream this laptop sends.
 - **Not covered:** the internet (longer delays, lost packets, many viewers), and more than one
   second device.
 
+**Real network test: ready, NOT RUN (2026-12-23, 23:47).** The encrypted mode, the clock
+comparison and the verdict are built and tested (`f16b978`); a 20 s dry run with the viewer on
+this machine worked (two clocks that are the same one compared as 0.2 to 0.3 ms apart). The port
+was open on the Wi-Fi from 23:02 to 23:47 and no second device reached it, so there is no
+result. Known: Windows blocked Python until its own question was answered at 23:18; other
+devices on the Wi-Fi answer this laptop, so the router does not keep them apart. Not known:
+whether McAfee's firewall lets the page through, and whether a device tried after 23:18. To run
+it: `python scripts/hybrid_lan_run.py --name lan_wifi720 --address <Wi-Fi address>`. The bars
+have not moved.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
