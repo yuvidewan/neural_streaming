@@ -2010,6 +2010,24 @@ sound").** Live streams carry no sound yet; files do (2026-12-18).
   a microphone and a camera; a viewer's clock drifting from the sender's over hours (it slowly
   eats or grows the buffer, for the picture as well) is not handled yet.
 
+**Live sound: built, and what short trials changed before the counted runs (2026-12-23).**
+- **The sound has an encoder of its own.** Given both inputs, one ffmpeg stopped reading the
+  sound until the video ended (raw H.264 packets carry no timestamps for its scheduler), so the
+  picture came out up to 7 s late. With timestamps added it still came out one frame time later
+  than without sound, and a 1 s stall in the sound held the picture back 0.9 s. So a second
+  ffmpeg encodes the sound and the sender puts its packets into the video's stream, with the
+  table of contents (PMT) rewritten to list them (`src/nvc/hybrid/mpegts.py`). The video's
+  packets are the same with and without sound, and so is their delay (median 33.7 ms through
+  muxer and relay in both).
+- **The page drew frames up to 15 ms late.** In the first trial (Intel, 20 s) only 86% of frames
+  were within 7 ms of their sound. The audio clock was within 1 ms; the page's draw timer was
+  late, because Chrome runs a timer set 32 ms or more ahead on Windows' coarse clock. Waiting in
+  two steps (to 20 ms before, then the rest) cut the timer's error from up to 15.4 ms to at most
+  1.8 ms. Files use the same wait now.
+- **Second trials, 15 s each:** every frame within 2.3 ms of its sound on both GPUs. The first
+  trial also had 14 late frames of 601, all in the first second after joining on the Intel GPU;
+  the second had none. The bars have not moved.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

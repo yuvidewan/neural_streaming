@@ -2,14 +2,19 @@
 //
 //   player.html?stream=/scratch/x.ts|x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
 //              [&seconds=60][&mode=play|verify][&audio=0][&name=N]
-//   player.html?live=/live/<name>.ts[&buffer=300][&decoder=software|hardware][&seconds=0][&name=N]
+//   player.html?live=/live/<name>.ts[&buffer=300][&decoder=software|hardware][&seconds=0][&audio=0]
+//              [&beeps=1][&name=N]
 //
 // live: the stream is read as it arrives (MPEG-TS over HTTP from the relay in web/hybrid/serve.py,
 // which starts a viewer at the last keyframe) and played on a clock: a frame with timestamp PTS is
 // shown at (arrival of the first frame) + (PTS - first PTS) + `buffer` ms, which covers network
 // jitter and the filter's time. Each frame's arrival, ready, due and drawn wall-clock times are
 // recorded, to join with the sender's capture times (scripts/hybrid_live_check.py). The decoder
-// probe is not used live (it would hold 30 frames before starting); video only for now.
+// probe is not used live (it would hold 30 frames before starting). Sound (AAC) is decoded as it
+// arrives and heard when the picture with the same timestamp is shown (web/hybrid/livesound.js);
+// the picture never waits for it: where the browser wants a click before it plays sound, the
+// picture runs and the sound joins after the click. `beeps=1` (test sound) also records where each
+// beep starts in the decoded sound.
 //
 // Input: MPEG-TS (web/hybrid/ts.js: H.264 + AAC, timestamps from the container, R19) or raw
 // H.264 (Annex B; timestamps made from `fps`). The browser decodes the video (WebCodecs; at
@@ -35,12 +40,22 @@
 import { IntFilter, accessUnits, codecString } from "./filter.js";
 import { readSide, LevelTracker, frameCrc, OFF } from "./sei.js";
 import { demuxTS, isTS, TSDemuxer } from "./ts.js";
+import { LiveSound, BeepFinder } from "./livesound.js";
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const log = (s) => { $("log").textContent += s + "\n"; };
 const status = (s) => { $("status").textContent = s; };
 const RING = 4;
+
+// Run f at page time T. A timer set 32 ms or more ahead runs on Windows' coarse clock and fires up
+// to 16 ms late; a short one is within 2 ms (measured 2026-12-23). So: a long wait to 20 ms before,
+// then a short one.
+function at(T, f) {
+  const early = T - performance.now() - 20;
+  if (early > 0) setTimeout(() => setTimeout(f, Math.max(0, T - performance.now())), early);
+  else setTimeout(f, Math.max(0, T - performance.now()));
+}
 
 async function post(name, body) {
   await fetch(`/result?name=${encodeURIComponent(name)}`, { method: "POST", body: JSON.stringify(body) });
@@ -138,9 +153,8 @@ function loadStream(bytes, fps) {
   return { container: "annexb", units, audio: [], audioConfig: null, codec: codecString(bytes) };
 }
 
-// decode the whole audio track to AudioBuffers [{ pts, buffer }] (WebCodecs AudioDecoder)
-async function decodeAudio(ctx, audio, config) {
-  const pending = [];
+// AAC frames ({ pts, data }) in, AudioBuffers out: onBuffer(pts, buffer) (WebCodecs AudioDecoder)
+function makeAudioDecoder(ctx, config, onBuffer) {
   const decoder = new AudioDecoder({
     output: (data) => {
       const buf = ctx.createBuffer(data.numberOfChannels, data.numberOfFrames, data.sampleRate);
@@ -149,18 +163,26 @@ async function decodeAudio(ctx, audio, config) {
         data.copyTo(plane, { planeIndex: c, format: "f32-planar" });
         buf.copyToChannel(plane, c);
       }
-      pending.push({ ts: data.timestamp, buffer: buf });
+      const pts = Math.round(data.timestamp * 90000 / 1e6);
       data.close();
+      onBuffer(pts, buf);
     },
     error: (e) => log(`audio decode error: ${e.message}`) });
   decoder.configure({ codec: "mp4a.40.2", sampleRate: config.sampleRate, numberOfChannels: config.channels,
                       description: config.description });
-  for (const a of audio) {
-    decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: Math.round(a.pts * 1e6 / 90000), data: a.data }));
-  }
+  return decoder;
+}
+
+const audioChunk = (a) => new EncodedAudioChunk({ type: "key", timestamp: Math.round(a.pts * 1e6 / 90000), data: a.data });
+
+// decode a whole audio track to AudioBuffers [{ pts, buffer }]
+async function decodeAudio(ctx, audio, config) {
+  const out = [];
+  const decoder = makeAudioDecoder(ctx, config, (pts, buffer) => out.push({ pts, buffer }));
+  for (const a of audio) decoder.decode(audioChunk(a));
   await decoder.flush();
   decoder.close();
-  return pending.map((p) => ({ pts: Math.round(p.ts * 90000 / 1e6), buffer: p.buffer }));
+  return out;
 }
 
 async function startAudio(sampleRate) {
@@ -380,9 +402,8 @@ async function main() {
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       const p = await process(await waitFrame());
       const shown = p.done.then(() => new Promise((resolve) => {
-        const lateBy = performance.now() - T;
-        if (lateBy > 0) counts.late++;
-        setTimeout(() => { p.draw(); offsets.push(performance.now() - T); resolve(); }, Math.max(0, -lateBy));
+        if (performance.now() > T) counts.late++;
+        at(T, () => { p.draw(); offsets.push(performance.now() - T); resolve(); });
       }));
       inflight.push(shown);
       if (results.frames.length < 2000) results.frames.push(p.row);
@@ -451,6 +472,34 @@ async function liveMain() {
     warmMs = performance.now() - t;
   }
   const results = { mode: "live", url: q.get("live"), buffer_ms: bufferMs, warmup_ms: warmMs, gpu, user_agent: navigator.userAgent, frames: [] };
+  // The sound's own output, opened before connecting so that its clock already runs when the first
+  // sound comes. A browser that wants a click first leaves it suspended: the click starts it.
+  const sctx = q.get("audio") !== "0" && "AudioDecoder" in window
+    ? new AudioContext({ sampleRate: 48000, latencyHint: "interactive" }) : null;
+  const sound = sctx ? new LiveSound(sctx) : null;
+  const beeps = q.get("beeps") === "1" ? new BeepFinder() : null;
+  let soundDecoder = null, soundFrames = 0;
+  const hear = (a, config) => {                                   // one AAC frame, as it arrives
+    if (!sound || a.pts === null || (soundDecoder && soundDecoder.state !== "configured")) return;
+    if (!soundDecoder) {
+      soundDecoder = makeAudioDecoder(sctx, config, (pts, buffer) => {
+        if (beeps) beeps.push(pts, buffer.getChannelData(0), buffer.sampleRate);
+        sound.push(pts, buffer);
+      });
+      if (sctx.state !== "running") {
+        $("sound").textContent = "click the page for sound";
+        document.addEventListener("click", () => sctx.resume(), { once: true });
+        sctx.addEventListener("statechange", () => { if (sctx.state === "running") $("sound").textContent = ""; });
+      }
+    }
+    soundFrames++;
+    soundDecoder.decode(audioChunk(a));
+  };
+  for (let i = 0; sound && i < 100 && sound.readings.length < 20; i++) {   // 0.2 s; at most 1 s
+    if (i >= 30 && sctx.state !== "running") break;                         // it wants a click
+    sound.sample();
+    await new Promise((r) => setTimeout(r, 10));
+  }
   // read the stream as it arrives
   const res = await fetch(q.get("live"));
   if (!res.ok) throw new Error(`live stream: HTTP ${res.status}`);
@@ -465,6 +514,7 @@ async function liveMain() {
       const r = done ? demux.flush() : demux.push(value);
       const now = performance.now();
       for (const v of r.video) arrived.push({ ...v, arrival: now });
+      for (const a of r.audio) hear(a, demux.audioConfig);
       if (done) { ended = true; notify(); return; }
       notify();
     }
@@ -491,6 +541,7 @@ async function liveMain() {
   const P0 = edge.pts, A0 = edge.arrival;
   results.join = { keyframe_pts: first.pts, edge_pts: edge.pts, frames_before_edge: arrived.length };
   const due = (pts) => A0 + (pts - P0) / 90 + bufferMs;            // performance time to show
+  if (sound) sound.start(due);
   const frames = [];
   const decoder = makeDecoder(codec, (f) => frames.push(f), hw);
   const byTs = new Map();
@@ -554,11 +605,12 @@ async function liveMain() {
       const now = performance.now();
       row.ready = wall(now);
       if (now > T) { counts.late++; row.late = true; }
-      setTimeout(() => {
+      at(T, () => {
         const e = device.createCommandEncoder(); drawers.get(key)(e); device.queue.submit([e.finish()]);
         row.drawn = wall(performance.now());
+        if (sound) row.after_sound_ms = sound.heardAgo(row.pts);   // positive: the sound came first
         resolve();
-      }, Math.max(0, T - now));
+      });
     }));
     inflight.push(shown);
     results.frames.push(row);
@@ -568,9 +620,17 @@ async function liveMain() {
   await Promise.all(inflight);
   try { await reader.cancel(); } catch (e) { /* ended */ }
   decoder.close();
+  if (sound && soundFrames) {
+    results.sound = { config: { ...demux.audioConfig, description: undefined }, received: soundFrames, state: sctx.state,
+                      sample_rate: sctx.sampleRate, base_latency_s: sctx.baseLatency,
+                      output_latency_s: sctx.outputLatency, counts: sound.counts,
+                      first_pts: sound.first, last_pts: sound.last, anchors: sound.anchors,
+                      beeps: beeps ? beeps.starts : null };
+  }
+  if (sctx) await sctx.close();
   results.counts = counts;
   results.elapsed_s = (performance.now() - t0) / 1000;
-  log(JSON.stringify({ ...results, frames: results.frames.length }, null, 1));
+  log(JSON.stringify({ ...results, frames: results.frames.length, sound: results.sound && { ...results.sound, beeps: undefined } }, null, 1));
   await post(name, results);
   status(`live done: ${n} frames, ${counts.filtered} filtered, ${counts.late} late, ${counts.crc_mismatch} CRC mismatches`);
 }

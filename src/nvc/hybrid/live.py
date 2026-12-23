@@ -185,10 +185,12 @@ def _read_exact(stream, n: int) -> bytearray | None:
 
 def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
         on_frame: Callable[[dict], None] | None = None,
-        tee: Callable[[bytes], None] | None = None) -> dict[str, Any]:
+        tee: Callable[[bytes], None] | None = None,
+        on_start: Callable[[float], None] | None = None) -> dict[str, Any]:
     """Send `cfg.frames` frames. `rule(src_planes, dec_planes, qp) -> (level, tried)`. Writes
     the stream to `out_path` and hands each finished access unit to `tee` (e.g. a live muxer);
-    returns the per-frame records, a summary and the clock (times in the records are seconds
+    `on_start(t0)` is told the capture time of frame 0 (perf_counter) just before it, so that
+    sound can be captured on the same clock; returns the per-frame records, a summary and the clock (times in the records are seconds
     after `t0` on perf_counter; wall time = t0 + t + wall_minus_perf)."""
     src = FrameSource(cfg.sources, cfg.width, cfg.height)
     size = src.size
@@ -256,6 +258,8 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
             frames.put(None)
 
     threads = [threading.Thread(target=f, daemon=True) for f in (feed, split, decode)]
+    if on_start is not None:
+        on_start(t0)
     for t in threads:
         t.start()
     info = SliceInfo()

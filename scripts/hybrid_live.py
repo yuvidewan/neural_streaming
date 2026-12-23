@@ -20,6 +20,10 @@ alone first for 30 s (h6_load_alone.json: it must read 40-60%), then runs throug
 run (h6_load.json, which then includes the sender's own GPU work).
 
 Gate H6 was run with the shipped pilot of that day: to repeat it, add `--model pilot`.
+
+`run --live URL --audio beeps|FILE` streams sound with the picture (phase 3, live sound): handed
+over in 10 ms blocks on the frames' clock, as a microphone would, and encoded as AAC by the live
+muxer; a sample and a frame captured at the same time carry the same timestamp.
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 from hybrid import load_tables  # noqa: E402
-from nvc.hybrid import fastint, live, sender  # noqa: E402
+from nvc.hybrid import fastint, live, mpegts, sender  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "outputs" / "p20_hybrid_phase3"
@@ -73,11 +77,40 @@ def gpu_utilisation() -> float | None:
         return None
 
 
+AUDIO_RATE = 48000
+AUDIO_BLOCK = 480            # 10 ms, as a capture device hands sound over
+AAC_PRIMING = 1024           # samples the AAC encoder puts before the first real one
+
+
+def beeps(seconds: float) -> str:
+    """ffmpeg's lavfi source of the test sound: 1 kHz for 50 ms at every whole second."""
+    return f"aevalsrc=0.3*sin(2*PI*1000*t)*lt(mod(t\\,1)\\,0.05):s={AUDIO_RATE}:d={seconds:.6f}"
+
+
+def pcm_command(audio: str, seconds: float) -> list[str]:
+    """`audio` ('beeps' or a file, looped) as 48 kHz stereo 16-bit samples, `seconds` long."""
+    source = (["-f", "lavfi", "-i", beeps(seconds)] if audio == "beeps" else
+              ["-stream_loop", "-1", "-i", str(audio), "-t", f"{seconds:.6f}"])
+    return ["ffmpeg", "-hide_banner", "-loglevel", "error", *source, "-map", "0:a", "-ac", "2",
+            "-ar", str(AUDIO_RATE), "-f", "s16le", "pipe:1"]
+
+
 class LiveOut:
     """The sent access units, muxed into MPEG-TS as they come (ffmpeg, video copied, PTS = frame
-    index x 90000 / fps, no mux delay) and streamed to the relay (POST <url>, chunked)."""
+    index x 90000 / fps, no mux delay) and streamed to the relay (POST <url>, chunked).
 
-    def __init__(self, url: str, fps: float) -> None:
+    With `audio`, `start(t0)` begins handing over its samples in 10 ms blocks, each when its last
+    sample would have been captured (sample n at t0 + n / 48000, frame i at t0 + i / fps), to a
+    second ffmpeg that encodes them as AAC. Its packets go into the stream as they come (see
+    `nvc.hybrid.mpegts`): the picture never waits for the sound. The AAC encoder puts 1,024
+    samples before the first one, at a negative timestamp, and its muxer would move every
+    timestamp up to make room: so the first 1,024 samples are left out and the rest keep their
+    own timestamps."""
+
+    AUDIO_PID = 0x200                        # the video is on ffmpeg's first PID, 0x100
+
+    def __init__(self, url: str, fps: float, audio: str | None = None, seconds: float = 0.0,
+                 paced: bool = True) -> None:
         import http.client
         from urllib.parse import urlparse
         u = urlparse(url)
@@ -86,23 +119,100 @@ class LiveOut:
         self.conn.putheader("Transfer-Encoding", "chunked")
         self.conn.putheader("Content-Type", "video/mp2t")
         self.conn.endheaders()
-        self.mux = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts",
-                                     "-probesize", "32", "-analyzeduration", "0", "-r", f"{fps:g}", "-f", "h264",
-                                     "-i", "pipe:0", "-c:v", "copy", "-muxdelay", "0", "-muxpreload", "0",
-                                     "-flush_packets", "1", "-f", "mpegts", "pipe:1"],
-                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.lock = threading.Lock()             # one chunk at a time into the connection
         self.sent = 0
-        self.pusher = threading.Thread(target=self._push, daemon=True)
-        self.pusher.start()
+        self.audio, self.seconds, self.paced = audio, seconds, paced
+        self.audio_samples = 0
+        self.audio_late_s = 0.0                  # the latest block, after its capture time
+        self.audio_error: BaseException | None = None
+        self.held: list[bytes] | None = []       # sound from before the stream's first packets
+        quiet = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
+        no_delay = ["-muxdelay", "0", "-muxpreload", "0", "-flush_packets", "1", "-f", "mpegts"]
+        self.mux = subprocess.Popen([*quiet, "-fflags", "+genpts", "-probesize", "32", "-analyzeduration", "0",
+                                     "-r", f"{fps:g}", "-f", "h264", "-i", "pipe:0", "-c:v", "copy",
+                                     *no_delay, "pipe:1"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.threads = [threading.Thread(target=self._push, daemon=True)]
+        self.sound = None
+        if audio:
+            self.sound = subprocess.Popen([*quiet, "-f", "s16le", "-ar", str(AUDIO_RATE), "-ac", "2",
+                                           "-i", "pipe:0", "-af", f"asetpts=N+{AAC_PRIMING}",
+                                           "-c:a", "aac", "-b:a", "128k", "-mpegts_start_pid",
+                                           str(self.AUDIO_PID), *no_delay, "pipe:1"],
+                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self.threads.append(threading.Thread(target=self._push_sound, daemon=True))
+        for t in self.threads:
+            t.start()
+
+    def _send(self, b: bytes) -> None:
+        self.conn.send(f"{len(b):x}\r\n".encode() + b + b"\r\n")
+        self.sent += len(b)
 
     def _push(self) -> None:
+        packets, table = mpegts.Packets(), -1
         while True:
             b = self.mux.stdout.read1(1 << 16)
             if not b:
                 break
-            self.conn.send(f"{len(b):x}\r\n".encode() + b + b"\r\n")
-            self.sent += len(b)
-        self.conn.send(b"0\r\n\r\n")
+            if self.audio:                       # whole packets, the PMT with the sound in it
+                out = packets(b)
+                for i, k in enumerate(out):
+                    if mpegts.pid(k) == 0:
+                        table = mpegts.pmt_pid(k)
+                    elif mpegts.pid(k) == table:
+                        out[i] = mpegts.add_stream(k, self.AUDIO_PID)
+                b = b"".join(out)
+            if not b:
+                continue
+            with self.lock:
+                self._send(b + b"".join(self.held or []))
+                self.held = None
+
+    def _push_sound(self) -> None:
+        packets = mpegts.Packets()
+        while True:
+            b = self.sound.stdout.read1(1 << 16)
+            if not b:
+                break
+            b = b"".join(k for k in packets(b) if mpegts.pid(k) == self.AUDIO_PID)
+            with self.lock:
+                if self.held is not None:
+                    self.held.append(b)
+                elif b:
+                    self._send(b)
+
+    def start(self, t0: float) -> None:
+        if self.audio:
+            self.threads.append(threading.Thread(target=self._capture, args=(t0,), daemon=True))
+            self.threads[-1].start()
+
+    def _capture(self, t0: float) -> None:
+        pcm = subprocess.Popen(pcm_command(self.audio, self.seconds), stdout=subprocess.PIPE)
+        try:
+            n = len(pcm.stdout.read(4 * AAC_PRIMING)) // 4
+            while True:
+                block = pcm.stdout.read(4 * AUDIO_BLOCK)
+                if not block:
+                    break
+                n += len(block) // 4
+                captured = t0 + n / AUDIO_RATE
+                wait = captured - time.perf_counter()
+                if self.paced and wait > 0:
+                    time.sleep(wait)
+                self.sound.stdin.write(block)
+                self.sound.stdin.flush()
+                self.audio_samples = n
+                if self.paced:
+                    self.audio_late_s = max(self.audio_late_s, time.perf_counter() - captured)
+        except OSError as err:
+            self.audio_error = err
+        finally:
+            pcm.kill()
+            pcm.wait()
+            pcm.stdout.close()
+            try:
+                self.sound.stdin.close()
+            except OSError:
+                pass
 
     def __call__(self, au: bytes) -> None:
         self.mux.stdin.write(au)
@@ -111,10 +221,17 @@ class LiveOut:
     def close(self) -> int:
         self.mux.stdin.close()
         self.mux.wait()
-        self.pusher.join(timeout=30)
-        status = self.conn.getresponse().status
+        for t in self.threads:                   # the sound is as long as the video
+            t.join(timeout=30)
+        if self.sound is not None:
+            self.sound.kill()                    # already gone, unless a thread hangs
+            self.sound.wait()
+        with self.lock:
+            self.conn.send(b"0\r\n\r\n")
+        answer = self.conn.getresponse()
+        answer.read()                            # closing with it unread resets the connection
         self.conn.close()
-        return status
+        return answer.status
 
 
 def cmd_load(args) -> int:
@@ -188,14 +305,26 @@ def cmd_run(args) -> int:
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = Path(args.stream) if args.stream else STREAMS / f"{args.name}.264"
     t = time.time()
-    tee = LiveOut(args.live, args.fps) if args.live else None
-    result = live.run(cfg, rule, version, out, tee=tee)
+    if args.audio and not args.live:
+        raise SystemExit("--audio goes with --live")
+    if args.audio and args.audio != "beeps" and not Path(args.audio).is_file():
+        raise SystemExit(f"no audio file {args.audio}")
+    tee = (LiveOut(args.live, args.fps, args.audio, cfg.frames / args.fps, cfg.paced)
+           if args.live else None)
+    result = live.run(cfg, rule, version, out, tee=tee, on_start=tee.start if tee is not None else None)
+    sound = None
     if tee is not None:
-        print(f"live: {tee.sent} bytes of MPEG-TS to {args.live} (relay answered {tee.close()})", flush=True)
+        status = tee.close()
+        print(f"live: {tee.sent} bytes of MPEG-TS to {args.live} (relay answered {status})", flush=True)
+        if args.audio:
+            sound = {"source": args.audio, "codec": "aac 128 kbit/s, 48 kHz stereo", "samples": tee.audio_samples,
+                     "block_late_max_s": tee.audio_late_s,
+                     "error": None if tee.audio_error is None else repr(tee.audio_error)}
+            print(f"sound: {sound}", flush=True)
     report = Path(args.report) if args.report else RESULTS / f"{args.name}.json"
     extra = {"gate": "H6", "name": args.name, "model": args.model, "tables": str(tables_path),
              "map": str(map_path.relative_to(ROOT)), "version": version, **engine,
-             "sources": [str(p) for p in sources], "stream": str(out), "started": t,
+             "sources": [str(p) for p in sources], "stream": str(out), "started": t, "sound": sound,
              "player_check": None}
     live.write_report(report, result, extra)          # the timings first: a failing check keeps them
     check = live.check_stream(out.read_bytes(), args.width, args.height)
@@ -275,7 +404,7 @@ def cmd_mux(args) -> int:
            "-f", "h264", "-i", str(args.video)]
     audio = bool(args.audio)
     if args.audio == "beeps":
-        cmd += ["-f", "lavfi", "-i", f"aevalsrc=0.3*sin(2*PI*1000*t)*lt(mod(t\\,1)\\,0.05):s=48000:d={seconds:.6f}"]
+        cmd += ["-f", "lavfi", "-i", beeps(seconds)]
     elif args.audio:
         cmd += ["-i", str(args.audio)]
     cmd += ["-map", "0:v", "-c:v", "copy"]
@@ -320,6 +449,7 @@ def main() -> int:
     p.add_argument("--unpaced", action="store_true")
     p.add_argument("--encoder-args", help="extra encoder arguments, e.g. '-x264-params rc-lookahead=0:sync-lookahead=0'")
     p.add_argument("--live", help="also stream MPEG-TS to this relay URL (POST), e.g. http://127.0.0.1:8765/live/h6")
+    p.add_argument("--audio", help="with --live: sound to stream with the picture, 'beeps' or an audio file (looped)")
     p.add_argument("--engine", choices=["wgpu", "torch"], default="wgpu",
                    help="wgpu: the player's WebGPU kernels (default); torch: fastint")
     p.add_argument("--adapter", choices=["discrete", "integrated"], default="discrete")
