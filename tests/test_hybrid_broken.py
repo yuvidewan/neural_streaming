@@ -109,6 +109,25 @@ assert(isTS(bytes) && isTS(bytes.subarray(77)) && !isTS(new Uint8Array(5000)) &&
 """, str(streams[0]))
 
 
+def test_a_picture_without_its_beginning_counts_as_damaged(tmp_path, streams):
+    """One wrong bit in the length of a PES header, and the reader skipped 64 bytes of the picture, the side
+    message among them, without a sign (found by the 100,000 damaged streams of step 2b, 2026-12-24)."""
+    node(tmp_path, """
+const bytes = new Uint8Array(readFileSync(process.argv[2])), P = 188;
+const read = (b) => { const r = new Reader(); return r.push(b).concat(r.flush()).filter((x) => x.video); };
+const good = read(bytes); assert(good.every((x) => !x.damaged));
+let tried = 0;
+for (const n of [3, 7, 11]) for (const bit of [1, 2, 4, 32, 64]) {
+  const b = bytes.slice(), i = (good[n].at - 1) * P, p = i + 4 + (b[i + 3] & 0x20 ? 1 + b[i + 4] : 0);
+  assert(b[p] === 0 && b[p + 1] === 0 && b[p + 2] === 1);
+  b[p + 8] ^= bit;
+  const got = read(b);
+  if (got.length === good.length) { tried++; assert.deepEqual(got.map((x) => x.damaged), good.map((_, k) => k === n)); }
+}
+assert(tried >= 9, `${tried}`);
+""", str(streams[0]))
+
+
 def test_the_clock_of_a_damaged_stream(tmp_path):
     node(tmp_path, """
 const run = (list, live = false) => { const t = new Timeline(); return [list.map((x, i) => t.video(x, false, live ? list[0] + 3000 * i : null, i + 1 < list.length ? list[i + 1] : null)), t]; };
@@ -124,6 +143,12 @@ for (const live of [false, true]) {                                             
   const j = even(30).concat(even(30, 4e9)), [p] = run(j, live);
   p.forEach((x, i) => { if (i) assert(x - p[i - 1] === 3000, `${i} ${x - p[i - 1]}`); });
 }
+// pictures are missing for more than half a second: noticed at the first one behind them, not at the next
+const gaps = (list) => { const t = new Timeline(); return list.map((x, i) => { t.video(x, false, null, i + 1 < list.length ? list[i + 1] : null); return t.hole ? i : -1; }).filter((i) => i >= 0); };
+assert.deepEqual(gaps(even(50).filter((_, i) => i < 10 || i > 28)), [10]);
+assert.deepEqual(gaps(even(80).filter((_, i) => i < 10 || (i > 28 && i !== 30 && i < 40) || i > 60)), [10, 11, 20]);
+assert.deepEqual(gaps(even(50).filter((_, i) => i < 10 || i > 14)), [10]);
+assert.deepEqual(gaps(one), []); assert.deepEqual(gaps(even(50)), []);
 const t = new Timeline(); const rng = new Rng(3);                                        // live: never far ahead
 for (let i = 0, now = 0; i < 20000; i++, now += 3000) assert(t.video(rng.next() < 0.5 ? Math.floor(rng.next() * w) : now + i * 700, false, now) <= now + 90000);
 """)

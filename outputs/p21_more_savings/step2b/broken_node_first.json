@@ -1,0 +1,515 @@
+{
+ "stream": "broken_corrections.ts",
+ "seeds": [
+  1000000,
+  1100800
+ ],
+ "exact": {
+  "cases": 33600,
+  "checked": 33158,
+  "failures": [
+   {
+    "seed": 1016594,
+    "kind": "all_lost",
+    "wrong": [
+     "picture 61: filtered false (good from 60)"
+    ]
+   },
+   {
+    "seed": 1054322,
+    "kind": "all_lost",
+    "wrong": [
+     "picture 61: filtered false (good from 60)"
+    ]
+   }
+  ],
+  "corrected": 1196982,
+  "wrong_correction": 0,
+  "wrong_filtered": 2419,
+  "wrong_shown": 255522,
+  "decoder_errors": 0,
+  "pictures": 2469859,
+  "unfinished": 0,
+  "held": 48954,
+  "kinds": {
+   "one_packet_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 19249,
+    "wrong_filtered": 0,
+    "corrected": 76674,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "packets_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 35836,
+    "wrong_filtered": 0,
+    "corrected": 68371,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "all_lost": {
+    "cases": 2100,
+    "failed": 2,
+    "wrong_shown": 19788,
+    "wrong_filtered": 0,
+    "corrected": 67760,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "bits": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 38497,
+    "wrong_filtered": 2207,
+    "corrected": 68419,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "overwritten": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 30646,
+    "wrong_filtered": 0,
+    "corrected": 70860,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "junk": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 19166,
+    "wrong_filtered": 2,
+    "corrected": 76636,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "bytes_missing": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 20076,
+    "wrong_filtered": 0,
+    "corrected": 76291,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "repeated": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 19317,
+    "wrong_filtered": 186,
+    "corrected": 77728,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "swapped": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 37274,
+    "wrong_filtered": 24,
+    "corrected": 68911,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "times": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 76211,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "tables": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 86100,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "sound": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 86100,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "messages": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 5173,
+    "wrong_filtered": 0,
+    "corrected": 78196,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "joined": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 48400,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "jump": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 84225,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "size": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 10500,
+    "wrong_filtered": 0,
+    "corrected": 86100,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   }
+  }
+ },
+ "picky": {
+  "cases": 33600,
+  "checked": 33105,
+  "failures": [
+   {
+    "seed": 1008130,
+    "kind": "all_lost",
+    "wrong": [
+     "picture 31: filtered false (good from 30)"
+    ]
+   }
+  ],
+  "corrected": 1193830,
+  "wrong_correction": 0,
+  "wrong_filtered": 427,
+  "wrong_shown": 22036,
+  "decoder_errors": 28613,
+  "pictures": 2234363,
+  "unfinished": 0,
+  "held": 53894,
+  "kinds": {
+   "swapped": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 1534,
+    "wrong_filtered": 12,
+    "corrected": 68509,
+    "wrong_correction": 0,
+    "decoder_errors": 4159
+   },
+   "times": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 75574,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "tables": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 86100,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "sound": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 86100,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "messages": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 273,
+    "wrong_filtered": 0,
+    "corrected": 77292,
+    "wrong_correction": 0,
+    "decoder_errors": 592
+   },
+   "joined": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 48340,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "jump": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 84275,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "size": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 10500,
+    "wrong_filtered": 0,
+    "corrected": 86100,
+    "wrong_correction": 0,
+    "decoder_errors": 0
+   },
+   "one_packet_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 1002,
+    "wrong_filtered": 0,
+    "corrected": 76741,
+    "wrong_correction": 0,
+    "decoder_errors": 2376
+   },
+   "packets_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 1549,
+    "wrong_filtered": 0,
+    "corrected": 67834,
+    "wrong_correction": 0,
+    "decoder_errors": 3943
+   },
+   "all_lost": {
+    "cases": 2100,
+    "failed": 1,
+    "wrong_shown": 1062,
+    "wrong_filtered": 0,
+    "corrected": 67263,
+    "wrong_correction": 0,
+    "decoder_errors": 2495
+   },
+   "bits": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 1666,
+    "wrong_filtered": 399,
+    "corrected": 67992,
+    "wrong_correction": 0,
+    "decoder_errors": 4287
+   },
+   "overwritten": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 1427,
+    "wrong_filtered": 0,
+    "corrected": 71334,
+    "wrong_correction": 0,
+    "decoder_errors": 3515
+   },
+   "junk": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 997,
+    "wrong_filtered": 5,
+    "corrected": 76525,
+    "wrong_correction": 0,
+    "decoder_errors": 2396
+   },
+   "bytes_missing": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 1049,
+    "wrong_filtered": 0,
+    "corrected": 76268,
+    "wrong_correction": 0,
+    "decoder_errors": 2437
+   },
+   "repeated": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 977,
+    "wrong_filtered": 11,
+    "corrected": 77583,
+    "wrong_correction": 0,
+    "decoder_errors": 2413
+   }
+  }
+ },
+ "failing": {
+  "cases": 33600,
+  "checked": 0,
+  "failures": [
+   {
+    "seed": 1012547,
+    "kind": "bits",
+    "wrong": [
+     "1 pictures with a wrong correction"
+    ]
+   }
+  ],
+  "corrected": 887972,
+  "wrong_correction": 1,
+  "wrong_filtered": 1577,
+  "wrong_shown": 213848,
+  "decoder_errors": 45878,
+  "pictures": 2102038,
+  "unfinished": 0,
+  "held": 85245,
+  "kinds": {
+   "one_packet_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 16473,
+    "wrong_filtered": 0,
+    "corrected": 56435,
+    "wrong_correction": 0,
+    "decoder_errors": 2963
+   },
+   "packets_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 29656,
+    "wrong_filtered": 0,
+    "corrected": 49901,
+    "wrong_correction": 0,
+    "decoder_errors": 2892
+   },
+   "all_lost": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 16167,
+    "wrong_filtered": 0,
+    "corrected": 50177,
+    "wrong_correction": 0,
+    "decoder_errors": 2531
+   },
+   "bits": {
+    "cases": 2100,
+    "failed": 1,
+    "wrong_shown": 31652,
+    "wrong_filtered": 1440,
+    "corrected": 50499,
+    "wrong_correction": 1,
+    "decoder_errors": 2924
+   },
+   "overwritten": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 26052,
+    "wrong_filtered": 0,
+    "corrected": 53083,
+    "wrong_correction": 0,
+    "decoder_errors": 2900
+   },
+   "junk": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 16046,
+    "wrong_filtered": 0,
+    "corrected": 55870,
+    "wrong_correction": 0,
+    "decoder_errors": 3003
+   },
+   "bytes_missing": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 16273,
+    "wrong_filtered": 0,
+    "corrected": 56493,
+    "wrong_correction": 0,
+    "decoder_errors": 2847
+   },
+   "repeated": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 16520,
+    "wrong_filtered": 105,
+    "corrected": 57402,
+    "wrong_correction": 0,
+    "decoder_errors": 2865
+   },
+   "swapped": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 30978,
+    "wrong_filtered": 32,
+    "corrected": 52181,
+    "wrong_correction": 0,
+    "decoder_errors": 2892
+   },
+   "times": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 57300,
+    "wrong_correction": 0,
+    "decoder_errors": 2906
+   },
+   "tables": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 63032,
+    "wrong_correction": 0,
+    "decoder_errors": 2956
+   },
+   "sound": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 62810,
+    "wrong_correction": 0,
+    "decoder_errors": 2880
+   },
+   "messages": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 4326,
+    "wrong_filtered": 0,
+    "corrected": 56443,
+    "wrong_correction": 0,
+    "decoder_errors": 2909
+   },
+   "joined": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 35831,
+    "wrong_correction": 0,
+    "decoder_errors": 1735
+   },
+   "jump": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 0,
+    "wrong_filtered": 0,
+    "corrected": 61748,
+    "wrong_correction": 0,
+    "decoder_errors": 2937
+   },
+   "size": {
+    "cases": 2100,
+    "failed": 0,
+    "wrong_shown": 9705,
+    "wrong_filtered": 0,
+    "corrected": 68767,
+    "wrong_correction": 0,
+    "decoder_errors": 3738
+   }
+  }
+ }
+}

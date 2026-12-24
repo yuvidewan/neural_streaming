@@ -1,0 +1,42 @@
+[
+ {
+  "units": 50000,
+  "seed": 900,
+  "exceptions": 0,
+  "damaged": 16984,
+  "with_correction": 6948,
+  "unknown": 29514,
+  "differ": 0,
+  "first": []
+ },
+ {
+  "units": 50000,
+  "seed": 901,
+  "exceptions": 0,
+  "damaged": 16894,
+  "with_correction": 6788,
+  "unknown": 29621,
+  "differ": 0,
+  "first": []
+ },
+ {
+  "units": 50000,
+  "seed": 902,
+  "exceptions": 0,
+  "damaged": 16907,
+  "with_correction": 7015,
+  "unknown": 29310,
+  "differ": 0,
+  "first": []
+ },
+ {
+  "units": 50000,
+  "seed": 903,
+  "exceptions": 0,
+  "damaged": 16803,
+  "with_correction": 6718,
+  "unknown": 29463,
+  "differ": 0,
+  "first": []
+ }
+]

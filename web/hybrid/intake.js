@@ -45,7 +45,7 @@ export class Timeline {
     }
     if (this.home && ++this.home.n * this.home.step > 4 * NEAR) this.home = null;
     const want = this.last + this.step, limit = now === null ? Infinity : now + 2 * NEAR;
-    let v = want;
+    let v = want, before = false, known = false;       // pictures are missing before this one; or before an odd one, noticed there
     if (raw === null) this.counts.corrected++;
     else {
       const u = near(raw + this.offset, want), ahead = u - this.last;
@@ -58,9 +58,12 @@ export class Timeline {
         this.even = 0;
         // two in a row go together: a few pictures apart, or as far apart as the two before them
         const together = (by, before) => Math.abs(by) <= 4 * this.step || (by > 0 && by <= GAP && Math.abs(by - before) <= by / 5);
-        const o = this.odd, by = o ? near(u, o.u) - o.u : 0;
-        this.odd = { u, by, count: o && together(by, o.by) ? o.count + 1 : 1 };
-        const agree = this.odd.count + (next !== null && together(near(next + this.offset, u) - u, by) ? 1 : 0);
+        const o = this.odd, by = o ? near(u, o.u) - o.u : 0, follows = o !== null && together(by, o.by);
+        const seconded = next !== null && together(near(next + this.offset, u) - u, by);
+        known = follows && o.hole && by > 0 && by <= 1.9 * this.step;
+        before = forward && seconded && !known;
+        this.odd = { u, by, count: follows ? o.count + 1 : 1, hole: before || known };
+        const agree = this.odd.count + (seconded ? 1 : 0);
         if (agree < (gap ? AGREE - 1 : AGREE)) this.counts.corrected++;
         else {
           this.odd = null;
@@ -84,7 +87,7 @@ export class Timeline {
     v = Math.min(v, limit);
     const d = v - this.last;
     if (d < 0 && d >= -NEAR) this.reorders = true;
-    this.hole = !this.reorders && this.steps.length > 0 && d > 1.9 * this.step;
+    this.hole = !this.reorders && this.steps.length > 0 && (before || (d > 1.9 * this.step && !known));
     if (d > 0 && d <= NEAR) {
       this.steps.push(d);
       if (this.steps.length > 9) this.steps.shift();

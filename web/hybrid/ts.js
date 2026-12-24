@@ -6,7 +6,7 @@
 //   audioConfig: { sampleRate, channels, objectType, description (AudioSpecificConfig) } | null
 // Timestamps are in 90 kHz ticks (33-bit, as Numbers), null where there is none or it is malformed.
 // `at` counts packets, for the order of the two; `next`: the timestamp of the unit that follows. `damaged`: packets were lost in the unit or just
-// before it (the continuity counters say so). Malformed packets are skipped; a table (PAT, PMT)
+// before it (the continuity counters say so), or it does not begin as one (a wrong length in its header). Malformed packets are skipped; a table (PAT, PMT)
 // counts only if its CRC is right, so that a damaged one cannot send the player to another stream.
 
 const SAMPLE_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
@@ -65,6 +65,13 @@ function parsePes(pes) {
     }
   }
   return { payload: pes.subarray(start), pts, dts };
+}
+
+// an access unit begins with a start code
+function begins(au) {
+  let zeros = 0;
+  while (au[zeros] === 0) zeros++;
+  return zeros >= 2 && au[zeros] === 1;
 }
 
 function hasIdr(au) {
@@ -137,7 +144,7 @@ export class TSDemuxer {
     const pes = parsePes(concat(p.parts));
     if (pid === this.videoPid) {
       if (!pes || !pes.payload.length) { this.lostBefore = true; return; }
-      out.video.push({ data: pes.payload.slice(), pts: pes.pts, dts: pes.dts, key: hasIdr(pes.payload), damaged: p.damaged, at: p.at, next });
+      out.video.push({ data: pes.payload.slice(), pts: pes.pts, dts: pes.dts, key: hasIdr(pes.payload), damaged: p.damaged || !begins(pes.payload), at: p.at, next });
     } else if (pid === this.audioPid && pes) {
       splitAdts(pes.payload, pes.pts, p.at, out.audio, this.audioState);
     }
