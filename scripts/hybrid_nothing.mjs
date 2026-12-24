@@ -2,10 +2,11 @@
 // must say so clearly within 10 s of opening the page, as a file and live, and must not wait for ever.
 //   node hybrid_nothing.mjs PORT FOLDER        # Chrome runs with --remote-debugging-port=PORT, about:blank;
 //                                              # serve.py on 8765; FOLDER has the nothing_*.ts files
+//   node hybrid_nothing.mjs PORT FOLDER a.mp4 ...      # only these files ("MP4 files", pass mark 5)
 import http from "node:http";
 import { readFileSync } from "node:fs";
 
-const [port, folder] = process.argv.slice(2), HOST = "http://127.0.0.1:8765", LIMIT = 10000;
+const [port, folder, ...only] = process.argv.slice(2), HOST = "http://127.0.0.1:8765", LIMIT = 10000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let tab = null;
 for (let i = 0; i < 80 && !tab; i++) {
@@ -29,7 +30,7 @@ const send = (name, bytes, ms) => new Promise((done) => {
   if (bytes.length) r.write(bytes);
   setTimeout(() => r.end(), ms);
 });
-const CLEAR = /^failed: (this file is empty|there is no playable|none of the pictures|the video could not be loaded|the live stream ended before|live stream: HTTP 404)|still waiting$/;
+const CLEAR = /^failed: (this file is empty|there is no |the video in this file is |this MP4 file is incomplete|the index of this|none of the pictures|the video could not be loaded|the live stream ended before|live stream: HTTP 404)|still waiting$/;
 const out = [];
 const look = async (name, query) => {
   const t = performance.now();
@@ -43,6 +44,8 @@ const look = async (name, query) => {
   out.push({ case: name, seconds: at, says: text, passed: at !== null && at <= LIMIT / 1000 });
   await call("Page.navigate", { url: "about:blank" });
 };
+for (const f of only) await look(f, `stream=/scratch/${f}&decoder=software`);
+if (only.length) { console.log(JSON.stringify(out)); process.exit(0); }
 const NAMES = ["empty", "random", "page", "sound", "cut"];
 for (const n of NAMES) await look(`file: ${n}`, `stream=/scratch/nothing_${n}.ts&decoder=software`);
 await look("file: missing", "stream=/scratch/nothing_there.ts&decoder=software");

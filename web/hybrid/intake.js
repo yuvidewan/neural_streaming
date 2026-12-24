@@ -318,14 +318,16 @@ export class SoundIntake {
   constructor(make, log = () => {}) {
     Object.assign(this, { make, log });
     this.decoder = null; this.config = null; this.expected = NaN;
+    this.count = NaN;                                 // where the decoder, which counts on from its first frame, is
     this.leaving = null;                              // the flush of the last decoder that was left
     this.counts = { fed: 0, decoder_errors: 0 };
   }
 
   feed(chunk, config, pts) {
     this.counts.fed++;
-    if (this.config !== config || !(Math.abs(pts - this.expected) < 90)) this._leave();
-    this.config = config; this.expected = pts + 92160000 / config.sampleRate;
+    const length = 92160000 / config.sampleRate;
+    if (this.config !== config || !(Math.abs(pts - this.expected) < 90) || !(Math.abs(pts - this.count) < 450)) { this._leave(); this.count = pts; }
+    this.config = config; this.expected = pts + length; this.count += length;
     try {
       if (!this.decoder) {
         let decoder = null;

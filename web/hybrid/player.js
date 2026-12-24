@@ -1,7 +1,7 @@
 // The web player (docs/PLAN_hybrid.md, "What gets built: Receiver"; R12, R18, R19, R20, R22).
 //
-//   player.html?stream=/scratch/x.ts|x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
-//              [&seconds=60][&mode=play|verify][&audio=0][&name=N]
+//   player.html?stream=/scratch/x.mp4|x.ts|x.264[&models=models.json][&fps=30][&delay=3][&decoder=probe]
+//              [&seconds=60][&mode=play|verify][&audio=0][&beeps=1][&name=N]
 //   player.html?live=/live/<name>.ts[&buffer=300][&decoder=software|hardware][&seconds=0][&audio=0]
 //              [&beeps=1][&wait=120][&clock=1][&name=N]
 //   both: [&fail=...] causes a failure on purpose (web/hybrid/plain.js), [&check=1] compares what the
@@ -20,8 +20,9 @@
 // seconds for the stream to start, and `clock=1` compares this machine's clock with the server's
 // before and after the run, to join the two machines' times.
 //
-// Input: MPEG-TS (web/hybrid/ts.js: H.264 + AAC, timestamps from the container, R19) or raw
-// H.264 (Annex B; timestamps made from `fps`). The browser decodes the video (WebCodecs; at
+// Input (web/hybrid/source.js): MP4 (mp4.js) or MPEG-TS (ts.js), both H.264 + AAC with the timestamps of
+// the container (R19), or raw H.264 (Annex B; timestamps made from `fps`). Pictures an MP4 file holds
+// but cuts out are decoded, not shown. The browser decodes the video (WebCodecs; at
 // start-up it decodes the first 30 frames in hardware and in software and keeps the faster,
 // decision 2b). Each access unit's side message (web/hybrid/sei.js) names the model version, the
 // level and the CRC-32 of the decoded frame; a frame without one keeps the last level. What is
@@ -47,9 +48,9 @@
 // how far each frame's draw is from its audio. verify: every frame is filtered, read back and
 // hashed for scripts/hybrid_player_check.py. Results are POSTed to /result?name=N.
 
-import { IntFilter, accessUnits, codecString } from "./filter.js";
-import { readSide, LevelTracker, frameCrc, OFF } from "./sei.js";
-import { isTS } from "./ts.js";
+import { IntFilter, codecString } from "./filter.js";
+import { frameCrc, OFF } from "./sei.js";
+import { loadStream, playable } from "./source.js";
 import { Reader, Intake, Trust, SoundIntake } from "./intake.js";
 import { LiveSound, BeepFinder } from "./livesound.js";
 import { Gpu, PlainScreen, pictureError } from "./plain.js";
@@ -194,48 +195,6 @@ class Models {
   }
 }
 
-const playable = (u) => { if (!u.key) return false; try { return !!codecString(u.data); } catch (e) { return false; } };
-
-// the stream: access units with their places on a 90 kHz clock, and the audio if any
-function loadStream(bytes, fps) {
-  if (!bytes.length) throw new Error("this file is empty");
-  const ts = isTS(bytes);
-  let units = [], audio = [], damage = null;
-  if (ts) {
-    const reader = new Reader();
-    const all = reader.push(bytes).concat(reader.flush());
-    units = all.filter((x) => x.video);
-    audio = all.filter((x) => !x.video && x.pts !== null);
-    const reorders = reader.timeline.reorders;
-    // a picture placed behind later ones was put there by a damaged timestamp
-    let least = Infinity;
-    for (let i = units.length - 1; i >= 0; i--) {
-      const u = units[i];
-      if (!reorders && u.hole) u.damaged = true;
-      if (u.pts > least + (reorders ? 45000 : 0)) u.pts = least;
-      least = Math.min(least, u.pts);
-    }
-    damage = { lost_packets: reader.demux.lost, ...reader.timeline.counts };
-  } else {
-    const tracker = new LevelTracker();
-    units = accessUnits(bytes).map((u, i) => {
-      const own = readSide(u.data);
-      return { ...u, pts: Math.round(i * 90000 / fps), own, tracked: tracker.next(own) };
-    });
-  }
-  const first = units.findIndex(playable);
-  if (first < 0) throw new Error("there is no playable H.264 video in this file");
-  units = units.slice(first);
-  // the time from one frame to the next: the mean, or the usual step where frames are missing
-  const places = units.map((u) => u.pts).sort((a, b) => a - b);
-  const mean = (places[places.length - 1] - places[0]) / (places.length - 1);
-  const usual = places.slice(1).map((p, i) => p - places[i]).filter((d) => d > 0).sort((a, b) => a - b);
-  const step = usual.length ? usual[(usual.length - 1) >> 1] : 90000 / fps;
-  const tick = Math.abs(mean - step) <= 0.02 * step ? mean : step;
-  return { container: ts ? "mpegts" : "annexb", units, audio, audioConfig: audio.length ? audio[0].config : null,
-           codec: codecString(units[0].data), tick, end: places[places.length - 1] + tick, damage };
-}
-
 // AAC frames ({ pts, data }) in, AudioBuffers out: onBuffer(pts, buffer) (WebCodecs AudioDecoder)
 function makeAudioDecoder(ctx, config, onBuffer, onError) {
   const decoder = new AudioDecoder({
@@ -252,7 +211,7 @@ function makeAudioDecoder(ctx, config, onBuffer, onError) {
       data.close();
     },
     error: onError });
-  decoder.configure({ codec: "mp4a.40.2", sampleRate: config.sampleRate, numberOfChannels: config.channels,
+  decoder.configure({ codec: `mp4a.40.${config.objectType || 2}`, sampleRate: config.sampleRate, numberOfChannels: config.channels,
                       description: config.description });
   return decoder;
 }
@@ -291,11 +250,11 @@ async function main() {
   const src = loadStream(new Uint8Array(await res.arrayBuffer()), fps);
   const units = src.units;
   const table = (await (await fetch(q.get("models") || "models.json")).json()).versions;
-  const pts0 = units[0].pts;
+  const pts0 = src.start;
   const tick = src.tick, span = src.end - pts0;                    // one pass of the stream (90 kHz)
   const results = { mode, container: src.container, codec: src.codec, units: units.length,
                     messages: units.filter((x) => x.own).length, audio_frames: src.audio.length,
-                    frame_ticks: tick, damage: src.damage, user_agent: navigator.userAgent, frames: [] };
+                    frame_ticks: tick, damage: src.damage, sound_note: src.note, user_agent: navigator.userAgent, frames: [] };
   const fail = q.get("fail") || "";
   const G = await Gpu.open({ power: q.get("power") || undefined, fail });
   const device = G.device, gpu = G.info;
@@ -317,7 +276,7 @@ async function main() {
   let total = units.length;
   if (mode !== "verify") {
     const ticks = Number(q.get("seconds") || 60) * 90000, passes = Math.floor(ticks / span);
-    total = Math.max(1, passes * units.length + units.filter((u) => u.pts - pts0 < ticks - passes * span - tick / 2).length);
+    total = Math.max(1, passes * units.length + units.filter((u) => u.hidden || u.pts - pts0 < ticks - passes * span - tick / 2).length);
   }
   let next = 0, flushed = false;
   // the next decoded picture, or null at the end
@@ -350,7 +309,7 @@ async function main() {
   let ring = null, ringOf = null;                                  // [RING] output copies, and their picture size
   const drawers = new Map();
   const counts = { filtered: 0, plain: 0, crc_mismatch: 0, unknown_version: 0, late: 0, busy: 0 };
-  // decode, check and filter one frame; returns { row, draw, done }
+  // decode, check and filter one frame; returns { row, draw, done }, or null for one that is not shown
   let last = null;                                                 // the frame taken last
   const process = async ({ frame, unit, broken }) => {
     const { n, own, tracked } = unit;
@@ -368,6 +327,7 @@ async function main() {
     const trusted = trust.picture(unit.key, broken, crcOk, !!own && knows(table, own.version));
     const usable = !!buf && fits(W, H);
     if (usable) last = x;
+    if (unit.hidden) return null;
     const filterOn = !!(G.ok && usable && trusted && tracked && tracked.level !== OFF);
     const row = { i: n, n, pts: unit.pts, broken: broken || undefined, version: tracked ? tracked.version : null, level: tracked ? tracked.level : null,
                   message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
@@ -421,14 +381,15 @@ async function main() {
     return { row, draw, plainly, done: G.finished() };
   };
   const tell = () => status(`${mode}: ${src.container}, ${units.length} access units, ${results.messages} side messages, ` +
-    `${src.audio.length} audio frames, ${G.ok ? gpu.vendor + " " + gpu.architecture : noFilter(G.why)}`);
+    `${src.audio.length} audio frames, ${src.note ? src.note + ", " : ""}${G.ok ? gpu.vendor + " " + gpu.architecture : noFilter(G.why)}`);
   G.onStop = tell;
   tell();
   if (mode === "verify") {
     for (let p = await nextPicture(); p; p = await nextPicture()) {
-      const { row, done } = await process(p);
-      await done;
-      results.frames.push(row);
+      const x = await process(p);
+      if (!x) continue;
+      await x.done;
+      results.frames.push(x.row);
     }
   } else {
     const delayMs = Number(q.get("delay") || 3) * tick / 90;
@@ -439,6 +400,7 @@ async function main() {
       const got = await nextPicture();
       if (!got) break;
       const p = await process(got);
+      if (!p) continue;
       await p.done;
       if (p.draw) p.draw();
     }
@@ -466,15 +428,21 @@ async function main() {
     if (useAudio) {
       try {
         actx = await startAudio(src.audioConfig.sampleRate);
-        audioBufs = await decodeAudio(actx, src.audio);
+        audioBufs = (await decodeAudio(actx, src.audio)).filter((a) => a.pts >= src.soundFrom);
         results.audio = { sample_rate: actx.sampleRate, base_latency_s: actx.baseLatency,
                           output_latency_s: actx.outputLatency, decoded: audioBufs.length };
+        if (q.get("beeps") === "1") {                               // where the test beeps start, from the first picture on
+          const finder = new BeepFinder();
+          for (const a of audioBufs.slice().sort((x, y) => x.pts - y.pts)) finder.push(a.pts - pts0, a.buffer.getChannelData(0), a.buffer.sampleRate);
+          results.audio.beeps = finder.starts;
+        }
       } catch (e) { actx = null; log(`no sound: ${e.message}`); }  // the picture plays without it
     }
     results.visible_at_start = document.visibilityState === "visible";
     results.hidden_during_run = false;
     document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") results.hidden_during_run = true; });
     let got = await nextPicture();
+    while (got && got.unit.hidden) { await process(got); got = await nextPicture(); }
     const ptsStart = got ? got.unit.pts : 0;
     const ptsEnd = ptsOf(total - 1) + tick;
     const t0 = performance.now() + 200;                             // the first slot, 200 ms ahead
@@ -517,6 +485,7 @@ async function main() {
     const offsets = [];
     const inflight = [];
     for (; got; got = await nextPicture()) {
+      if (got.unit.hidden) { await process(got); continue; }
       const T = present(got.unit.pts);
       topUp();
       for (let wait = 1; wait > 0;) {                             // the sound goes on where pictures are missing

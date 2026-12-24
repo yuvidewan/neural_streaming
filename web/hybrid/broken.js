@@ -8,7 +8,7 @@ import { OFF } from "./sei.js";
 import { KINDS, Rng, damage, jump, join } from "./damage.js";
 
 const P = 188;
-const fnv = (b) => { let h = 0x811c9dc5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return `${h >>> 0}:${b.length}`; };
+export const fnv = (b) => { let h = 0x811c9dc5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return `${h >>> 0}:${b.length}`; };
 
 // One stream through reader and decoder. look(frame) -> { crc(), ... }, whatever the caller compares.
 // other: this stream was put in front of or into the main one, so its pictures are not looked up.
@@ -141,11 +141,12 @@ export async function runMany(ref, from, count, env, options = {}, parallel = 1)
     while (next < from + count) {
       const seed = next++;
       let timer = null;
-      const r = await Promise.race([runCase(ref, seed, env, options),
+      const r = await Promise.race([(options.run || runCase)(ref, seed, env, options),
         new Promise((done) => { timer = setTimeout(() => done({ kind: "?", wrong: ["did not finish in 30 s"], counts: {}, late: true }), 30000); })]);
       clearTimeout(timer);
       total.cases++;
       if (r.checked) total.checked++;
+      if (r.refused) total.refused = (total.refused || 0) + 1;
       if (r.late) total.unfinished++;
       const k = total.kinds[r.kind] || (total.kinds[r.kind] = { cases: 0, failed: 0, wrong_shown: 0, wrong_filtered: 0, decoder_errors: 0 });
       k.cases++;

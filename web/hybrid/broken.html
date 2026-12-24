@@ -16,7 +16,9 @@
 // player's reading and recovery code with this browser's real decoder.
 //   broken.html?stream=/scratch/broken_small.ts&other=/scratch/broken_other.ts&from=0&count=1000&name=N
 //              [&decoder=software|hardware][&parallel=8]
+// and pass mark 4 of "MP4 files": stream=/scratch/a.mp4,/scratch/b.mp4
 import { reference, runMany } from "./broken.js";
+import { referenceMP4, runCaseMP4 } from "./broken_mp4.js";
 import { frameCrc } from "./sei.js";
 
 const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
@@ -49,12 +51,13 @@ const env = {
 };
 (async () => {
   const t0 = performance.now(), name = q.get("name") || "broken";
-  const ref = await reference(await load(q.get("stream")), env);
+  const names = q.get("stream").split(","), mp4 = names[0].endsWith(".mp4");
+  const ref = mp4 ? await referenceMP4(await Promise.all(names.map(load)), env) : await reference(await load(names[0]), env);
   const other = q.get("other") ? await load(q.get("other")) : null;
   const count = Number(q.get("count") || 100);
   let shown = 0;
   const progress = (t) => { if (performance.now() - shown > 500) { shown = performance.now(); $("status").textContent = `${t.cases} of ${count} streams, ${t.failures.length} wrong`; } };
-  const r = await runMany(ref, Number(q.get("from") || 0), count, env, { other, progress }, Number(q.get("parallel") || 8));
+  const r = await runMany(ref, Number(q.get("from") || 0), count, env, { other, progress, run: mp4 ? runCaseMP4 : null }, Number(q.get("parallel") || 8));
   const report = { ...r, from: Number(q.get("from") || 0), decoder: env.config.hardwareAcceleration, units: ref.units.length, sounds: ref.sounds,
                    filtered: ref.pictures.filter((p) => p.filtered).length, errors, seconds: (performance.now() - t0) / 1000, user_agent: navigator.userAgent };
   $("log").textContent = JSON.stringify(report, null, 1);

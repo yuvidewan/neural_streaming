@@ -391,8 +391,8 @@ def cmd_verdict(args) -> int:
 
 
 def cmd_mux(args) -> int:
-    """A sent stream (raw H.264, side messages in it) into MPEG-TS (R19): the video copied as it
-    is, timestamps generated at the frame rate, optional audio (`beeps`: 1 kHz for 50 ms at every
+    """A sent stream (raw H.264, side messages in it) into MPEG-TS, or into MP4 with its index in
+    front if the output's name ends in .mp4 (R19): the video copied as it is, timestamps generated at the frame rate, optional audio (`beeps`: 1 kHz for 50 ms at every
     whole second, the stream's length; or an audio file) as AAC. Checks that every side message
     survives the round trip."""
     from nvc.hybrid import sei
@@ -414,7 +414,7 @@ def cmd_mux(args) -> int:
     cmd += ["-map", "0:v", "-c:v", "copy"]
     if audio:
         cmd += ["-map", "1:a", "-c:a", "aac", "-b:a", "96k"]
-    cmd += ["-f", "mpegts", str(args.out)]
+    cmd += [*(["-f", "mp4", "-movflags", "+faststart"] if args.out.suffix.lower() == ".mp4" else ["-f", "mpegts"]), str(args.out)]
     subprocess.run(cmd, check=True)
     alone.unlink()
     back = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(args.out), "-map", "0:v",
