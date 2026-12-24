@@ -35,7 +35,11 @@ export async function play(bytes, env, rng, live = false) {
       if (x.hole) x.damaged = true;
       units.push(x);
       while (!intake.room()) {
-        if (!intake.pictures.length) await new Promise((r) => { wake = r; setTimeout(notify, 50); });
+        if (!intake.pictures.length) {
+          let timer = null;
+          await new Promise((r) => { wake = r; timer = setTimeout(notify, 50); });
+          clearTimeout(timer);
+        }
         await take();
         intake.check();
       }
@@ -166,6 +170,9 @@ export async function runMany(ref, from, count, env, options = {}, parallel = 1)
       total.held = Math.max(total.held, r.held || 0);
       if (r.wrong.length) { k.failed++; if (total.failures.length < 200) total.failures.push({ seed, kind: r.kind, wrong: r.wrong }); }
       if (options.progress) options.progress(total);
+      // a pretended decoder answers without ever letting the event loop turn: then no timer ends, and what
+      // they hold piled up to 6 GB in 25,000 cases (it brought the machine down, 2026-12-24)
+      if (total.cases % 20 === 0) await new Promise((r) => setTimeout(r, 0));
     }
   };
   await Promise.all(Array.from({ length: parallel }, worker));

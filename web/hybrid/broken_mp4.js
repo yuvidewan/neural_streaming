@@ -28,7 +28,11 @@ async function play(src, env) {
   };
   for (const u of src.units) {
     while (!intake.room()) {
-      if (!intake.pictures.length) await new Promise((r) => { wake = r; setTimeout(notify, 50); });
+      if (!intake.pictures.length) {
+        let timer = null;
+        await new Promise((r) => { wake = r; timer = setTimeout(notify, 50); });
+        clearTimeout(timer);
+      }
       await take();
       intake.check();
     }

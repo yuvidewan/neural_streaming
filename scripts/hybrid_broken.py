@@ -13,6 +13,9 @@
     python scripts/hybrid_broken.py relay COUNT SEED                      # pass mark 5: the relay's reader
     python scripts/hybrid_broken.py messages COUNT SEED  # docs/PLAN_more_savings.md, step 2b, pass mark 4:
         damaged side messages through the sender's and the player's reader, which must say the same
+    python scripts/hybrid_broken.py streams STREAM.ts COUNT SEED OUT.json     # damaged copies of a short stream in
+        C:/hybrid_scratch/web under Node (web/hybrid/broken_node.mjs): short processes, eight at a time, which
+        all stop if the machine's memory gets short
     python scripts/hybrid_broken.py judge OUT.json web_NAME.json [...]    # pass mark 3, live and file
 
 `long` records 116 s of the live sender first (1280x720, 30 frames/s, light v2), unless broken_live.264
@@ -359,6 +362,56 @@ def judge(r: dict, plan: dict, start_ms: float) -> dict:
             "gpu": r.get("gpu"), "no_filter": r.get("no_filter"), "after": out}
 
 
+def streams(name: str, count: int, seed: int, out: Path, parallel: int = 8, each: int = 2100) -> dict:
+    """`count` damaged streams (rounded up to whole processes) from case number `seed` on; the sum of all reports."""
+    import psutil
+    starts, running, reports, started = list(range(seed, seed + count, each)), {}, [], time.time()
+    head = {"stream": name, "seeds": [seed, starts[-1] + each]}
+    try:
+        while starts or running:
+            if psutil.virtual_memory().available < 2 << 30:
+                raise MemoryError(f"less than 2 GB free after {len(reports)} of {len(reports) + len(running) + len(starts)} processes")
+            while starts and len(running) < parallel:
+                at = starts.pop(0)
+                part = out.with_name(f"{out.stem}_part_{at}.json")
+                with part.open("wb") as f:
+                    running[at] = (part, subprocess.Popen(["node", "web/hybrid/broken_node.mjs", str(SCRATCH / name), str(at), str(each),
+                                                           str(SCRATCH / "broken_other.ts")], stdout=f))
+            time.sleep(0.5)
+            for at, (part, p) in list(running.items()):
+                if p.poll() is None:
+                    continue
+                del running[at]
+                if p.returncode:
+                    raise RuntimeError(f"the cases from {at} on ended with {p.returncode}")
+                reports.append(json.loads(part.read_text(encoding="utf-8")))
+                part.unlink()
+                bad = sum(len(r[k]["failures"]) for r in reports for k in ("exact", "picky", "failing"))
+                print(f"{len(reports) * each} streams, {bad} failures, {time.time() - started:.0f} s, "
+                      f"{psutil.virtual_memory().available >> 20} MB free", flush=True)
+    finally:
+        for part, p in running.values():
+            p.kill()
+            p.wait()
+            part.unlink()
+    total: dict = {}
+    for r in reports:
+        for part in ("exact", "picky", "failing"):
+            t = total.setdefault(part, {})
+            for k, v in r[part].items():
+                if k == "held":
+                    t[k] = max(t.get(k, 0), v)
+                elif k == "kinds":
+                    for kind, x in v.items():
+                        y = t.setdefault(k, {}).setdefault(kind, dict.fromkeys(x, 0))
+                        for a in x:
+                            y[a] += x[a]
+                else:
+                    t[k] = t[k] + v if k in t else v
+    out.write_text(json.dumps({**head, **total}, indent=1), encoding="utf-8")
+    return total
+
+
 def main() -> int:
     what = sys.argv[1] if len(sys.argv) > 1 else ""
     if what == "small":
@@ -379,6 +432,11 @@ def main() -> int:
         got = messages(int(sys.argv[2]), int(sys.argv[3]))
         print(json.dumps(got))
         return 1 if got["exceptions"] or got["differ"] else 0
+    elif what == "streams" and len(sys.argv) == 6:
+        got = streams(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), Path(sys.argv[5]))
+        for part, r in got.items():
+            print(part, json.dumps({k: v for k, v in r.items() if k != "kinds"}))
+        return 1 if any(r["failures"] or r["unfinished"] for r in got.values()) else 0
     elif what == "judge" and len(sys.argv) > 3:
         plan, start = json.loads(PLAN.read_text()), json.loads(SENT.read_text())["start_ms"]
         got = {Path(p).stem.removeprefix("web_"): judge(json.loads(Path(p).read_text(encoding="utf-8")), plan, start) for p in sys.argv[3:]}
