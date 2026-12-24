@@ -59,3 +59,14 @@ def test_every_shipped_filter_has_its_level_map_for_the_live_encoder():
     for name in {*hl.SHIPPED.values(), "light"}:
         path = ROOT / "configs" / f"hybrid_v2_map_{name}_{hl.MAP_BASE['nvenc_cbr']}.json"
         assert len(hl.sender.load_map(path)) > 0, path
+
+
+def test_the_player_counts_corrections_as_the_sender_does():
+    """docs/PLAN_more_savings.md, step 2b: the shipped filters take corrections, in the same units."""
+    versions = json.loads((WEB / "models.json").read_text(encoding="utf-8"))["versions"]
+    taking = {v["folder"]: v["units"] for v in versions.values() if "units" in v}
+    assert set(taking) == {"model_pilot_fix", "model_full_fix", "model_light"}
+    for folder, units in taking.items():
+        config = json.loads((ROOT / "configs" / f"hybrid_correction_{folder.removeprefix('model_')}.json").read_text(encoding="utf-8"))
+        meta = json.loads((WEB / folder / "filter.json").read_text(encoding="utf-8"))
+        assert units == config["units"] and len(units) == 4 * meta["layers"][-1]["in_words"] + 1

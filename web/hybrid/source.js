@@ -3,7 +3,7 @@
 // H.264. Throws only with a message for the viewer.
 
 import { accessUnits, codecString } from "./filter.js";
-import { readSide, LevelTracker } from "./sei.js";
+import { LevelTracker } from "./sei.js";
 import { isTS } from "./ts.js";
 import { isMP4, readMP4 } from "./mp4.js";
 import { Reader } from "./intake.js";
@@ -20,7 +20,7 @@ function fromTS(bytes) {
 
 const withSide = (units) => {
   const tracker = new LevelTracker();
-  return units.map((u) => { const own = readSide(u.data); return { ...u, own, tracked: tracker.next(own) }; });
+  return units.map((u) => ({ ...u, ...tracker.read(u.data, u.key) }));
 };
 
 function fromMP4(bytes) {

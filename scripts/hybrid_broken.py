@@ -1,6 +1,7 @@
 """Broken streams (docs/PLAN_hybrid.md, 2026-12-24, R20): make the damaged streams, send them, judge.
 
-    python scripts/hybrid_broken.py small      # broken_small.ts, broken_other.ts for web/hybrid/broken.html
+    python scripts/hybrid_broken.py small      # broken_small.ts, broken_other.ts and broken_corrections.ts (with
+        corrections: docs/PLAN_more_savings.md, step 2b) for web/hybrid/broken.html
     python scripts/hybrid_broken.py long [SEED]       # broken_720p.ts: 14 kinds of damage, 5 s undamaged between them
     python scripts/hybrid_broken.py send       # sends it to the relay as a live sender would, for
         player.html?live=/live/broken.ts&wait=60&seconds=100&name=broken_live_...
@@ -10,6 +11,8 @@
         hybrid_plain_check.py --working judge its reports
     python scripts/hybrid_broken.py nothing OUT.json     # pass mark 4 in Chrome: videos with nothing playable
     python scripts/hybrid_broken.py relay COUNT SEED                      # pass mark 5: the relay's reader
+    python scripts/hybrid_broken.py messages COUNT SEED  # docs/PLAN_more_savings.md, step 2b, pass mark 4:
+        damaged side messages through the sender's and the player's reader, which must say the same
     python scripts/hybrid_broken.py judge OUT.json web_NAME.json [...]    # pass mark 3, live and file
 
 `long` records 116 s of the live sender first (1280x720, 30 frames/s, light v2), unless broken_live.264
@@ -46,21 +49,50 @@ LATE_MS, NEAR_MS, NEAR_SHARE = 33.4, 7.0, 0.95       # as in hybrid_plain_check.
 PICTURE_S, SOUND_S = 1.5, 1.0                        # a keyframe interval plus 0.5 s; the sound
 
 
-def small(out: Path, w: int, h: int, frames: int, version: int, gop: int = 15) -> None:
+class Corrections:
+    """Side messages with corrections (docs/PLAN_more_savings.md, step 2b), as a sender's could be: two
+    new ones in 15 frames, again with every keyframe, some frames without it, 15 frames without any."""
+
+    def __init__(self, version: int, features: int = 32, seed: int = 1) -> None:
+        self.version, self.features, self.rng = version, features, np.random.default_rng(seed)
+        self.number, self.data, self.last = 0, b"", None
+
+    def __call__(self, i: int, key: bool, level: int, crc: int) -> bytes | None:
+        from nvc.hybrid import correction as co
+        new = i % 15 in (3, 8) and i // 15 != 2
+        if new:
+            q = np.zeros((self.features + 1, 24), np.int64)
+            some = self.rng.random(q.shape) < 0.05
+            q[some] = self.rng.integers(-9, 10, int(some.sum()))
+            self.number, self.data = self.number % 127 + 1, co.encode(q, int(self.rng.integers(0, 12)))
+        elif key and i // 15 == 2:
+            self.data = b""
+        uses = bool(self.data) and level != sei.OFF and i % 7 != 3
+        state = (level, uses, self.number if uses else 0)
+        if not (key or new or state != self.last):
+            return None
+        self.last = state
+        data = self.data if key or new else b""
+        return co.message(self.version, level, crc, self.number if uses else self.number + sei.LATER if data else 0, data)
+
+
+def small(out: Path, w: int, h: int, frames: int, version: int, gop: int = 15, corrections: bool = False,
+          source: tuple = ("-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", "640x360", "-r", "30", "-i", str(CLIP))) -> None:
     """A real clip encoded like the live sender's (no B-frames, a keyframe every 0.5 s), with true side
     messages (the CRC of each decoded picture; levels that change, some of them "off") and sound."""
-    es = subprocess.run([*FFMPEG, "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", "640x360", "-r", "30", "-i", str(CLIP),
-                         "-frames:v", str(frames), "-vf", f"scale={w}:{h}", "-c:v", "libx264", "-preset", "veryfast",
+    es = subprocess.run([*FFMPEG, *source, "-pix_fmt", "yuv420p", "-frames:v", str(frames), "-vf", f"scale={w}:{h}", "-c:v", "libx264", "-preset", "veryfast",
                          "-tune", "zerolatency", "-g", str(gop), "-crf", "12", "-f", "h264", "-"], capture_output=True, check=True).stdout
     yuv = subprocess.run([*FFMPEG, "-f", "h264", "-i", "-", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"],
                          input=es, capture_output=True, check=True).stdout
     size, ys, cs = w * h * 3 // 2, w * h, w * h // 4
-    split, sched, aus = sei.AccessUnitSplitter(), sei.SideSchedule(), []
+    split, sched, aus, corrected = sei.AccessUnitSplitter(), sei.SideSchedule(), [], Corrections(version)
     for i, au in enumerate(split.feed(es) + split.flush()):
         level = [4, 4, 9, 9, 9, 9, 15, 2][i // 3 % 8]
-        if sched.due(sei.is_idr(au), level):
-            f = np.frombuffer(yuv, np.uint8, size, i * size)
-            au = sei.insert(au, sei.sei_nal(version, level, sei.frame_crc(f[:ys], f[ys:ys + cs], f[ys + cs:])))
+        f, key = np.frombuffer(yuv, np.uint8, size, i * size), sei.is_idr(au)
+        crc = sei.frame_crc(f[:ys], f[ys:ys + cs], f[ys + cs:])
+        msg = (corrected(i, key, level, crc) if corrections else sei.sei_nal(version, level, crc) if sched.due(key, level) else None)
+        if msg is not None:
+            au = sei.insert(au, msg)
         aus.append(au)
     if len(aus) != frames:
         raise RuntimeError(f"{len(aus)} pictures, not {frames}")
@@ -172,6 +204,80 @@ def relay(count: int, seed: int, ts: bytes) -> dict:
     return {"inputs": count, "seed": seed, "with_keyframes": with_keyframes}
 
 
+def message_units(count: int, seed: int):
+    """`count` access units (keyframe or not, bytes) of a stream with corrections, most of them damaged."""
+    from nvc.hybrid.correction import message
+    rng = random.Random(seed)
+    number, version = 1, 9
+    for i in range(count):
+        key = rng.random() < 0.1
+        head = rng.choice((b"", sei.START + b"\x09\xf0")) + (sei.START + b"\x67" + rng.randbytes(12).replace(b"\0", b"a") if key else b"")
+        au = head + sei.START + (b"\x65" if key else b"\x41") + rng.randbytes(rng.randrange(20, 300)).replace(b"\0", b"b")
+        if rng.random() < 0.15:
+            yield key, au
+            continue
+        data = b""
+        if rng.random() < 0.4:
+            number = number % 127 + 1
+            data = bytes(rng.choice((0, 0, 1, rng.randrange(256))) for _ in range(rng.choice((1, 40, 300, 300, 4096 + rng.randrange(2)))))
+        if rng.random() < 0.05:
+            version = rng.randrange(16)
+        ident = rng.choice((number, number, number, number + 128, 0, rng.randrange(256)))
+        msg = message(version, rng.randrange(16), rng.randrange(1 << 32), ident, data) if rng.random() < 0.9 \
+            else sei.sei_nal(version, rng.randrange(16), rng.randrange(1 << 32))
+        b = bytearray(sei.insert(au, msg))
+        at, kind = b.index(msg), rng.randrange(14)            # 7 and more: undamaged
+        for _ in range(rng.choice((1, 1, 2, 5)) if kind < 7 else 0):
+            k = min(len(b) - 1, at + rng.randrange(len(msg)) if rng.random() < 0.5 else at + rng.randrange(40))
+            if kind == 0:
+                b[k] ^= 1 << rng.randrange(8)
+            elif kind == 1:
+                b[k] = rng.randrange(256)
+            elif kind == 2:
+                b[k:k + 8] = rng.randbytes(8)
+            elif kind == 3:
+                del b[k:k + rng.randrange(1, 12)]
+            elif kind == 4:
+                b[k:k] = rng.randbytes(rng.randrange(1, 12))
+            elif kind == 5:
+                b[k:k] = b"\0" * rng.randrange(1, 4)
+            else:                                            # cut off
+                del b[max(k, 1):at + len(msg)]
+        yield key, bytes(b)
+
+
+def messages(count: int, seed: int) -> dict:
+    import tempfile
+    import zlib
+    units, lines, tracker = bytearray(), [], sei.Tracker()
+    got = {"units": count, "seed": seed, "exceptions": 0, "damaged": 0, "with_correction": 0, "unknown": 0}
+
+    def text(d: bytes) -> str:
+        return f"{len(d)}:{zlib.crc32(d)}"
+    for key, au in message_units(count, seed):
+        units += bytes([key]) + len(au).to_bytes(4, "big") + au
+        try:
+            s = sei.read_side(au)
+            t = tracker.next(s, key)
+        except Exception as err:  # noqa: BLE001
+            got["exceptions"] += 1
+            lines.append(f"threw {err!r}")
+            continue
+        got["damaged"] += s is sei.DAMAGED
+        got["with_correction"] += t is not None and bool(t.data)
+        got["unknown"] += t is not None and t.unknown
+        lines.append(("none" if s is None else "damaged" if s is sei.DAMAGED else f"{s.version} {s.level} {s.crc} {s.ident} {text(s.data)}")
+                     + " | " + ("none" if t is None else f"{t.version} {t.level} {t.ident} {text(t.data)} {int(t.unknown)}"))
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "units.bin"
+        path.write_bytes(units)
+        js = subprocess.run(["node", str(Path(__file__).resolve().parents[1] / "web" / "hybrid" / "messages_node.mjs"), str(path)],
+                            capture_output=True, text=True, check=True).stdout.split("\n")
+    got["exceptions"] += sum(x.startswith("threw") for x in js)
+    wrong = [(i, a, b) for i, (a, b) in enumerate(zip(lines, js)) if a != b]
+    return got | {"differ": len(wrong) + abs(len(lines) - len(js)), "first": wrong[:3]}
+
+
 def chrome(pages: dict[str, str], chip: str = "rtx", senders: tuple = ()) -> bool:
     """Opens each page (name -> query) in Chrome on that chip, one after the other, with its sound on the
     laptop's speakers; every one must post its report. `senders` are started 8 s after the first."""
@@ -258,6 +364,7 @@ def main() -> int:
     if what == "small":
         small(SCRATCH / "broken_small.ts", 320, 180, 75, 2)
         small(SCRATCH / "broken_other.ts", 256, 144, 20, 2)
+        small(SCRATCH / "broken_corrections.ts", 320, 180, 75, 2, corrections=True)
     elif what == "long":
         long(*sys.argv[2:3])
     elif what in ("damaged", "undamaged") and len(sys.argv) == 4 and sys.argv[3] in ("rtx", "intel"):
@@ -268,6 +375,10 @@ def main() -> int:
         send()
     elif what == "relay" and len(sys.argv) == 4:
         print(json.dumps(relay(int(sys.argv[2]), int(sys.argv[3]), (SCRATCH / "broken_small.ts").read_bytes())))
+    elif what == "messages" and len(sys.argv) == 4:
+        got = messages(int(sys.argv[2]), int(sys.argv[3]))
+        print(json.dumps(got))
+        return 1 if got["exceptions"] or got["differ"] else 0
     elif what == "judge" and len(sys.argv) > 3:
         plan, start = json.loads(PLAN.read_text()), json.loads(SENT.read_text())["start_ms"]
         got = {Path(p).stem.removeprefix("web_"): judge(json.loads(Path(p).read_text(encoding="utf-8")), plan, start) for p in sys.argv[3:]}

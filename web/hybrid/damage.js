@@ -92,6 +92,40 @@ export const KINDS = {
   } },
 };
 
+// Damage that hits only our side messages (docs/PLAN_more_savings.md, step 2b), inside MPEG-TS packets whose
+// headers stay whole, so nothing else shows it. Found by the first 8 bytes of the UUID (sei.js).
+const MARK = [0x32, 0x80, 0x87, 0x66, 0x46, 0x99, 0x4a, 0x86];
+KINDS.messages = { f: (b, r) => {
+  const o = b.slice(), at = [];
+  for (let i = 0; i + 8 <= b.length; i++) if (b[i] === MARK[0] && MARK.every((v, k) => b[i + k] === v)) at.push(i);
+  // the k-th byte from a message's UUID on (before it: negative), over the headers of its packets
+  const place = (i, k) => {
+    const start = P * Math.floor(i / P);
+    if (k < 0 || i + k < start + P) return Math.max(start + 4, i + k);
+    let left = i + k - start - P;
+    for (let p = start + P; p < b.length; p += P) {
+      if (pidOf(b, p) !== pidOf(b, start) || (b[p + 1] & 0x40)) continue;       // another stream's, or a new picture's
+      const head = p + 4 + (b[p + 3] & 0x20 ? 1 + b[p + 4] : 0);
+      if (head + left < p + P) return head + left;
+      left -= p + P - head;
+    }
+    return start + P - 1;
+  };
+  for (const i of at) {
+    if (r.next() < 0.4) continue;
+    const kind = r.below(6), k = r.below(3) ? r.below(26) : r.below(420) - 8;    // the UUID and the numbers, or the rest, too
+    if (kind < 2) for (let n = 0; n <= r.below(3); n++) o[place(i, k + r.below(4))] ^= 1 << r.below(8);
+    else if (kind === 2) for (let n = 0; n < 1 + r.below(8); n++) o[place(i, k + n)] = r.below(256);
+    else if (kind === 3) o[place(i, 21)] = r.below(256);                         // the correction's number
+    else if (kind === 4) o[place(i, 16)] = r.below(256);                         // the version and the level
+    else {                                                                      // another message's numbers
+      const j = at[r.below(at.length)];
+      for (let n = 16; n < 26; n++) o[place(i, n)] = b[place(j, n)];
+    }
+  }
+  return o;
+} };
+
 // `bytes` with packets [from, to) replaced as `kind` says. `until`: where undamaged data goes on.
 export function damage(bytes, kind, rng, from, to) {
   const a = from * P, b = Math.min(to * P, bytes.length);

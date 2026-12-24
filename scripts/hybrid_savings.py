@@ -9,6 +9,7 @@ bytes of every side message. Commands:
   units    typical feature sizes of a filter, from the 13 map-fitting clips (never development video)
   cut      the joined clip with a scene cut, and its plain streams
   score    one filter, base and set (resumes; finished points are kept)
+  stream   one plain stream with the corrected arm's messages in it, for the player
   verdict  the bars of steps 1 and 2a
 """
 
@@ -261,6 +262,24 @@ def check_today(result: dict, stored: dict | None) -> str:
     return f"same as stored ({db:.1e} dB, {by:+d} B)"
 
 
+def cmd_stream(args) -> int:
+    """One of the plain streams with the scorer's own messages in it, as a player would get it."""
+    model = SHIPPED[args.set]
+    v = next(x for x in e.videos(args.set) if args.video in x.name)
+    anchor = next(a for a in anchors(args.set)[v.name][args.base] if a["value"] == args.value)
+    pt = Point(args.set, v, args.base, anchor)
+    r = score_point(SplitFilter(load_tables(e.models_dir(model) / "int_tables.npz"), torch.device("cuda")), e.MODELS[model],
+                    map_for(model, args.base), np.array(e.read_json(units_path(model))["units"]), v,
+                    fair.split_planes(fair.read_yuv(v), v.width, v.height), pt, False)
+    splitter = sei.AccessUnitSplitter()
+    units = [*splitter.feed(pt.stream), *splitter.flush()]
+    args.out.write_bytes(b"".join(au if m is None else sei.insert(au, m) for au, m in zip(units, r["messages"], strict=True)))
+    used = sum(s != OFF and bool(s & co.CORRECTED) for s in r["corrected"]["state"])
+    print(f"{args.out}: {v.name} {args.base} {args.value}, {v.width}x{v.height}, {v.frames} frames, {used} of them corrected, "
+          f"{sum(p.slice_type == 'B' for p in pt.pics)} B-frames")
+    return 0
+
+
 def cmd_score(args) -> int:
     dev = torch.device("cuda")
     part, parts = args.part
@@ -372,6 +391,12 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("units", "cut", "verdict"):
         sub.add_parser(name)
+    s = sub.add_parser("stream")
+    s.add_argument("--set", choices=sorted(SHIPPED), required=True)
+    s.add_argument("--base", choices=[*BASES, VISUAL], required=True)
+    s.add_argument("--video", required=True)
+    s.add_argument("--value", type=int, required=True)
+    s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("score")
     s.add_argument("--set", choices=sorted(SHIPPED))
     s.add_argument("--base", choices=[*BASES, VISUAL], default="x264_lowdelay")
@@ -382,7 +407,7 @@ def main() -> int:
     s.add_argument("--part", type=lambda x: tuple(int(k) for k in x.split("/")), default=(0, 1),
                    help="k/n: every n-th setting from the k-th, for n processes at once")
     args = ap.parse_args()
-    return {"units": cmd_units, "cut": cmd_cut, "score": cmd_score, "verdict": cmd_verdict}[args.cmd](args)
+    return {"units": cmd_units, "cut": cmd_cut, "stream": cmd_stream, "score": cmd_score, "verdict": cmd_verdict}[args.cmd](args)
 
 
 if __name__ == "__main__":

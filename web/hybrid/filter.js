@@ -10,6 +10,8 @@
 // Input: one 8-bit 4:2:0 frame as bytes (I420, or NV12 with interleaved chroma).
 // Output: the filtered I420 frame in a storage buffer (and optionally drawn to a canvas).
 
+import { decode, fold } from "./correction.js";
+
 const FRAC = 8;
 
 // Blocked convolution: a workgroup covers TW x TH low-resolution positions; each thread
@@ -357,8 +359,9 @@ export class IntFilter {
     this.tile = [TW, TH];
     this.meta = meta;
     this.kind = meta.config.up ? "up" : meta.config.temporal ? "temporal" : "filter";
+    this.usage = this.uniformWeights ? GPUBufferUsage.UNIFORM : GPUBufferUsage.STORAGE;
     this.layers = meta.layers.map((L) => {
-      const wts = this.buffer(reorderWeights(new Uint32Array(bin, L.w_offset, L.w_words), L.out_ch, L.in_words), this.uniformWeights ? GPUBufferUsage.UNIFORM : GPUBufferUsage.STORAGE);
+      const wts = this.buffer(reorderWeights(new Uint32Array(bin, L.w_offset, L.w_words), L.out_ch, L.in_words), this.usage);
       const qp = this.buffer(new Int32Array(bin, L.q_offset, L.q_words), GPUBufferUsage.STORAGE);
       const module = device.createShaderModule({ code: convShader(L.in_words, L.out_ch, L.mode, this.uniformWeights) });
       const pipeline = device.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } });
@@ -370,6 +373,26 @@ export class IntFilter {
     this.compose = mk(this.kind === "up" ? UP_COMPOSE_SHADER : COMPOSE_SHADER);
     if (this.kind === "temporal") this.shift = mk(SHIFT_SHADER);
     this.size = null;
+    // corrections of the last layer (`fits`, `setLevel`): a second set of its weights and multipliers
+    this.units = options.units || null;                 // whole numbers, one per feature and the constant
+    if (this.units) {
+      const L = meta.layers[meta.layers.length - 1];
+      this.tail = { w: new Int8Array(bin, L.w_offset, 4 * L.w_words), qp: new Int32Array(bin, L.q_offset, L.q_words),
+                    wts: this.buffer(new Uint32Array(L.w_words), this.usage), qpb: this.buffer(new Int32Array(L.q_words), GPUBufferUsage.STORAGE) };
+    }
+    this.folded = { data: null, layer: null };          // the correction asked for last, and its layer
+    this.loaded = null;                                 // the correction in the second set
+    this.corrected = false;                             // the next frame uses it
+  }
+
+  // Whether the filter can use this coded correction (null: none, always)
+  fits(data) {
+    if (!data) return true;
+    if (this.folded.data !== data) {
+      this.folded = { data, layer: null };
+      try { if (this.units) this.folded.layer = fold(this.tail.w, this.tail.qp, decode(data, this.units.length - 1), this.units); } catch (e) { /* not for this filter */ }
+    }
+    return this.folded.layer !== null;
   }
 
   buffer(array, usage) {
@@ -435,13 +458,24 @@ export class IntFilter {
         hcur = next;
       } else entries = [cur, L.wts, L.qp, dst, this.dims[i]];
       const g = bg(L.pipeline, entries);
+      if (L.mode === "tail" && this.units) this.tailBG = bg(L.pipeline, [cur, this.tail.wts, this.tail.qpb, dst, this.dims[i]]);
       cur = dst;
       return g;
     });
     this.composeBG = bg(this.compose, [this.pix, this.corr, this.out, this.frameU]);
   }
 
-  setLevel(level) {
+  // For the next frames: the level, and the coded correction of the last layer if there is one (`fits`).
+  // Work already submitted keeps the weights it had.
+  setLevel(level, data = null) {
+    if (data && !this.fits(data)) throw new Error("this correction does not fit the filter");
+    if (data && this.loaded !== data) {
+      const { w, qp } = this.folded.layer, L = this.layers[this.layers.length - 1];
+      this.device.queue.writeBuffer(this.tail.wts, 0, reorderWeights(new Uint32Array(w.buffer), L.out_ch, L.in_words));
+      this.device.queue.writeBuffer(this.tail.qpb, 0, qp);
+      this.loaded = data;
+    }
+    this.corrected = data !== null;
     this.meta.layers.forEach((L, i) => {
       if (L.levels > 1) this.device.queue.writeBuffer(this.dims[i], 8, new Uint32Array([level]));
     });
@@ -471,7 +505,7 @@ export class IntFilter {
     if (!off) {
       this.layers.forEach((L, i) => {
         pass.setPipeline(L.pipeline);
-        pass.setBindGroup(0, this.layerBGs[i]);
+        pass.setBindGroup(0, this.corrected && L.mode === "tail" ? this.tailBG : this.layerBGs[i]);
         pass.dispatchWorkgroups(Math.ceil(this.lw / this.tile[0]), Math.ceil(this.lh / this.tile[1]));
       });
     }

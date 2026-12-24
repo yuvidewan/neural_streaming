@@ -1,23 +1,26 @@
 {
- "note": "docs/PLAN_hybrid.md R22: the SEI message's 4-bit model version -> the player's model files; every released model stays",
+ "note": "docs/PLAN_hybrid.md R22: the SEI message's 4-bit model version -> the player's model files; every released model stays. units: what a correction of the last layer is counted in (configs/hybrid_correction_*.json, step 2b); a filter without them takes none",
  "versions": {
   "9": {
    "folder": "model_pilot_fix",
    "name": "pilot_fix (camera above 720 lines)",
    "sha256": "8ca58b8d46a910e495c104ff0e239d4cefc40e78cf47562be7ee8190d68035f2",
-   "channels": 48
+   "channels": 48,
+   "units": [272, 219, 1352, 311, 78, 359, 3401, 292, 254, 301, 574, 266, 285, 89, 245, 333, 80, 741, 273, 288, 342, 319, 329, 143, 215, 104, 134, 872, 219, 243, 259, 353, 481, 418, 109, 391, 235, 92, 248, 312, 305, 266, 234, 531, 89, 233, 275, 148, 1024]
   },
   "8": {
    "folder": "model_full_fix",
    "name": "full_fix (screen and animation above 720 lines)",
    "sha256": "f042d3b09f24f651eaaf66449bcc0bf7bb8ac9dcbee1c97db719d67a51a274e7",
-   "channels": 48
+   "channels": 48,
+   "units": [197, 238, 728, 1295, 4349, 502, 4145, 210, 222, 6655, 1080, 2830, 8192, 372, 335, 625, 2229, 181, 2475, 967, 5000, 399, 560, 804, 295, 298, 141, 231, 8192, 184, 8192, 205, 259, 1888, 5702, 352, 4445, 204, 3406, 317, 279, 327, 1331, 235, 4735, 8192, 8192, 8192, 1024]
   },
   "2": {
    "folder": "model_light",
    "name": "light v2 (720 lines or less)",
    "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
-   "channels": 32
+   "channels": 32,
+   "units": [909, 582, 8192, 7787, 4995, 5025, 1536, 929, 629, 665, 4353, 8192, 1286, 559, 5182, 8192, 8192, 717, 4618, 2020, 552, 8192, 6252, 8192, 6087, 785, 4622, 497, 697, 610, 719, 3006, 1024]
   },
   "6": {
    "folder": "model",

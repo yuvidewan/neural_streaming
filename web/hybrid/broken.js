@@ -4,11 +4,13 @@
 // under Node (tests/test_hybrid_broken.py). Everything is repeatable from the case's number.
 
 import { Reader, Intake, Trust } from "./intake.js";
-import { OFF } from "./sei.js";
+import { OFF, nalUnits } from "./sei.js";
 import { KINDS, Rng, damage, jump, join } from "./damage.js";
 
 const P = 188;
 export const fnv = (b) => { let h = 0x811c9dc5; for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return `${h >>> 0}:${b.length}`; };
+// a unit without its SEI messages, which no decoder looks at: what decides its picture
+const pictureOf = (data) => fnv(join(nalUnits(data).filter((n) => (n[0] & 0x1f) !== 6)));
 
 // One stream through reader and decoder. look(frame) -> { crc(), ... }, whatever the caller compares.
 // other: this stream was put in front of or into the main one, so its pictures are not looked up.
@@ -59,7 +61,7 @@ export async function play(bytes, env, rng, live = false) {
 // The undamaged stream's units and pictures, to compare with
 export async function reference(bytes, env) {
   const r = await play(bytes, env, new Rng(1));
-  const index = new Map(r.units.map((u, i) => [fnv(u.data), i]));
+  const index = new Map(r.units.map((u, i) => [pictureOf(u.data), i]));
   if (index.size !== r.units.length || r.pictures.length !== r.units.length) throw new Error("not a usable test stream");
   if (r.pictures.some((p, i) => p.unit !== r.units[i] || p.broken || (p.crcOk === false))) throw new Error("the undamaged stream does not play");
   return { bytes, index, units: r.units, pictures: r.pictures, packets: bytes.length / P, sounds: r.sounds.length };
@@ -107,16 +109,23 @@ export async function runCase(ref, seed, env, { strict = true, other = null } = 
   const c = makeCase(ref, seed, other), wrong = [];
   let r = null;
   try { r = await play(c.bytes, env, c.rng); } catch (e) { return { kind: c.kind, wrong: [`threw ${e.message} ${e.stack}`], counts: {} }; }
-  let wrongFiltered = 0, wrongShown = 0;
+  let wrongFiltered = 0, wrongShown = 0, corrected = 0, wrongCorrection = 0;
   const seen = new Map();
   for (const p of r.pictures) {
-    const i = ref.index.get(fnv(p.unit.data));
+    const i = ref.index.get(pictureOf(p.unit.data));
     const same = i !== undefined && env.same(p.seen, ref.pictures[i].seen);
     if (i !== undefined) seen.set(i, { p, same });
     if (i === undefined && c.kind === "size" && !p.broken && p.crcOk !== false) continue;     // the other stream's own
     if (!same) wrongShown++;
     if (!same && p.filtered && p.crcOk !== true) wrongFiltered++;
+    // a picture filtered with another correction (or none) than the sender's
+    if (i !== undefined && p.filtered) {
+      const mine = p.unit.tracked.data, theirs = ref.units[i].tracked.data;
+      if (mine) corrected++;
+      if (fnv(mine || []) !== fnv(theirs || [])) wrongCorrection++;
+    }
   }
+  if (wrongCorrection) wrong.push(`${wrongCorrection} pictures with a wrong correction`);
   if (c.lost && wrongFiltered) wrong.push(`${wrongFiltered} wrong pictures filtered after a loss`);
   if (r.held > 16 << 20) wrong.push(`${r.held} bytes held`);
   if (strict && c.good >= 0) {
@@ -130,12 +139,12 @@ export async function runCase(ref, seed, env, { strict = true, other = null } = 
       if (i > c.good + 3 && !c.moved && x.p.unit.pts !== ref.units[i].pts) { wrong.push(`picture ${i}: at ${x.p.unit.pts}, not ${ref.units[i].pts}`); break; }
     }
   }
-  if (env.trace) env.trace(r, ref, (u) => ref.index.get(fnv(u.data)));
-  return { kind: c.kind, wrong, checked: strict && c.good >= 0, wrong_shown: wrongShown, wrong_filtered: wrongFiltered, held: r.held, counts: r.counts };
+  if (env.trace) env.trace(r, ref, (u) => ref.index.get(pictureOf(u.data)));
+  return { kind: c.kind, wrong, checked: strict && c.good >= 0, wrong_shown: wrongShown, wrong_filtered: wrongFiltered, corrected, wrong_correction: wrongCorrection, held: r.held, counts: r.counts };
 }
 
 export async function runMany(ref, from, count, env, options = {}, parallel = 1) {
-  const total = { cases: 0, checked: 0, kinds: {}, failures: [], wrong_shown: 0, wrong_filtered: 0, held: 0, decoder_errors: 0, pictures: 0, unfinished: 0 };
+  const total = { cases: 0, checked: 0, kinds: {}, failures: [], wrong_shown: 0, wrong_filtered: 0, corrected: 0, wrong_correction: 0, held: 0, decoder_errors: 0, pictures: 0, unfinished: 0 };
   let next = from;
   const worker = async () => {
     while (next < from + count) {
@@ -148,9 +157,9 @@ export async function runMany(ref, from, count, env, options = {}, parallel = 1)
       if (r.checked) total.checked++;
       if (r.refused) total.refused = (total.refused || 0) + 1;
       if (r.late) total.unfinished++;
-      const k = total.kinds[r.kind] || (total.kinds[r.kind] = { cases: 0, failed: 0, wrong_shown: 0, wrong_filtered: 0, decoder_errors: 0 });
+      const k = total.kinds[r.kind] || (total.kinds[r.kind] = { cases: 0, failed: 0, wrong_shown: 0, wrong_filtered: 0, corrected: 0, wrong_correction: 0, decoder_errors: 0 });
       k.cases++;
-      for (const key of ["wrong_shown", "wrong_filtered"]) { total[key] += r[key] || 0; k[key] += r[key] || 0; }
+      for (const key of ["wrong_shown", "wrong_filtered", "corrected", "wrong_correction"]) { total[key] += r[key] || 0; k[key] += r[key] || 0; }
       k.decoder_errors += r.counts.decoder_errors || 0;
       total.decoder_errors += r.counts.decoder_errors || 0;
       total.pictures += r.counts.pictures || 0;

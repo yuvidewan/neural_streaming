@@ -409,9 +409,9 @@ def cmd_verdict(args) -> int:
 def cmd_mux(args) -> int:
     """A sent stream (raw H.264, side messages in it) into MPEG-TS, or into MP4 with its index in
     front if the output's name ends in .mp4 (R19): the video copied as it is, timestamps generated at the frame rate, optional audio (`beeps`: 1 kHz for 50 ms at every
-    whole second, the stream's length; or an audio file) as AAC. Checks that every side message
-    survives the round trip."""
-    from nvc.hybrid import sei
+    whole second, the stream's length; or an audio file) as AAC. With B-frames the times come from the
+    pictures' display order. Checks that every side message survives the round trip."""
+    from nvc.hybrid import h264, sei
     video = Path(args.video).read_bytes()
     sp = sei.AccessUnitSplitter()
     aus = sp.feed(video) + sp.flush()
@@ -419,8 +419,13 @@ def cmd_mux(args) -> int:
     ffmpeg = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
     # the picture first: muxed straight from raw H.264, ffmpeg wrote the sound behind all of it
     alone = args.out.with_suffix(".video.ts")
+    pics, times = h264.parse_stream(video), []
+    if any(p.slice_type == "B" for p in pics):             # raw H.264 has no times: number them in display order
+        late = max(p.decode_index - i for i, p in enumerate(pics))
+        shown = "+".join(f"{i + late}*eq(N,{p.decode_index})" for i, p in enumerate(pics))
+        times = ["-bsf:v", f"setts=dts='N/{args.fps:g}/TB':pts='({shown})/{args.fps:g}/TB'"]
     subprocess.run([*ffmpeg, "-fflags", "+genpts", "-r", f"{args.fps:g}", "-f", "h264", "-i", str(args.video),
-                    "-c:v", "copy", "-f", "mpegts", str(alone)], check=True)
+                    "-c:v", "copy", *times, "-f", "mpegts", str(alone)], check=True)
     cmd = [*ffmpeg, "-i", str(alone)]
     audio = bool(args.audio)
     if args.audio == "beeps":

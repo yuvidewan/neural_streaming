@@ -2,7 +2,7 @@
 // pretended decoder. node broken_node.mjs STREAM.ts FROM COUNT [OTHER.ts]; prints one JSON line.
 // Pass mark 4 of "MP4 files": node broken_node.mjs A.mp4,B.mp4,... FROM COUNT
 //
-// The pretended picture is a fingerprint of all units since the last keyframe, so it is right exactly
+// The pretended picture is a fingerprint of all units (but their SEI messages) since the last keyframe, so it is right exactly
 // when a real decoder's would be. A third of the cases run on a decoder that takes everything, a third
 // on one that gives up (an error, later) at the first wrong picture, and a third on one that fails at
 // random: it throws, reports an error later, swallows pictures, or never answers a flush. There only
@@ -14,7 +14,11 @@ const { reference, runMany } = await import("./broken.js");
 const { Rng } = await import("./damage.js");
 const { referenceMP4, runCaseMP4 } = await import("./broken_mp4.js");
 
-const mix = (h, b) => { for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return h >>> 0; };
+const { nalUnits } = await import("./sei.js");
+
+// the unit's bytes without SEI messages, which a decoder does not look at
+const mix = (h, data) => { for (const n of nalUnits(data)) if ((n[0] & 0x1f) !== 6) h = mixAll(h, n); return h; };
+const mixAll = (h, b) => { for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193); return h >>> 0; };
 class Pretended {
   constructor(output, error, rng, picky) { Object.assign(this, { output, error, rng, picky }); this.state = "unconfigured"; this.decodeQueueSize = 0; this.chain = null; this.work = Promise.resolve(); }
   _bad(p) { return this.rng && this.rng.next() < p; }

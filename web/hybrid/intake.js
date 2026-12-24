@@ -8,7 +8,7 @@
 // None of them throws on any input, and none waits for something that may never come.
 
 import { codecString } from "./filter.js";
-import { readSide, LevelTracker } from "./sei.js";
+import { LevelTracker } from "./sei.js";
 import { TSDemuxer } from "./ts.js";
 
 const WRAP = 2 ** 33;
@@ -148,10 +148,10 @@ export class Reader {
     };
     for (const v of video) {
       sounds(v.at);
-      const t = this.timeline, pts = t.video(v.pts, v.damaged, now, v.next), own = readSide(v.data);
+      const t = this.timeline, pts = t.video(v.pts, v.damaged, now, v.next);
       const behind = v.pts !== null && v.next !== null && !t.reorders && t.steps.length > 0 && near(v.next, v.pts) - v.pts > 1.9 * t.step;
       out.push({ video: true, data: v.data, key: v.key, damaged: v.damaged, hole: t.hole || behind, pts, at: v.at,
-                 own, tracked: this.tracker.next(own) });
+                 ...this.tracker.read(v.data, v.key) });
     }
     sounds(Infinity);
     return out;

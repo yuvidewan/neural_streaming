@@ -30,9 +30,10 @@
 //   - "trusted" is set at every access unit with a message: its decoded frame's CRC-32 equals
 //     the message's and the version is one the player has (models.json); it stays until the next
 //     message (R12);
-//   - trusted and level 0..14: the integer filter of that version at that level (WebGPU);
-//   - otherwise (no message yet, level 15 "off", CRC mismatch, unknown version): the decoded frame
-//     itself.
+//   - trusted and level 0..14: the integer filter of that version at that level (WebGPU), its last layer
+//     corrected if the message says so (docs/PLAN_more_savings.md, step 2b);
+//   - otherwise (no message yet, level 15 "off", CRC mismatch, unknown version, a damaged message, a
+//     correction the player does not have): the decoded frame itself.
 // Where the filter cannot run at all (no WebGPU, no graphics chip, a GPU error, the device lost in
 // the middle, frames the page may not read), the decoded frame is drawn on a plain 2D canvas at the
 // same moment, with its sound, and the page says why (web/hybrid/plain.js). A frame whose
@@ -186,9 +187,11 @@ const knows = (table, version) => String(version) in table;
 class Models {
   constructor(device, table) { this.device = device; this.table = table; this.cache = new Map(); }
   async get(version) {
-    if (!this.cache.has(version)) this.cache.set(version, await IntFilter.create(this.device, this.table[String(version)].folder));
+    if (!this.cache.has(version)) this.cache.set(version, await IntFilter.create(this.device, this.table[String(version)].folder, { units: this.table[String(version)].units }));
     return this.cache.get(version);
   }
+  // whether what is in force (sei.js, LevelTracker) can be done
+  async fits({ version, data }) { return !data || (await this.get(version)).fits(data); }
   async any() {
     const v = this.cache.size ? this.cache.keys().next().value : Number(Object.keys(this.table)[0]);
     return this.get(v);
@@ -328,22 +331,22 @@ async function main() {
     const usable = !!buf && fits(W, H);
     if (usable) last = x;
     if (unit.hidden) return null;
-    const filterOn = !!(G.ok && usable && trusted && tracked && tracked.level !== OFF);
+    const filterOn = !!(G.ok && usable && trusted && tracked && tracked.level !== OFF && await models.fits(tracked));
     const row = { i: n, n, pts: unit.pts, broken: broken || undefined, version: tracked ? tracked.version : null, level: tracked ? tracked.level : null,
-                  message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
+                  correction: tracked && tracked.ident ? tracked.ident : undefined, message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
     const plainly = () => { unfiltered(row, counts, G); return drawPlain(screen, x, row); };
     counts[filterOn ? "filtered" : "plain"]++;
     const plain = { row, draw: mode === "play" ? plainly : null, plainly, done: Promise.resolve() };
     if (!G.ok || !usable || (mode === "play" && G.behind())) return plain;
-    try { return await onGpu(x, row, filterOn, plainly); } catch (e) { G.stop(`a graphics error: ${e.message}`); return plain; }
+    try { return await onGpu(x, row, filterOn ? tracked : null, plainly); } catch (e) { G.stop(`a graphics error: ${e.message}`); return plain; }
   };
-  const onGpu = async ({ W, H, buf, layout }, row, filterOn, plainly) => {
-    const f = filterOn ? await models.get(row.version) : await models.any();
+  const onGpu = async ({ W, H, buf, layout }, row, use, plainly) => {
+    const f = use ? await models.get(use.version) : await models.any();
     f.setFrame(W, H, layout);
-    if (filterOn) f.setLevel(row.level);
+    if (use) f.setLevel(use.level, use.data);
     device.queue.writeBuffer(f.pix, 0, buf);
     const enc = device.createCommandEncoder();
-    f.encode(enc, { off: !filterOn });
+    f.encode(enc, { off: !use });
     let draw = null;
     if (mode === "play") {
       if (ringOf !== `${W}x${H}`) {
@@ -728,20 +731,20 @@ async function liveMain() {
     }
     const trusted = trust.picture(unit.key, broken, crcOk, !!own && knows(table, own.version));
     const usable = !!buf && fits(W, H);
-    const filterOn = !!(G.ok && usable && trusted && tracked && tracked.level !== OFF);
+    const filterOn = !!(G.ok && usable && trusted && tracked && tracked.level !== OFF && await models.fits(tracked));
     counts[filterOn ? "filtered" : "plain"]++;
     const T = due(unit.pts);
     if (unit.pts < start) { if (x.bitmap) x.bitmap.close(); counts.skipped_at_join = (counts.skipped_at_join || 0) + 1; continue; }   // before the live edge
     const row = { n, pts: unit.pts, arrival: wall(unit.arrival), due: wall(T), broken: broken || undefined,
                   version: tracked ? tracked.version : null, level: tracked ? tracked.level : null,
-                  message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
+                  correction: tracked && tracked.ident ? tracked.ident : undefined, message: !!own, crc_ok: crcOk, shown: filterOn ? "filter" : "plain" };
     // on the GPU: the picture into a buffer of the ring, to be drawn when it is due
     let drawer = null, ready = false;
     if (G.ok && usable && !G.behind()) {
       try {
         const f = filterOn ? await models.get(tracked.version) : await models.any();
         f.setFrame(W, H, layout);
-        if (filterOn) f.setLevel(tracked.level);
+        if (filterOn) f.setLevel(tracked.level, tracked.data);
         device.queue.writeBuffer(f.pix, 0, buf);
         if (ringOf !== `${W}x${H}`) {
           ringOf = `${W}x${H}`;

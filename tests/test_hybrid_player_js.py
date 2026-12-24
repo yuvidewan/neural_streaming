@@ -25,9 +25,11 @@ def run_js(tmp_path: Path, body: str, data: dict) -> dict:
     for name in ("sei.js", "filter.js"):
         (tmp_path / name.replace(".js", ".mjs")).write_text((WEB / name).read_text(encoding="utf-8"),
                                                           encoding="utf-8")
+    shutil.copy(WEB / "correction.js", tmp_path)
     (tmp_path / "data.json").write_text(json.dumps(data), encoding="utf-8")
     script = tmp_path / "t.mjs"
     script.write_text("import * as sei from './sei.mjs';\nimport { accessUnits } from './filter.mjs';\n"
+                      "import * as co from './correction.js';\n"
                       "import { readFileSync } from 'fs';\n"
                       "const data = JSON.parse(readFileSync('data.json', 'utf8'));\n"
                       "const hex = (s) => Uint8Array.from(Buffer.from(s, 'hex'));\n"
@@ -121,7 +123,7 @@ def test_levels_tracked_on_a_real_stream(tmp_path):
     got = run_js(tmp_path, """
 const units = accessUnits(hex(data.stream));
 const t = new sei.LevelTracker();
-process.stdout.write(JSON.stringify(units.map((u) => { const s = t.next(sei.readSide(u.data)); return s ? s.level : null; })));""",
+process.stdout.write(JSON.stringify(units.map((u) => { const s = t.next(sei.readSide(u.data), u.key); return s ? s.level : null; })));""",
                  {"stream": b"".join(out).hex()})
     assert got == want and len(got) == 40
 
@@ -142,7 +144,70 @@ for (let it = 0; it < 200000; it++) {
   else { b = new Uint8Array(4 + rnd(80)); for (let i = 0; i < b.length; i++) b[i] = [0, 0, 1, 6, 5, 255, rnd(256)][rnd(7)]; }
   if (sei.parseSei(b)) found++;
   sei.readSide(b); sei.nalUnits(b); accessUnits(b);
+  if (co) { try { co.decode(b, 48); } catch (e) { if (!e.message.startsWith("damaged correction")) throw e; } }
   runs++;
 }
 process.stdout.write(JSON.stringify({ runs, found }));""", {"good": good})
     assert got["runs"] == 200000 and got["found"] > 1000     # the mutations reach valid messages too
+
+
+def test_damaged_messages_read_the_same():
+    """20,000 access units with damaged messages (200,000 in `hybrid_broken.py messages`): both readers
+    say the same, and the trackers give the same."""
+    import sys
+    sys.path.insert(0, str(WEB.parents[1] / "scripts"))
+    import hybrid_broken as hb
+    got = hb.messages(20000, 1)
+    assert got["units"] == 20000 and got["differ"] == 0 and got["exceptions"] == 0
+    assert got["damaged"] > 5000 and got["with_correction"] > 1000
+
+
+def test_corrections_are_read_and_applied_as_in_python(tmp_path):
+    from nvc.hybrid import correction as co
+    from nvc.hybrid import wgpu_filter as wf
+    rng = np.random.default_rng(6)
+    cases, want = [], []
+    for name, folder in (("pilot_fix", "model_pilot_fix"), ("full_fix", "model_full_fix"), ("light", "model_light")):
+        units = np.array(json.loads((WEB.parents[1] / "configs" / f"hybrid_correction_{name}.json").read_text())["units"])
+        meta = json.loads((WEB / folder / "filter.json").read_text())
+        blob = (WEB / folder / "filter.bin").read_bytes()
+        tail, n = wf.tail_tables(meta, blob), len(units)
+        for t in range(60):
+            q = np.zeros((n, 24), np.int64)
+            size = [1, 3, 12, 60, 127][t % 5]
+            some = rng.random((n, 24)) < [0.0, 0.02, 0.2, 0.8][t % 4]
+            q[some] = rng.integers(-size, size + 1, int(some.sum()))
+            step = int(rng.integers(0, 12))
+            data = co.encode(q, step)
+            if t % 3 == 2:                                     # damaged: some correction, the same one in both
+                b = bytearray(data)
+                b[int(rng.integers(1, len(b)))if len(b) > 1 else 0] ^= 1 << int(rng.integers(0, 8))
+                data = bytes(b)
+            try:
+                q, step = co.decode(data, n - 1)
+                got = co.fold(tail, q, step, units)
+                w = np.asarray(got["w"], np.int8).reshape(24, -1, 9).transpose(0, 2, 1)
+                out = {"q": q.ravel().tolist(), "step": step, "w": np.ascontiguousarray(w).tobytes().hex(),
+                       "qp": np.concatenate([got["M"], got["k"], got["C"]]).tolist()}
+            except ValueError:
+                out = None
+            cases.append({"folder": folder, "data": data.hex(), "units": units.tolist()})
+            want.append(out)
+    got = run_js(tmp_path, """
+const out = [], files = new Map();
+for (const c of data.cases) {
+  if (!files.has(c.folder)) {
+    const read = (n) => readFileSync(`${data.web}/${c.folder}/${n}`), bin = read("filter.bin"), L = JSON.parse(read("filter.json")).layers.at(-1);
+    const b = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length);
+    files.set(c.folder, [new Int8Array(b, L.w_offset, 4 * L.w_words), new Int32Array(b, L.q_offset, L.q_words)]);
+  }
+  const [w, qp] = files.get(c.folder);
+  try {
+    const d = co.decode(hex(c.data), c.units.length - 1), r = co.fold(w, qp, d, c.units);
+    out.push({ q: Array.from(d.q), step: d.step, w: Buffer.from(r.w.buffer).toString("hex"), qp: Array.from(r.qp) });
+  } catch (e) { out.push(null); }
+}
+process.stdout.write(JSON.stringify(out));""", {"cases": cases, "web": WEB.as_posix()})
+    assert sum(w is None for w in want) < 60 and sum(w is not None for w in want) > 120
+    for k, (g, w) in enumerate(zip(got, want)):
+        assert g == w, k

@@ -61,7 +61,23 @@ def test_damaged_streams_play_on(streams):
     assert r["exact"]["checked"] > 1400 and r["picky"]["checked"] > 1400
     assert r["picky"]["decoder_errors"] > 500 and r["failing"]["decoder_errors"] > 500     # the decoders did fail
     assert r["exact"]["wrong_shown"] > 3000                                                # and the damage did damage
-    assert len(r["exact"]["kinds"]) == 15
+    assert len(r["exact"]["kinds"]) == 16
+
+
+def test_a_damaged_correction_is_never_used(tmp_path, streams, monkeypatch):
+    """The same with corrections of the last layer in the messages (docs/PLAN_more_savings.md, step 2b): no
+    picture is filtered with another correction than the sender's."""
+    import hybrid_broken as hb
+    monkeypatch.chdir(ROOT)
+    ts = tmp_path / "corrections.ts"
+    hb.small(ts, 160, 96, 75, 2, corrections=True, source=("-f", "lavfi", "-i", "testsrc2=s=320x192:r=30"))
+    out = subprocess.run([NODE, str(WEB / "broken_node.mjs"), str(ts), "0", "3000", str(streams[1])], capture_output=True, text=True, timeout=100)
+    assert out.returncode == 0, out.stderr[-1500:]
+    r = json.loads(out.stdout)
+    for part in ("exact", "picky", "failing"):
+        assert r[part]["cases"] == 1000 and not r[part]["unfinished"] and not r[part]["failures"], r[part]["failures"][:3]
+        assert r[part]["wrong_correction"] == 0 and r[part]["corrected"] > 20000
+    assert r["exact"]["kinds"]["messages"]["cases"] > 50
 
 
 def test_a_false_table_or_an_endless_picture_does_no_harm(tmp_path, streams):

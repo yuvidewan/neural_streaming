@@ -30,6 +30,7 @@ def _js_shaders(tmp_path) -> dict:
     """The player's own shader text, from web/hybrid/filter.js run under Node."""
     mod = tmp_path / "filter.mjs"
     mod.write_text((WEB / "filter.js").read_text(encoding="utf-8"), encoding="utf-8")
+    shutil.copy(WEB / "correction.js", tmp_path)
     layers = sorted({(L["in_words"], L["out_ch"], L["mode"])
                      for m in MODELS for L in json.loads((WEB / m / "filter.json").read_text())["layers"]})
     script = tmp_path / "dump.mjs"
