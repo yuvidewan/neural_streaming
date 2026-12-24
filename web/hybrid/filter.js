@@ -392,6 +392,8 @@ export class IntFilter {
     this.w = W; this.h = H; this.lw = lw; this.lh = lh;
     this.outW = W; this.outH = H;
     this.fresh = true;                   // the temporal filter's previous frame is not set yet
+    // the buffers of another picture size; work already submitted still finishes
+    for (const b of [this.pix, this.x, this.a, this.b, this.h0, this.h1, this.corr, this.out]) if (b) b.destroy();
     const S = GPUBufferUsage.STORAGE;
     this.pix = d.createBuffer({ size: Math.ceil(layout.bytes / 4) * 4, usage: S | GPUBufferUsage.COPY_DST });
     const words = lw * lh * 12;

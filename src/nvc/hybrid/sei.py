@@ -100,7 +100,7 @@ def nal_type(nal: bytes) -> int:
 
 
 def split_nals(au: bytes) -> list[bytes]:
-    """NAL units of an Annex B byte string (start codes and trailing zeros removed)."""
+    """NAL units of an Annex B byte string (start codes and trailing zeros removed; none is empty)."""
     starts, i, n = [], 0, len(au)
     while i < n - 2:
         if au[i] == 0 and au[i + 1] == 0 and au[i + 2] == 1:
@@ -113,7 +113,8 @@ def split_nals(au: bytes) -> list[bytes]:
         end = starts[k + 1] - 3 if k + 1 < len(starts) else n
         while end > s and au[end - 1] == 0:
             end -= 1
-        out.append(au[s:end])
+        if end > s:
+            out.append(au[s:end])
     return out
 
 

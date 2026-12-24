@@ -44,11 +44,26 @@ WEB = Path(__file__).resolve().parents[1]
 PACKET = 188
 
 
+def table_ok(section: bytes) -> bool:
+    """Whether an MPEG-TS table's own CRC is right (over the whole section it gives 0)."""
+    crc = 0xFFFFFFFF
+    for b in section:
+        crc ^= b << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04C11DB7 if crc & 0x80000000 else crc << 1) & 0xFFFFFFFF
+    return crc == 0
+
+
 class LiveStream:
-    """One live MPEG-TS stream held in memory, with where its keyframes start."""
+    """One live MPEG-TS stream held in memory, with where its keyframes start. When it holds more than
+    KEEP bytes, the older half goes. All places count from the start of `data`; `gone` bytes were
+    dropped before it."""
+
+    KEEP = 128 << 20
 
     def __init__(self) -> None:
         self.data = bytearray()
+        self.gone = 0
         self.scanned = 0                 # bytes looked at, whole packets only
         self.pat = self.pmt = None       # the latest PAT and PMT packets
         self.pmt_pid = -1
@@ -70,22 +85,25 @@ class LiveStream:
             pusi = bool(d[o + 1] & 0x40)
             afc = (d[o + 3] >> 4) & 3
             p = o + 4 + (1 + d[o + 4] if afc & 2 else 0)
-            if pid == 0 and pusi and afc & 1 and p < o + PACKET:
-                self.pat = bytes(d[o:o + PACKET])
+            if pid in (0, self.pmt_pid) and pusi and afc & 1 and p < o + PACKET:
                 s = p + 1 + d[p]
-                if s + 12 <= o + PACKET:
+                if s + 12 > o + PACKET:
+                    continue
+                end = s + 3 + (((d[s + 1] & 0x0F) << 8) | d[s + 2])
+                # a damaged table must not send the viewers to another stream
+                if d[s] != (0 if pid == 0 else 2) or not s + 12 <= end <= o + PACKET or not table_ok(d[s:end]):
+                    continue
+                if pid == 0:
+                    self.pat = bytes(d[o:o + PACKET])
                     self.pmt_pid = ((d[s + 10] & 0x1F) << 8) | d[s + 11]
-            elif pid == self.pmt_pid and pusi and afc & 1 and p < o + PACKET:
+                    continue
                 self.pmt = bytes(d[o:o + PACKET])
-                s = p + 1 + d[p]
-                if s + 12 <= o + PACKET:
-                    info = ((d[s + 10] & 0x0F) << 8) | d[s + 11]
-                    j = s + 12 + info
-                    end = min(s + 3 + (((d[s + 1] & 0x0F) << 8) | d[s + 2]) - 4, o + PACKET)
-                    while j + 5 <= end:
-                        if d[j] == 0x1B and self.video_pid < 0:
-                            self.video_pid = ((d[j + 1] & 0x1F) << 8) | d[j + 2]
-                        j += 5 + (((d[j + 3] & 0x0F) << 8) | d[j + 4])
+                j = s + 12 + (((d[s + 10] & 0x0F) << 8) | d[s + 11])
+                while j + 5 <= end - 4:
+                    if d[j] == 0x1B:
+                        self.video_pid = ((d[j + 1] & 0x1F) << 8) | d[j + 2]
+                        break
+                    j += 5 + (((d[j + 3] & 0x0F) << 8) | d[j + 4])
             elif pid == self.video_pid and pusi and afc & 2 and d[o + 4] > 0 and d[o + 5] & 0x40:
                 self.keyframes.append(o)
 
@@ -93,6 +111,13 @@ class LiveStream:
         with self.cond:
             self.data += chunk
             self._scan()
+            if len(self.data) > self.KEEP:
+                half = len(self.data) - self.KEEP // 2
+                cut = next((k for k in self.keyframes if k >= half), self.scanned)
+                del self.data[:cut]
+                self.gone += cut
+                self.scanned -= cut
+                self.keyframes = [k - cut for k in self.keyframes if k >= cut]
             self.cond.notify_all()
 
     def finish(self) -> None:
@@ -165,20 +190,22 @@ class Handler(SimpleHTTPRequestHandler):
                 while not s.keyframes and not s.done:
                     s.cond.wait()
                 start = s.keyframes[-1] if s.keyframes else 0
-                head = (s.pat or b"") + (s.pmt or b"") if start > 0 else b""
+                head = (s.pat or b"") + (s.pmt or b"") if start > 0 or s.gone else b""
+                pos = s.gone + start
             if head:
                 chunk(head)
-            pos = start
             while True:
                 with s.cond:
-                    while pos >= s.scanned and not s.done:
+                    while pos - s.gone >= s.scanned and not s.done:
                         s.cond.wait()
+                    if pos < s.gone:     # this viewer is too slow: on to the newest keyframe
+                        pos = s.gone + (s.keyframes[-1] if s.keyframes else 0)
                     end = s.scanned if not s.done else len(s.data)
-                    data = bytes(s.data[pos:end])
+                    data = bytes(s.data[pos - s.gone:end])
                     finished = s.done and end >= len(s.data)
+                    pos = s.gone + end
                 if data:
                     chunk(data)
-                    pos = end
                 if finished:
                     break
             self.wfile.write(b"0\r\n\r\n")
@@ -187,18 +214,36 @@ class Handler(SimpleHTTPRequestHandler):
             pass                         # the viewer left
         self.close_connection = True
 
+    def _length(self) -> int:
+        length = self.headers.get("Content-Length", "0").strip()
+        if not re.fullmatch(r"[0-9]{1,15}", length):
+            raise ValueError("a length that is not a number")
+        return int(length)
+
+    def _bad(self, why: str) -> None:
+        """Answers a request that makes no sense and closes its connection; the server goes on."""
+        self.close_connection = True     # what follows must not be taken for the next request
+        try:
+            self._answer(400, why.encode(), Connection="close")
+        except OSError:
+            pass                         # nobody is there any more
+
     def _read_body(self):
-        """The request body in pieces, chunked or with a Content-Length."""
+        """The request body in pieces, chunked or with a Content-Length; ValueError if it is malformed."""
         if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
             while True:
-                size = int(self.rfile.readline().strip().split(b";")[0], 16)
+                line = self.rfile.readline(1024).split(b";")[0].strip()
+                if not re.fullmatch(rb"[0-9A-Fa-f]{1,7}", line):     # up to 256 MB
+                    raise ValueError("a chunk without a size")
+                size = int(line, 16)
                 if size == 0:
-                    self.rfile.readline()
+                    self.rfile.readline(1024)
                     return
                 yield self.rfile.read(size)
-                self.rfile.readline()
+                if self.rfile.readline(1024) not in (b"\r\n", b"\n"):
+                    raise ValueError("a chunk that does not end where it says")
         else:
-            left = int(self.headers.get("Content-Length", "0"))
+            left = self._length()
             while left > 0:
                 b = self.rfile.read(min(left, 1 << 16))
                 if not b:
@@ -214,6 +259,9 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 for b in self._read_body():
                     s.append(b)
+            except ValueError as e:
+                self._bad(str(e))
+                return
             finally:
                 s.finish()
             self.send_response(200)
@@ -225,11 +273,15 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path != "/result" or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", name):
             self.send_error(400)
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        if length > 64 * 1024 * 1024:
-            self.send_error(413)
+        try:
+            length = self._length()
+            if length > 64 * 1024 * 1024:
+                self.send_error(413)
+                return
+            body = json.loads(self.rfile.read(length))
+        except (ValueError, RecursionError):
+            self._bad("not a report")
             return
-        body = json.loads(self.rfile.read(length))
         self.results.mkdir(parents=True, exist_ok=True)
         (self.results / f"web_{name}.json").write_text(json.dumps(body, indent=1),
                                                        encoding="utf-8")
@@ -245,7 +297,7 @@ class LanHandler(Handler):
     key = ""
     landing = "/hybrid/player.html"
     timeout = 120                        # a silent connection is dropped
-    FILES = re.compile(r"/hybrid/(player\.html|(player|filter|sei|ts|livesound|plain)\.js|models\.json"
+    FILES = re.compile(r"/hybrid/(player\.html|(player|filter|sei|ts|intake|livesound|plain)\.js|models\.json"
                        r"|model(_[a-z0-9_]+)?/filter\.(json|bin))|/live/[A-Za-z0-9_.-]{1,64}\.ts|/clock")
     MAX_REPORT = 8 * 1024 * 1024
 
@@ -279,7 +331,7 @@ class LanHandler(Handler):
         if not self._known():
             self._refuse(403)
         elif (url.path != "/result" or not parse_qs(url.query).get("name", [""])[0].startswith("lan_")
-              or not length.isdigit() or int(length) > self.MAX_REPORT):
+              or not length.isdecimal() or int(length) > self.MAX_REPORT):
             self._refuse(400)
         else:
             super().do_POST()

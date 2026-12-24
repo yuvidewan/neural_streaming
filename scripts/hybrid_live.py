@@ -400,8 +400,12 @@ def cmd_mux(args) -> int:
     sp = sei.AccessUnitSplitter()
     aus = sp.feed(video) + sp.flush()
     seconds = len(aus) / args.fps
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-fflags", "+genpts", "-r", f"{args.fps:g}",
-           "-f", "h264", "-i", str(args.video)]
+    ffmpeg = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    # the picture first: muxed straight from raw H.264, ffmpeg wrote the sound behind all of it
+    alone = args.out.with_suffix(".video.ts")
+    subprocess.run([*ffmpeg, "-fflags", "+genpts", "-r", f"{args.fps:g}", "-f", "h264", "-i", str(args.video),
+                    "-c:v", "copy", "-f", "mpegts", str(alone)], check=True)
+    cmd = [*ffmpeg, "-i", str(alone)]
     audio = bool(args.audio)
     if args.audio == "beeps":
         cmd += ["-f", "lavfi", "-i", beeps(seconds)]
@@ -412,6 +416,7 @@ def cmd_mux(args) -> int:
         cmd += ["-map", "1:a", "-c:a", "aac", "-b:a", "96k"]
     cmd += ["-f", "mpegts", str(args.out)]
     subprocess.run(cmd, check=True)
+    alone.unlink()
     back = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(args.out), "-map", "0:v",
                            "-c", "copy", "-f", "h264", "-"], capture_output=True, check=True).stdout
     sp2 = sei.AccessUnitSplitter()

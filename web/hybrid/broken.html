@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Damaged streams</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 16px; background: #111; color: #ddd; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div id="status">starting</div>
+<pre id="log"></pre>
+<script type="module">
+// Pass mark 2 of "Broken streams" (docs/PLAN_hybrid.md): damaged copies of a short stream through the
+// player's reading and recovery code with this browser's real decoder.
+//   broken.html?stream=/scratch/broken_small.ts&other=/scratch/broken_other.ts&from=0&count=1000&name=N
+//              [&decoder=software|hardware][&parallel=8]
+import { reference, runMany } from "./broken.js";
+import { frameCrc } from "./sei.js";
+
+const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const errors = [];
+addEventListener("error", (e) => errors.push(e.message));
+addEventListener("unhandledrejection", (e) => errors.push(String(e.reason && e.reason.stack || e.reason)));
+const load = async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer());
+
+// a decoded picture as tight bytes, to compare with the undamaged stream's
+async function look(frame) {
+  const { width: w, height: h } = frame.visibleRect;
+  let buf = null, layout = null;
+  try {
+    buf = new Uint8Array(frame.allocationSize());
+    const planes = await frame.copyTo(buf), nv12 = frame.format === "NV12";
+    if (!nv12 && frame.format !== "I420") throw new Error(frame.format);
+    layout = { nv12, ystride: planes[0].stride, cstride: planes[1].stride, coff: planes[1].offset, voff: nv12 ? 0 : planes[2].offset };
+  } catch (e) { return { w, h, buf: null, crc: () => -1 }; }
+  return { w, h, buf, layout, crc: () => frameCrc(buf, layout, w, h) };
+}
+function same(a, b) {
+  if (!a.buf || !b.buf || a.w !== b.w || a.h !== b.h || a.buf.length !== b.buf.length || a.layout.ystride !== b.layout.ystride) return false;
+  const n = a.buf.length >> 2, x = new Uint32Array(a.buf.buffer, 0, n), y = new Uint32Array(b.buf.buffer, 0, n);
+  for (let i = 0; i < n; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+const env = {
+  make: (output, error) => new VideoDecoder({ output, error }), look, same,
+  config: { hardwareAcceleration: q.get("decoder") === "hardware" ? "prefer-hardware" : "prefer-software", optimizeForLatency: true },
+};
+(async () => {
+  const t0 = performance.now(), name = q.get("name") || "broken";
+  const ref = await reference(await load(q.get("stream")), env);
+  const other = q.get("other") ? await load(q.get("other")) : null;
+  const count = Number(q.get("count") || 100);
+  let shown = 0;
+  const progress = (t) => { if (performance.now() - shown > 500) { shown = performance.now(); $("status").textContent = `${t.cases} of ${count} streams, ${t.failures.length} wrong`; } };
+  const r = await runMany(ref, Number(q.get("from") || 0), count, env, { other, progress }, Number(q.get("parallel") || 8));
+  const report = { ...r, from: Number(q.get("from") || 0), decoder: env.config.hardwareAcceleration, units: ref.units.length, sounds: ref.sounds,
+                   filtered: ref.pictures.filter((p) => p.filtered).length, errors, seconds: (performance.now() - t0) / 1000, user_agent: navigator.userAgent };
+  $("log").textContent = JSON.stringify(report, null, 1);
+  $("status").textContent = `done: ${r.cases} streams, ${Object.values(r.kinds).reduce((n, k) => n + k.failed, 0)} wrong, ${errors.length} errors, ${report.seconds.toFixed(0)} s`;
+  await fetch(`/result?name=${encodeURIComponent(name)}`, { method: "POST", body: JSON.stringify(report) });
+})().catch((e) => { $("status").textContent = `failed: ${e.message}`; fetch(`/result?name=${q.get("name") || "broken"}`, { method: "POST", body: JSON.stringify({ error: e.stack, errors }) }); });
+</script>
+</body>
+</html>

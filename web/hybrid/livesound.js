@@ -51,7 +51,7 @@ export class LiveSound {
   }
 
   push(pts, buffer) {
-    if (!this.due) { this.waiting.push([pts, buffer]); return; }
+    if (!this.due) { this.waiting.push([pts, buffer]); if (this.waiting.length > 500) this.waiting.shift(); return; }
     this.sample();
     if (this.readings.length < (this.first === null ? MIN_READINGS : 1)) {
       this.next = null;                               // not started yet, or stopped by the browser
