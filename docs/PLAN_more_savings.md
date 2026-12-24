@@ -1,8 +1,8 @@
 # Plan: more savings before the final test (written 2026-12-24, before any of its code or training)
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
-section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Steps 3 and 4 have not started and
-wait for the user's approval.**
+section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
+("Start step 3"), running since 22:40 the same evening. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -425,3 +425,13 @@ runs 2 hours, once, with no tuning. A trial passes only if its exported tables a
 - The queue runs by itself, one heavy job at a time (`outputs/p21_more_savings/step3/run_a.sh`, then `run_bc.sh`;
   `scripts/hybrid_step3.py` holds the bars). The candidate's x264 low-delay score comes first. If it is not 0.3 points
   better there, the other four base encoders are not measured, because they cannot change the decision.
+
+### Results of step 3 (so far)
+
+**Trial A (2026-12-25, 00:41): MISSED its bar.** Best held-out gain +0.4239 dB against the +0.428 dB asked. The two
+training fixes together are 0.006 dB better than pilot_fix (+0.4183) and 0.003 dB worse than the learned scales alone on
+Dec 16 (+0.4270); both differences are smaller than the jumps between checks, so combining the fixes gave nothing we can
+measure. The exported tables are exact on the three real frames. 107,055 steps; checks: 0.3697, 0.4162, 0.4130, 0.4116,
+0.4111, 0.4179, 0.4170, 0.4210, 0.4239, the last one the best.
+
+As fixed above, B and C start from the better of A and pilot_fix, which is A, so their bar is +0.4339 dB.
