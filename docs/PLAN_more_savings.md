@@ -395,3 +395,30 @@ by itself below 2 GB of free memory. The player's code did not change between th
   warms up with. The second one ran for 61 s, so that 60 are counted.
 
 Reports: `outputs/p21_more_savings/step2b/` (`s2b_verdict.json`), `outputs/p20_hybrid_phase3/s2b_verdict.json`.
+
+## Step 3: the trials' exact settings, fixed before trial A (2026-12-24, 23:00)
+
+**Approved by the user on 2026-12-24 ("Start step 3").** The bars are those of the table in "The steps". What it left open is fixed here.
+
+All three use gate H2's data and code: the same training crops (camera, 32 per step), the same calibration file and
+quantile, the same held-out crops, a check of the exported integer filter every 15 minutes, the best check counts. Each
+runs 2 hours, once, with no tuning. A trial passes only if its exported tables are also exact on three real frames.
+
+| | A | B | C |
+|---|---|---|---|
+| Starts from | the float pilot, as pilot_fix did | the better of A and pilot_fix on the held-out crops, whether or not A passed | the same filter as B |
+| Scales | calibrated with the fix, then learned (rate 1e-4, within a factor of 8), as on Dec 16 | as in the filter it starts from: learned on if that is A, fixed if it is pilot_fix | as B |
+| Learning rate | 5e-5, a tenth of it for the last quarter | 5e-5, falling along a cosine to 0 | as B |
+| Weights checked and exported | the current ones | their running average (0.9995 per step, about the last 2,000 steps; learned scales too) | as B |
+| Loss | squared error, 6:1:1 | the same | mean over the crops of the logarithm of (that error + 1/12 of a grey level squared, the rounding of the output) |
+| Bar, held-out | at least +0.428 dB | at least 0.010 dB above the filter it starts from | the same as B |
+
+- C starts where B starts, not from B, so that the loss is the only difference between them.
+- After C, only the passing trial with the best held-out gain is scored on the camera videos (one candidate, so that luck
+  gets one chance and not three). Both filters are scored with the sender as it ships now (steps 1, 2a and 2b, corrections
+  repeated at keyframes), each with its own level map and feature sizes. The candidate replaces pilot_fix only if it is at least 0.3
+  points better on x264 low-delay and no worse on the mean of any other base.
+- pilot_fix was trained 1.5 h and the learned scales of Dec 16 for 2 h, so A may gain a little from time alone. That does
+  not matter for the decision; it is said here so that nobody credits the scales with all of it.
+- The held-out gains jump by about 0.013 dB from check to check, and the best of nine checks is a lucky pick. The camera
+  score decides, not the held-out number.
