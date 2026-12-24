@@ -52,3 +52,53 @@ def test_identity_filter_scores_every_level_like_off():
     scores = {lv: sender.weighted(psnr[i]) for i, lv in enumerate([2, 3, 4])}
     scores[OFF] = sender.weighted(psnr[-1])
     assert sender.pick(scores) == OFF
+
+
+def test_sticky_level_waits_until_a_message_pays():
+    s = sender.StickyLevel(message_bytes=30, db_is_worth=0.2, window=10)
+    assert s.choose({OFF: 0.0, 4: 8.0}, True, 1000) == 4
+    # staying loses 0.05 dB a frame = 10 bytes a frame of 1000: the 4th frame passes 30 bytes
+    got = [s.choose({OFF: 0.0, 4: 8.0, 5: 8.4}, False, 1000) for _ in range(5)]
+    assert got == [4, 4, 4, 5, 5] or got == [4, 4, 5, 5, 5]
+    assert s.debt == 0.0
+
+
+def test_sticky_level_does_not_flip_with_alternating_frames():
+    s, changes, last = sender.StickyLevel(), 0, None
+    for f in range(96):
+        best = 4 if f % 2 else 8
+        level = s.choose({OFF: 0.0, 4: 8.0 + 0.08 * (best == 4), 8: 8.0 + 0.08 * (best == 8)}, f == 0, 150)
+        changes += level != last
+        last = level
+    assert changes == 1                                        # the old rule: 96
+
+
+def test_sticky_level_is_free_with_a_message_and_scores_the_level_in_force():
+    s = sender.StickyLevel()
+    assert s.levels([3, 4, 5]) == [3, 4, 5]
+    assert s.choose({OFF: 0.0, 3: 1.0}, True, 500) == 3
+    assert s.levels([7, 8, 9]) == [3, 7, 8, 9] and s.levels([2, 3, 4]) == [2, 3, 4]
+    assert s.choose({OFF: 0.0, 3: 1.0, 8: 1.001}, True, 500) == 8
+    assert s.choose({OFF: 9.0, 8: 1.0}, False, 50000) == OFF    # a big loss switches at once
+    assert s.levels([7, 8, 9]) == [7, 8, 9]                     # "off" is always scored
+
+
+def test_sticky_level_only_uses_the_past():
+    a, b = sender.StickyLevel(), sender.StickyLevel()
+    rows = [({OFF: 0.0, 4: 8.0, 5: 8.0 + 0.1 * (k % 3)}, k == 0, 300 + 10 * k) for k in range(20)]
+    first = [a.choose(*r) for r in rows[:10]]
+    assert first == [b.choose(*r) for r in rows][:10]
+
+
+def test_mean_bytes_spreads_the_key_frame():
+    s = sender.StickyLevel()
+    s.choose({OFF: 0.0}, True, 6000)
+    for _ in range(3):
+        s.choose({OFF: 0.0}, False, 100)
+    assert s.mean_bytes() == 100 + 6000 / sender.KEY_PERIOD        # not 1575, the plain mean
+    for _ in range(26):
+        s.choose({OFF: 0.0}, False, 100)
+    s.choose({OFF: 0.0}, True, 3000)                               # 30 frames after the first
+    assert s.mean_bytes() == 100 + 3000 / 30
+    s.choose({OFF: 0.0}, True, 100, key=False)                     # a free message is not a key frame
+    assert s.period == 30 and s.mean_bytes() == 200

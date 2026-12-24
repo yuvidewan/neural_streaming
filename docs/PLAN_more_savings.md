@@ -1,6 +1,7 @@
 # Plan: more savings before the final test (written 2026-12-24, before any of its code or training)
 
-**Status: waiting for the user's approval. Nothing here has started.**
+**Status: approved by the user on 2026-12-24 ("Yes, start") for steps 1 and 2a. Steps 2b, 3 and 4 have not
+started.**
 
 ## Why
 
@@ -187,6 +188,59 @@ Estimates, not promises:
   fine-tuning for each video ("Overfitting multiplier parameters for content-adaptive post-filtering in
   video coding", EUVIP 2022; [arXiv 2007.14267](https://arxiv.org/abs/2007.14267)). A recent preprint does
   it with low-rank updates ([arXiv 2609.37328](https://arxiv.org/abs/2609.37328)).
-- What three quick searches on Dec 24 did not find: a neural post-filter's last layer solved directly, live,
-  from past frames only, at no extra cost for the player, on H.264 in a browser. Three searches prove
-  nothing. A proper literature check comes with step 2a, before any claim.
+- **Solving for sent weights directly is not new either** (literature check with step 2a, Dec 24). Guided CNN
+  restoration for AV1 (Kong, Ding, Liu, Mukherjee, Joshi, Chen,
+  [ICIP 2020](https://rc.signalprocessingsociety.org/conferences/icip-2020/icip20vid319)) sends weights that
+  mix the network's output channels, and the encoder finds them by least squares
+  ([Google's ICIP 2024 slides](https://aomedia.org/docs/ML-Efforts-Google-Practical-Codecs-ICIP2024.pdf), which
+  say that only 2 channels have been tried). There is a
+  [patent](https://patents.google.com/patent/US12401802) on it. The paper must cite this as the closest work.
+- What may still be ours, as far as this check could see: the whole last layer (48 feature channels to 24
+  outputs) instead of 2 weights; a post-filter for H.264 that every browser can already decode; made live from
+  frames already sent; folded into 8-bit weights, so the player's work and its exactness do not change.
+- **Limits of the check:** five searches and four papers. The full text of two papers and one page could not be
+  read (arXiv 2609.37328, arXiv 2207.05134, and the EUVIP 2022 paper). They must be read before the paper
+  claims anything.
+
+## Steps 1 and 2a as built: fixed before the full run (2026-12-24)
+
+Code: `src/nvc/hybrid/sender.py` (`StickyLevel`), `src/nvc/hybrid/correction.py`,
+`src/nvc/hybrid/splitfilter.py`, `scripts/hybrid_savings.py`; tests in `tests/test_hybrid_correction.py` and
+`tests/test_hybrid_sender.py`.
+
+**Step 1, the rule.**
+- Each frame scores the three candidate levels, "off" and the level in force: at most 4 filter runs.
+- The loss of staying is (best score minus score of staying) in dB. One dB is worth 18% of the expected bytes
+  per frame. The loss is summed; above 30 bytes the sender switches to that frame's best level.
+- Frames that carry a message anyway (key frames, a new correction) choose freely.
+- Expected bytes per frame: the mean of the frames sent so far, with key frames spread over the distance between
+  two of them (60 frames until two have been seen).
+
+**Step 2a, the correction.**
+- It changes the centre weights of the last layer (48 or 32 features to 24 outputs) and its biases.
+- The sums it is made from fade with a half-life of one second. A correction sent with a frame uses only frames
+  sent before it (decode order).
+- First try after 4 frames, then at least one second after the last one sent, in steps of a quarter second.
+- It is sent if, on the summed frames, four fifths of its gain over the next second is worth more than its bytes,
+  and if it helps the frame it is sent with. Every frame then chooses freely between the level with and without
+  the correction, by the rule of step 1.
+- After a scene cut the sums start again. A cut: the picture moves by 25 levels or more on average, and three
+  times as much as in the last frames.
+- Coding: a Hadamard transform over each output block, whole-number steps chosen by error and bits together, an
+  adaptive range coder. The scorer decodes the bytes and builds the 8-bit layer from what it decoded.
+- The size of each feature is a fixed table per filter (`configs/hybrid_correction_*.json`), measured on the 13
+  map-fitting clips, never on development video. The short trial above had left this out of its byte count.
+- The message is one byte longer (which correction is in force). A new correction adds its bytes and a CRC-32.
+
+**How it is scored.** All 13 quality levels, whole clips from the first frame, in one pass with today's rule. Today's
+rule must reproduce the stored scores of gate H4's scorer, or the run stops. For VMAF NEG, pilot_fix uses its x264
+default map, because it has none for the visual tuning.
+
+**Changed after small trials, before this was fixed** (five quality levels on a few development clips):
+- Expected bytes were a plain mean at first. At the start of a clip that was up to 12 times too high, because of the
+  first key frame, and the correction made one 480p clip worse.
+- Fast motion (SunBath) was taken for scene cuts.
+- Nothing else was tuned: the 18%, the half-life, the one second, the four fifths and the steps are as first written.
+
+**Time:** the exact filter was made about three times faster for this, so the full run needs a few hours instead of the
+14 planned.
