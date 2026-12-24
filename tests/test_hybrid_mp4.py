@@ -101,7 +101,12 @@ def test_a_wait_of_over_ten_seconds_needs_a_second_number(folder, tmp_path):
     for k in (late.rindex(b"tfdt"), late.rindex(b"tfdt", 0, late.rindex(b"tfdt"))):
         late[k + 8:k + 16] = struct.pack(">Q", 2 ** 50 + k)
     (tmp_path / "late.mp4").write_bytes(late)
-    for x in read(f, tmp_path / "late.mp4"):
+    unit = bytearray((folder / "frag_short.mp4").read_bytes())             # the unit of all the pictures' times: 1/7 s
+    k = unit.index(b"mdhd")
+    assert struct.unpack(">I", unit[k + 16:k + 20]) == (90000,)
+    unit[k + 16:k + 20] = struct.pack(">I", 7)
+    (tmp_path / "unit.mp4").write_bytes(unit)
+    for x in read(f, tmp_path / "late.mp4", tmp_path / "unit.mp4"):
         p = [u[0] for u in x["units"] if not u[2]]
         assert len(p) == 90 and max(b - a for a, b in zip(p, p[1:])) <= 900000 and x["damage"]["shortened_pauses"] > 0
     for x in (uneven, frag):

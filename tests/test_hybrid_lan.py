@@ -65,7 +65,7 @@ def test_nothing_without_the_key(lan):
 def test_with_the_key_only_what_the_player_needs(lan):
     ask = lan["ask"]
     web = ROOT / "web" / "hybrid"
-    names = ["player.html", "player.js", "filter.js", "sei.js", "ts.js", "intake.js", "livesound.js", "plain.js", "models.json"]
+    names = ["player.html", "player.js", "source.js", "mp4.js", "filter.js", "sei.js", "ts.js", "intake.js", "livesound.js", "plain.js", "models.json"]
     folders = {v["folder"] for v in json.loads((web / "models.json").read_text(encoding="utf-8"))["versions"].values()}
     for n in names + [f"{f}/{x}" for f in sorted(folders) for x in ("filter.json", "filter.bin")]:
         code, body, _ = ask("GET", f"/hybrid/{n}")
@@ -76,7 +76,7 @@ def test_with_the_key_only_what_the_player_needs(lan):
     while todo:
         n = todo.pop()
         seen.add(n)
-        todo += [m for m in re.findall(r'from "\./([a-z]+\.js)"', (web / n).read_text(encoding="utf-8")) if m not in seen]
+        todo += [m for m in re.findall(r'from "\./([a-z0-9_]+\.js)"', (web / n).read_text(encoding="utf-8")) if m not in seen]
     assert seen <= set(names)
     for path in ("/", "/hybrid/", "/hybrid", "/hybrid/serve.py", "/hybrid/bench.html", "/scratch/private.txt",
                  "/scratch/", "/hybrid/../hybrid/serve.py", "/hybrid/%2e%2e/index.html", "/hybrid/model_light/",

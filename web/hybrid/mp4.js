@@ -287,9 +287,10 @@ const nameOf = (x) => NAMES[x] || (/^[\x20-\x7e]{4}$/.test(x) ? `of the kind "${
 
 // Puts pictures right that a damaged number has moved: one placed behind later ones (more than 0.5 s, if
 // the file reorders its pictures) goes in front of them, and a wait of over 10 s for the next picture
-// that no second number confirms (`until`: how far two of them agree) becomes the usual step.
-// Returns how many waits were shortened.
-function steady(pictures, scale, reorders, until) {
+// that no second number confirms becomes the usual step. `until`: how far two of the file's numbers agree;
+// `agreed`: how far the pictures' own fragments do, which count in one unit: if every step is over 10 s
+// long, that unit may be what is damaged. Returns how many waits were shortened.
+function steady(pictures, scale, reorders, until, agreed) {
   let least = Infinity;
   for (let i = pictures.length - 1; i >= 0; i--) {
     const u = pictures[i];
@@ -297,8 +298,9 @@ function steady(pictures, scale, reorders, until) {
     least = Math.min(least, u.time);
   }
   const order = pictures.slice().sort((a, b) => a.time - b.time), most = 10 * scale;
-  const steps = order.slice(1).map((u, i) => u.time - order[i].time).filter((d) => d > 0 && d <= most).sort((a, b) => a - b);
+  const all = order.slice(1).map((u, i) => u.time - order[i].time).filter((d) => d > 0).sort((a, b) => a - b), steps = all.filter((d) => d <= most);
   const usual = steps.length ? steps[(steps.length - 1) >> 1] : scale / 30;
+  if (all.length && all[(all.length - 1) >> 1] <= most) until = Math.max(until, agreed);
   let back = 0, before = null, shortened = 0;
   for (const u of order) {
     const time = u.time;
@@ -400,8 +402,8 @@ export function readMP4(bytes) {
   const others = [last ? last.from + seconds(video.head.length) - last.at * video.scale / SECOND : Math.max(seconds(video.head.length), seconds(movie.length)),
                   last && movie.scale && last.to < Infinity ? last.to : 0];
   const heard = soundAgreed > 0 ? place(sound.edits, soundAgreed, 0, sound.scale).pts * video.scale / SECOND : 0;
-  const until = Math.max(Math.min(video.media.length, Math.max(...others)), agreed, heard);
-  out.counts.shortened_pauses = steady(out.video, video.scale, !!video.offsets, until);
+  const until = Math.max(Math.min(video.media.length, Math.max(...others)), heard);
+  out.counts.shortened_pauses = steady(out.video, video.scale, !!video.offsets, until, agreed);
   const put = (u) => { const p = place(usedEdits, u.time, 0, video.scale); u.pts = p.pts; u.hidden = p.hidden; };
   out.video.forEach(put);
   if (out.video.length && out.video.every((u) => u.hidden)) { usedEdits = []; out.video.forEach(put); }     // a damaged list

@@ -297,7 +297,7 @@ class LanHandler(Handler):
     key = ""
     landing = "/hybrid/player.html"
     timeout = 120                        # a silent connection is dropped
-    FILES = re.compile(r"/hybrid/(player\.html|(player|filter|sei|ts|intake|livesound|plain)\.js|models\.json"
+    FILES = re.compile(r"/hybrid/(player\.html|(player|source|mp4|filter|sei|ts|intake|livesound|plain)\.js|models\.json"
                        r"|model(_[a-z0-9_]+)?/filter\.(json|bin))|/live/[A-Za-z0-9_.-]{1,64}\.ts|/clock")
     MAX_REPORT = 8 * 1024 * 1024
 
