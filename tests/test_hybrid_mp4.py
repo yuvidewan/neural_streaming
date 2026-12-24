@@ -92,6 +92,18 @@ def test_a_wait_of_over_ten_seconds_needs_a_second_number(folder, tmp_path):
     f.write_bytes(b)
     slow, uneven, frag = read(f, folder / "uneven.mp4", folder / "uneven_frag.mp4")
     assert slow["damage"]["shortened_pauses"] == 89 and slow["end"] - slow["start"] == 90 * 3000
+    # damage that hits two numbers at once (both came out of 100,800 randomly damaged files): the movie's clock,
+    # in which two of the lengths are counted, and a step; the last fragment's start, of picture and sound
+    i = b.index(b"mvhd")
+    b[i:i + 4] = b"nvhd"
+    f.write_bytes(b)
+    late = bytearray((folder / "frag_short.mp4").read_bytes())
+    for k in (late.rindex(b"tfdt"), late.rindex(b"tfdt", 0, late.rindex(b"tfdt"))):
+        late[k + 8:k + 16] = struct.pack(">Q", 2 ** 50 + k)
+    (tmp_path / "late.mp4").write_bytes(late)
+    for x in read(f, tmp_path / "late.mp4"):
+        p = [u[0] for u in x["units"] if not u[2]]
+        assert len(p) == 90 and max(b - a for a, b in zip(p, p[1:])) <= 900000 and x["damage"]["shortened_pauses"] > 0
     for x in (uneven, frag):
         p = [u[0] for u in x["units"]]
         assert max(b - a for a, b in zip(p, p[1:])) == 1083000 and x["damage"]["shortened_pauses"] == 0

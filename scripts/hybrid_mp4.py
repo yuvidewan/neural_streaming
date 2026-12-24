@@ -472,6 +472,9 @@ def judge_page(name: str, r: dict, plan: dict) -> dict:
         wrong.append(f"{r['counts']['late']} late")
     if len(plain) > (0.01 * len(good) if broken else 0):
         wrong.append(f"{len(plain)} not filtered: {plain[:5]}")
+    other = [n for x, n, _ in good if n >= len(plan["levels"]) or x["level"] != plan["levels"][n]]      # the level tells which picture it is
+    if other:
+        wrong.append(f"{len(other)} are other pictures than their time says: {other[:5]}")
     if missing:
         wrong.append(f"{len(missing)} pictures not shown: {missing[:5]}")
     if r.get("errors"):

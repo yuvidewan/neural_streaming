@@ -379,9 +379,10 @@ export function readMP4(bytes) {
   };
   const agreed = samples(video, isH264, take);
   const sound = first("sound", isAAC);
+  let soundAgreed = 0;
   if (sound) {
     const e = sound.edits;
-    samples(sound, isAAC, (at, size, time, d) => {
+    soundAgreed = samples(sound, isAAC, (at, size, time, d) => {
       const { pts, hidden } = place(e, time, 1024 * sound.scale / d.config.sampleRate, sound.scale);
       out.audio.push({ data: bytes.slice(at, at + size), config: d.config, pts: Math.round(pts), hidden });
     });
@@ -391,13 +392,15 @@ export function readMP4(bytes) {
     if (other) out.note = `no sound: the sound in this file is ${nameOf(other)}; this player plays AAC`;
   }
 
-  // How long the pictures go on, by the file's own account: the middle one of three lengths, so that one
-  // damaged number does not count; in a fragmented file also up to a fragment that starts where the one
-  // before it ends, or to the end of the sound
-  const last = video.edits[video.edits.length - 1], seconds = (x) => x / movieScale * video.scale;
-  const said = [video.media.length, last ? last.to : seconds(movie.length), last ? last.from + seconds(video.head.length) - last.at * video.scale / SECOND : seconds(video.head.length)].sort((a, b) => a - b)[1];
-  let until = Math.max(said, agreed);
-  if (moofs.length && out.audio.length) until = Math.max(until, out.audio[out.audio.length - 1].pts * video.scale / SECOND);
+  // How long the pictures go on, by the file's own account. The track's length and one of the movie's (they
+  // are counted in another unit) must both say so; in a fragmented file it is up to a fragment that starts
+  // where the one before it ends, of the pictures or of the sound. One damaged number is never enough, nor
+  // is a damaged unit.
+  const last = video.edits[video.edits.length - 1], seconds = (x) => (movie.scale ? x / movie.scale * video.scale : 0);
+  const others = [last ? last.from + seconds(video.head.length) - last.at * video.scale / SECOND : Math.max(seconds(video.head.length), seconds(movie.length)),
+                  last && movie.scale && last.to < Infinity ? last.to : 0];
+  const heard = soundAgreed > 0 ? place(sound.edits, soundAgreed, 0, sound.scale).pts * video.scale / SECOND : 0;
+  const until = Math.max(Math.min(video.media.length, Math.max(...others)), agreed, heard);
   out.counts.shortened_pauses = steady(out.video, video.scale, !!video.offsets, until);
   const put = (u) => { const p = place(usedEdits, u.time, 0, video.scale); u.pts = p.pts; u.hidden = p.hidden; };
   out.video.forEach(put);
