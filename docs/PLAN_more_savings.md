@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), running since 22:40 the same evening. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused during trial B. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -435,3 +435,6 @@ measure. The exported tables are exact on the three real frames. 107,055 steps; 
 0.4111, 0.4179, 0.4170, 0.4210, 0.4239, the last one the best.
 
 As fixed above, B and C start from the better of A and pilot_fix, which is A, so their bar is +0.4339 dB.
+
+**Trial B: paused by the user on 2026-12-25 at 01:37**, saved at 0.75 of its 2 hours (best so far +0.4269 dB; not judged).
+It goes on from that save, with its settings unchanged.
