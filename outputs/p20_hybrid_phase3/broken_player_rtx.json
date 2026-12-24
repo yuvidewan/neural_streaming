@@ -1,0 +1,354 @@
+{
+ "broken_live_rtx": {
+  "passed": true,
+  "to_the_end": true,
+  "errors": [],
+  "pictures": 2632,
+  "late": 1,
+  "damage": {
+   "lost_packets": 298,
+   "corrected": 21,
+   "jumps": 3,
+   "fed": 2815,
+   "pictures": 2643,
+   "lost": 8,
+   "waiting_for_keyframe": 164,
+   "decoder_errors": 10,
+   "decoders": 11
+  },
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  },
+  "no_filter": null,
+  "after": [
+   {
+    "kind": "one_packet_lost",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 57,
+    "filtered_due": 58,
+    "bad_during": 52,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "packets_lost",
+    "picture_s": 0.268,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 49,
+    "filtered_due": 50,
+    "bad_during": 1,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "all_lost",
+    "picture_s": 0.234,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 37,
+    "filtered_due": 38,
+    "bad_during": 0,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "bits",
+    "picture_s": 0.801,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 15,
+    "filtered_due": 15,
+    "bad_during": 5,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "overwritten",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 27,
+    "filtered_due": 28,
+    "bad_during": 12,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "junk",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 40,
+    "filtered_due": 41,
+    "bad_during": 20,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "bytes_missing",
+    "picture_s": 0.502,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 42,
+    "filtered_due": 43,
+    "bad_during": 0,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "repeated",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 16,
+    "filtered_due": 16,
+    "bad_during": 9,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "swapped",
+    "picture_s": 0.834,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 36,
+    "filtered_due": 37,
+    "bad_during": 32,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "times",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 33,
+    "filtered_due": 34,
+    "bad_during": 27,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "tables",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 39,
+    "filtered_due": 40,
+    "bad_during": 0,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "sound",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 14,
+    "filtered_due": 14,
+    "bad_during": 0,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "jump",
+    "picture_s": 0.0,
+    "pictures_after": 123,
+    "pictures_due": 123,
+    "filtered": 44,
+    "filtered_due": 45,
+    "bad_during": 32,
+    "near_their_sound": 1.0,
+    "passed": true
+   },
+   {
+    "kind": "size",
+    "picture_s": 0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 62,
+    "filtered_due": 63,
+    "bad_during": 10,
+    "near_their_sound": 1.0,
+    "passed": true
+   }
+  ]
+ },
+ "broken_file_rtx": {
+  "passed": true,
+  "to_the_end": true,
+  "errors": [],
+  "pictures": 2723,
+  "late": 0,
+  "damage": {
+   "lost_packets": 298,
+   "corrected": 21,
+   "jumps": 3
+  },
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  },
+  "no_filter": null,
+  "after": [
+   {
+    "kind": "one_packet_lost",
+    "picture_s": 0.0,
+    "pictures_after": 101,
+    "pictures_due": 102,
+    "filtered": 58,
+    "filtered_due": 58,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "packets_lost",
+    "picture_s": 0.233,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 50,
+    "filtered_due": 50,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "all_lost",
+    "picture_s": 0.2,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 38,
+    "filtered_due": 38,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "bits",
+    "picture_s": 0.767,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 15,
+    "filtered_due": 15,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "overwritten",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 28,
+    "filtered_due": 28,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "junk",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 41,
+    "filtered_due": 41,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "bytes_missing",
+    "picture_s": 0.467,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 43,
+    "filtered_due": 43,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "repeated",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 16,
+    "filtered_due": 16,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "swapped",
+    "picture_s": 0.8,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 37,
+    "filtered_due": 37,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "times",
+    "picture_s": 0.0,
+    "pictures_after": 103,
+    "pictures_due": 102,
+    "filtered": 35,
+    "filtered_due": 34,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "tables",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 40,
+    "filtered_due": 40,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "sound",
+    "picture_s": 0.0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 14,
+    "filtered_due": 14,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "jump",
+    "picture_s": 0.0,
+    "pictures_after": 123,
+    "pictures_due": 123,
+    "filtered": 45,
+    "filtered_due": 45,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   },
+   {
+    "kind": "size",
+    "picture_s": 0,
+    "pictures_after": 102,
+    "pictures_due": 102,
+    "filtered": 63,
+    "filtered_due": 63,
+    "bad_during": null,
+    "near_their_sound": null,
+    "passed": true
+   }
+  ]
+ }
+}

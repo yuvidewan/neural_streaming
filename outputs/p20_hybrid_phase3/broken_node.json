@@ -1,0 +1,55 @@
+{
+ "streams": 100800,
+ "seeds_from": 5000000,
+ "held_max_bytes": 13759,
+ "by_decoder": {
+  "exact": {
+   "cases": 33600,
+   "checked": 32968,
+   "unfinished": 0,
+   "wrong_filtered": 1074,
+   "decoder_errors": 0,
+   "failures": 0,
+   "failed": 0
+  },
+  "picky": {
+   "cases": 33600,
+   "checked": 32959,
+   "unfinished": 0,
+   "wrong_filtered": 408,
+   "decoder_errors": 24452,
+   "failures": 0,
+   "failed": 0
+  },
+  "failing": {
+   "cases": 33600,
+   "checked": 0,
+   "unfinished": 0,
+   "wrong_filtered": 881,
+   "decoder_errors": 36699,
+   "failures": 0,
+   "failed": 0
+  }
+ },
+ "wrong_filtered_by_kind": {
+  "junk": 11,
+  "bytes_missing": 1,
+  "repeated": 90,
+  "swapped": 26,
+  "bits": 2235
+ },
+ "relay": {
+  "inputs": 20000,
+  "with_keyframes": 15044,
+  "seeds": [
+   8000,
+   8001,
+   8002,
+   8003,
+   8004,
+   8005,
+   8006,
+   8007
+  ]
+ }
+}

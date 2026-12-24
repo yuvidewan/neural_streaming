@@ -2196,6 +2196,58 @@ the old canvas; the 33-bit timestamps wrap after 26.5 hours.
   announces are shown as the decoder delivers them until the next keyframe; reconnecting after the
   connection itself breaks; the sender's tools, which only read their own encoder's output.
 
+**Broken streams: all six pass marks met (2026-12-24); one file run failed a stricter check of the
+judge, see below.** The counted runs used damage the code had never seen (fresh seeds) and code that
+did not change between them. New: `web/hybrid/intake.js`
+(clock, reader, decoder and filter rules after damage), `damage.js`, `broken.js`, `broken.html`,
+`broken_node.mjs`, `broken_make.mjs`, `scripts/hybrid_broken.py`, `scripts/hybrid_nothing.mjs`,
+`scripts/hybrid_chrome_sound.mjs`; reports `outputs/p20_hybrid_phase3/broken_*.json`, `web_broken_*.json`.
+
+| Pass mark | Result |
+|---|---|
+| 1 readers and recovery, 100,000 streams | 100,800: no exception, all finished, at most 14 KB held back (limit 16 MB); 65,927 checked picture by picture, 0 failed |
+| 2 real decoder, 2,000 in Chrome and 1,000 in the app's browser | 0 failed, all finished, 1,628 decoder failures survived; 0 wrong pictures filtered after lost packets |
+| 3 the player, live and as a file, RTX and Intel | live 28 of 28 (14 kinds of damage on two chips: the 12, a timestamp jump, a change of size): picture on time and filtered again after 0.83 s at the latest (limit 1.5 s), every frame within 7 ms of its sound from 1 s on. As a file: played to the end, pictures back after 0.80 s at the latest; 27 of 28 in the stricter check |
+| 4 nothing playable, 18 cases | a clear message every time, after 5.9 s at the latest (limit 10 s) |
+| 5 the relay | 20,000 damaged inputs without an exception; 12 malformed uploads each got an error and the relay went on |
+| 6 undamaged streams | exact: 0 of 90 (light v2) and 0 of 90 (tampered camera stream) frames differ on each chip; working filter live and as a file: 0 late, 100% of live frames within 7 ms of their sound, both chips |
+
+- **What changed for the viewer:** before this, one bad frame could end the video. Now the last picture
+  stays, playback goes on at the next keyframe, and the filter comes back only once a keyframe's check
+  value (CRC) is right.
+- **The run that failed the judge:** Intel, as a file, "repeated packets": one frame was shown unfiltered
+  3.6 s after the damage, 3 s after everything was back. The chip had not finished it in time, and the
+  player then shows the normal picture rather than a late one (its rule since this morning). The
+  judge asks that every frame be filtered, for files too; the pass mark asks of a file only that it plays
+  to the end with its pictures back at the next keyframe. The judge was not changed and the run not
+  repeated: `broken_player_intel.json` says failed.
+- **The counted runs were made twice.** The first set passed as well. An extra outside the pass marks,
+  300 streams with Chrome's *hardware* decoder, then failed once: that decoder gives a damaged unit's
+  picture and reports the error after it, and the player threw the healthy keyframe behind it away (one
+  more keyframe interval without a picture). Fixed, and everything above was counted again on new
+  seeds; the extra is now 0 of 1,000.
+- **An old fault, found by these runs:** after lost sound, Chrome's AAC decoder counts its output on
+  from the first frame it was given, so all later sound came too early by as much as was lost. A gap in
+  the sound now starts a new decoder.
+- **Do the tests notice a fault?** Eight faults were put back one at a time (no table check, no junk
+  check, filter back at any message, a picture without end, and so on). Two tests missed theirs at first
+  and were sharpened; now all eight are noticed.
+- **Known limits:**
+  - MPEG-TS numbers its packets with 4 bits. If exactly 16 packets (or a multiple) are lost inside a
+    picture, or two swapped ones are 16 apart, nothing shows it, and pictures may be filtered wrongly
+    until the next message (128 pictures in the 100,800 streams, from swapped, repeated, inserted and
+    missing bytes). Flipped bits do the same (2,235 pictures), as the pass marks said.
+  - Pictures can be late while the damage lasts: one frame in each live run (its end arrived only after
+    the lost second), and 17 and 16 frames in the first set's file runs, all while the timestamps were
+    damaged. None was late after 1.5 s.
+  - *Bluetooth headphones:* with AirPods as the output, only 55 to 59% of the frames of an undamaged live
+    stream were within 7 ms of their sound (worst 14 ms), with the old code as with the new, against
+    100% on the laptop's speakers. The counted runs therefore used the speakers. 14 ms is less than half
+    a frame at 30 frames/s, but the 7 ms bar was only ever met on speakers.
+- **Not shown:** Firefox and Safari; a real network's losses; faults inside the browser's own decoders;
+  MP4; reconnecting after the connection itself breaks.
+- Tests: 2,235 passed, 14 skipped (eight of them, which look for uncommitted changes in `src`, only after the commit).
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

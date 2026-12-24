@@ -1,0 +1,60 @@
+{
+ "broken_works_live_rtx": {
+  "passed": true,
+  "checks": {
+   "filter_running": true,
+   "all_drawn": true,
+   "sound_together": true
+  },
+  "frames": 481,
+  "late": 0,
+  "drawn_late": 0,
+  "unfiltered_because_busy": 0,
+  "meant_after_5s": 93,
+  "filtered_after_5s": 1.0,
+  "frames_near_their_sound": 1.0
+ },
+ "broken_works_file_rtx": {
+  "passed": true,
+  "checks": {
+   "filter_running": true,
+   "all_drawn": true
+  },
+  "frames": 350,
+  "late": 0,
+  "drawn_late": 0,
+  "unfiltered_because_busy": 0,
+  "meant_after_5s": 69,
+  "filtered_after_5s": 1.0,
+  "frames_near_their_sound": null
+ },
+ "broken_works_live_intel": {
+  "passed": true,
+  "checks": {
+   "filter_running": true,
+   "all_drawn": true,
+   "sound_together": true
+  },
+  "frames": 481,
+  "late": 0,
+  "drawn_late": 0,
+  "unfiltered_because_busy": 0,
+  "meant_after_5s": 93,
+  "filtered_after_5s": 1.0,
+  "frames_near_their_sound": 1.0
+ },
+ "broken_works_file_intel": {
+  "passed": true,
+  "checks": {
+   "filter_running": true,
+   "all_drawn": true
+  },
+  "frames": 350,
+  "late": 0,
+  "drawn_late": 0,
+  "unfiltered_because_busy": 0,
+  "meant_after_5s": 69,
+  "filtered_after_5s": 1.0,
+  "frames_near_their_sound": null
+ }
+}

@@ -1,0 +1,110 @@
+[
+ {
+  "case": "file: empty",
+  "seconds": 0.1989011,
+  "says": "failed: this file is empty",
+  "passed": true
+ },
+ {
+  "case": "file: random",
+  "seconds": 0.1210428,
+  "says": "failed: there is no playable H.264 video in this file",
+  "passed": true
+ },
+ {
+  "case": "file: page",
+  "seconds": 0.11946220000000005,
+  "says": "failed: there is no playable H.264 video in this file",
+  "passed": true
+ },
+ {
+  "case": "file: sound",
+  "seconds": 0.1202704,
+  "says": "failed: there is no playable H.264 video in this file",
+  "passed": true
+ },
+ {
+  "case": "file: cut",
+  "seconds": 0.11802459999999997,
+  "says": "failed: there is no playable H.264 video in this file",
+  "passed": true
+ },
+ {
+  "case": "file: missing",
+  "seconds": 0.12032260000000009,
+  "says": "failed: the video could not be loaded (HTTP 404)",
+  "passed": true
+ },
+ {
+  "case": "file: random, named as raw H.264",
+  "seconds": 0.12002219999999988,
+  "says": "failed: there is no playable H.264 video in this file",
+  "passed": true
+ },
+ {
+  "case": "live, ended: empty",
+  "seconds": 2.6823198,
+  "says": "failed: the live stream ended before a picture that can be played",
+  "passed": true
+ },
+ {
+  "case": "live, sender still there: empty",
+  "seconds": 5.7860914999999995,
+  "says": "connected, but nothing that can be played has come yet; still waiting",
+  "passed": true
+ },
+ {
+  "case": "live, ended: random",
+  "seconds": 0.5727212999999992,
+  "says": "failed: the live stream ended before a picture that can be played",
+  "passed": true
+ },
+ {
+  "case": "live, sender still there: random",
+  "seconds": 5.887007199999998,
+  "says": "connected, but nothing that can be played has come yet; still waiting",
+  "passed": true
+ },
+ {
+  "case": "live, ended: page",
+  "seconds": 0.685463499999998,
+  "says": "failed: the live stream ended before a picture that can be played",
+  "passed": true
+ },
+ {
+  "case": "live, sender still there: page",
+  "seconds": 5.897295600000001,
+  "says": "connected, but nothing that can be played has come yet; still waiting",
+  "passed": true
+ },
+ {
+  "case": "live, ended: sound",
+  "seconds": 0.6705079000000005,
+  "says": "failed: the live stream ended before a picture that can be played",
+  "passed": true
+ },
+ {
+  "case": "live, sender still there: sound",
+  "seconds": 5.913719199999999,
+  "says": "connected, but nothing that can be played has come yet; still waiting",
+  "passed": true
+ },
+ {
+  "case": "live, ended: cut",
+  "seconds": 0.682637200000001,
+  "says": "failed: the live stream ended before a picture that can be played",
+  "passed": true
+ },
+ {
+  "case": "live, sender still there: cut",
+  "seconds": 5.796196100000001,
+  "says": "connected, but nothing that can be played has come yet; still waiting",
+  "passed": true
+ },
+ {
+  "case": "live: missing",
+  "seconds": 0.6817497000000003,
+  "says": "failed: live stream: HTTP 404",
+  "passed": true
+ }
+]

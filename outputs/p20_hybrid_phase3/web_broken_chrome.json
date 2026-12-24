@@ -1,0 +1,126 @@
+{
+ "cases": 2000,
+ "checked": 1980,
+ "kinds": {
+  "joined": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  },
+  "swapped": {
+   "cases": 134,
+   "failed": 0,
+   "wrong_shown": 755,
+   "wrong_filtered": 4,
+   "decoder_errors": 214
+  },
+  "bytes_missing": {
+   "cases": 134,
+   "failed": 0,
+   "wrong_shown": 1021,
+   "wrong_filtered": 0,
+   "decoder_errors": 40
+  },
+  "junk": {
+   "cases": 134,
+   "failed": 0,
+   "wrong_shown": 878,
+   "wrong_filtered": 1,
+   "decoder_errors": 54
+  },
+  "times": {
+   "cases": 134,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  },
+  "repeated": {
+   "cases": 134,
+   "failed": 0,
+   "wrong_shown": 779,
+   "wrong_filtered": 12,
+   "decoder_errors": 54
+  },
+  "tables": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  },
+  "sound": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  },
+  "jump": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  },
+  "bits": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 800,
+   "wrong_filtered": 131,
+   "decoder_errors": 227
+  },
+  "overwritten": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 960,
+   "wrong_filtered": 0,
+   "decoder_errors": 135
+  },
+  "all_lost": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 517,
+   "wrong_filtered": 0,
+   "decoder_errors": 111
+  },
+  "one_packet_lost": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 958,
+   "wrong_filtered": 0,
+   "decoder_errors": 29
+  },
+  "packets_lost": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 734,
+   "wrong_filtered": 0,
+   "decoder_errors": 211
+  },
+  "size": {
+   "cases": 133,
+   "failed": 0,
+   "wrong_shown": 266,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  }
+ },
+ "failures": [],
+ "wrong_shown": 7668,
+ "wrong_filtered": 148,
+ "held": 71292,
+ "decoder_errors": 1075,
+ "pictures": 138643,
+ "unfinished": 0,
+ "from": 5000000,
+ "decoder": "prefer-software",
+ "units": 75,
+ "sounds": 119,
+ "filtered": 66,
+ "errors": [],
+ "seconds": 43.86580000000028,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+}

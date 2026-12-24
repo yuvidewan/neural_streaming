@@ -1,0 +1,27 @@
+{
+ "stream": "C:\\hybrid_scratch\\web\\player_pilot_1080p_tampered.264",
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp"
+ },
+ "decoder": {
+  "rule": "fixed",
+  "hw": "prefer-software"
+ },
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "frames_browser": 90,
+ "frames_reference": 90,
+ "mismatches": {
+  "in": 0,
+  "shown": 0,
+  "out": 0,
+  "version": 0,
+  "level": 0,
+  "message": 0,
+  "crc_ok": 0
+ },
+ "filtered": 13,
+ "plain": 77,
+ "crc_mismatch_frames": 1,
+ "exact": true
+}
