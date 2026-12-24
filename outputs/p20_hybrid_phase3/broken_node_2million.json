@@ -1,0 +1,57 @@
+{
+ "streams": 2016000,
+ "seeds_from": 10000000,
+ "held_max_bytes": 17415,
+ "by_decoder": {
+  "exact": {
+   "cases": 672000,
+   "checked": 659181,
+   "unfinished": 0,
+   "wrong_filtered": 22813,
+   "decoder_errors": 0,
+   "failed": 2
+  },
+  "picky": {
+   "cases": 672000,
+   "checked": 659288,
+   "unfinished": 0,
+   "wrong_filtered": 8033,
+   "decoder_errors": 483488,
+   "failed": 0
+  },
+  "failing": {
+   "cases": 672000,
+   "checked": 0,
+   "unfinished": 0,
+   "wrong_filtered": 17659,
+   "decoder_errors": 734854,
+   "failed": 0
+  }
+ },
+ "wrong_filtered_by_kind": {
+  "bits": 45754,
+  "overwritten": 6,
+  "junk": 149,
+  "bytes_missing": 8,
+  "repeated": 2095,
+  "swapped": 493
+ },
+ "failures": [
+  {
+   "seed": 11008494,
+   "kind": "times",
+   "wrong": [
+    "picture 34: at 587292, not 229920"
+   ],
+   "decoder": "exact"
+  },
+  {
+   "seed": 10674613,
+   "kind": "jump",
+   "wrong": [
+    "picture 16: filtered false (good from 15)"
+   ],
+   "decoder": "exact"
+  }
+ ]
+}

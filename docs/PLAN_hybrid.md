@@ -2226,6 +2226,12 @@ did not change between them. New: `web/hybrid/intake.js`
   picture and reports the error after it, and the player threw the healthy keyframe behind it away (one
   more keyframe interval without a picture). Fixed, and everything above was counted again on new
   seeds; the extra is now 0 of 1,000.
+- **Two million more** (R20 asks for millions; the same code, new seeds, readers and recovery under Node):
+  2,016,000 damaged streams, no exception, all finished, at most 17 KB held back, nothing left in memory
+  afterwards. Of 1,318,469 checked picture by picture 2 deviated, both understood and left as they are:
+  a sender's clock that jumped ahead by 7.5 s looks like 7.5 s of lost video, so the filter stayed off
+  until the next keyframe; and after nearly all timestamps of a stretch were damaged, the right pictures
+  went on 4 s later on the clock, sound and picture together. `broken_node_2million.json`.
 - **An old fault, found by these runs:** after lost sound, Chrome's AAC decoder counts its output on
   from the first frame it was given, so all later sound came too early by as much as was lost. A gap in
   the sound now starts a new decoder.
