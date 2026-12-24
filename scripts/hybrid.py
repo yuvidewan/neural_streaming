@@ -263,6 +263,9 @@ INT_HOURS = 1.5               # fine-tuning; with calibration and checks, at mos
 INT_LR = 5e-5
 INT_DECAY_AT = 0.75           # lr x 0.1 for the last quarter
 INT_VALIDATE_MINUTES = 15
+AVERAGE = 0.9995              # `--average`: the running average's share kept per step
+ROUNDING = 1 / 12 / 255 ** 2  # `--loss db`: the squared error of rounding the output to 8 bits
+DB_LOSS_SCALE = 4e-4          # about the squared error in training, so that gradients keep their size
 QUANTILES = (0.999, 0.9999, 0.99999, 1.0)
 SETS = ("davis", "vimeo4", "vimeo5")
 
@@ -353,22 +356,47 @@ def cmd_calib_int(args) -> int:
     return 0
 
 
+def started_qat(path: Path, device) -> qi.QATFilter:
+    """An integer filter trained before (`int_best.pt`): its weights and its activation scales. The
+    bias of its first layer holds the centring already."""
+    saved = torch.load(path, map_location=device, weights_only=False)
+    qat = qi.QATFilter(pilot.load_model(path, device), centre_head=False).to(device)
+    qat.s_h.copy_(torch.tensor(saved["s_h"], device=device))
+    qat.s_r.copy_(torch.tensor(saved["s_r"], device=device))
+    return qat
+
+
+def int_loss(out_planes, src, kind: str = "mse") -> torch.Tensor:
+    """`mse`: the mean squared error, 6:1:1. `db`: the mean over the crops of the logarithm of that
+    error, so that every crop counts by its dB (docs/PLAN_more_savings.md, step 3, trial C)."""
+    each = pilot.weighted_mse(out_planes, src)
+    return each.mean() if kind == "mse" else DB_LOSS_SCALE * torch.log(each + ROUNDING).mean()
+
+
 def cmd_train_int(args) -> int:
+    import copy
     import math
     import random
-    device = torch.device("cuda")
+    if not args.start and not (args.checkpoint and args.calib):
+        raise SystemExit("train-int needs --start, or --checkpoint and --calib")
+    device = torch.device(args.device)
     torch.manual_seed(0)
     random.seed(0)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    calib = json.loads(Path(args.calib).read_text(encoding="utf-8"))
-    qat = fresh_qat(args.checkpoint, device)
-    scales = qi.calibrate(qat.eval(), calibration_batches(args.pairs, device),
-                          quantile=calib["chosen_quantile"],
-                          last_positive=args.last_positive)   # decision of 2026-12-21
+    if args.start:                              # step 3 of the savings plan: go on from an integer filter
+        qat = started_qat(args.start, device)
+        scales = {"start": str(args.start)}
+    else:
+        calib = json.loads(Path(args.calib).read_text(encoding="utf-8"))
+        qat = fresh_qat(args.checkpoint, device)
+        scales = qi.calibrate(qat.eval(), calibration_batches(args.pairs, device),
+                              quantile=calib["chosen_quantile"],
+                              last_positive=args.last_positive)   # decision of 2026-12-21
     if args.learn_scales:                       # learned step sizes (decision of 2026-12-16)
         qat.learn_scales()
     qat.train()
+    checked = copy.deepcopy(qat).requires_grad_(False) if args.average else qat    # what is checked and exported
     val = pilot.validation_crops(args.pairs, list(SETS), 256)
     data = hp.PairDataset(args.pairs, list(SETS), 256, holdout="exclude")
     loader = torch.utils.data.DataLoader(data, batch_size=32, shuffle=True, num_workers=args.workers,
@@ -380,11 +408,14 @@ def cmd_train_int(args) -> int:
         groups.append({"params": [qat.log_s_h, qat.log_s_r], "base_lr": args.scale_lr})
     optimizer = torch.optim.Adam(groups, lr=INT_LR)
     state = {"seconds": 0.0, "step": 0, "validation": [], "best": -math.inf, "scales": scales,
-             "learn_scales": bool(args.learn_scales), "scale_lr": args.scale_lr, "hours": args.hours}
+             "learn_scales": bool(args.learn_scales), "scale_lr": args.scale_lr, "hours": args.hours,
+             "average": bool(args.average), "cosine": bool(args.cosine), "loss": args.loss}
+    latest = out / "latest.pt"                  # only with --resume
 
     def validate() -> None:
-        qat.eval()
-        tables = qi.export_int(qat)
+        checked.eval()
+        checked.sync_scales()
+        tables = qi.export_int(checked)
         gain = crops_gain(int_runner(tables, device), val, device)
         qat.train()
         state["validation"].append({"step": state["step"], "hours": state["seconds"] / 3600,
@@ -392,32 +423,50 @@ def cmd_train_int(args) -> int:
         better = gain > state["best"]
         if better:
             state["best"] = gain
-            torch.save({"model": qat.base.state_dict(), "config": qat.config,
-                        "s_h": qat.s_h.tolist(), "s_r": qat.s_r.tolist(), "step": state["step"],
+            torch.save({"model": checked.base.state_dict(), "config": checked.config,
+                        "s_h": checked.s_h.tolist(), "s_r": checked.s_r.tolist(), "step": state["step"],
                         "int_gain_db": gain}, out / "int_best.pt")
             save_tables(out / "int_tables.npz", tables)
         print(f"  [held-out, integer] step {state['step']}: {gain:+.4f} dB"
               f"{'  new best' if better else ''}", flush=True)
         write_json(out / "state.json", state)
+        if args.resume:
+            torch.save({"qat": qat.state_dict(), "checked": checked.state_dict(), "optimizer": optimizer.state_dict(),
+                        "state": state}, out / "latest.tmp")
+            (out / "latest.tmp").replace(latest)
 
-    validate()
+    if args.resume and latest.is_file():
+        saved = torch.load(latest, map_location=device, weights_only=False)
+        qat.load_state_dict(saved["qat"])
+        checked.load_state_dict(saved["checked"])
+        optimizer.load_state_dict(saved["optimizer"])
+        state = saved["state"]
+        print(f"resumed at step {state['step']}, {state['seconds'] / 3600:.2f} h", flush=True)
+    else:
+        validate()
     budget = args.hours * 3600
     tick = last = time.time()
     window = []
     while state["seconds"] < budget:
         for luma, chroma, level in loader:
-            decay = 0.1 if state["seconds"] >= INT_DECAY_AT * budget else 1.0
+            if args.cosine:
+                decay = 0.5 * (1 + math.cos(math.pi * min(state["seconds"] / budget, 1.0)))
+            else:
+                decay = 0.1 if state["seconds"] >= INT_DECAY_AT * budget else 1.0
             for group in optimizer.param_groups:
                 group["lr"] = group["base_lr"] * decay
             luma, chroma = luma.to(device, non_blocking=True), chroma.to(device, non_blocking=True)
             src, dec = pilot.split_batch(luma, chroma)
             optimizer.zero_grad(set_to_none=True)
             out_planes = qat(*dec, level.to(device))
-            loss = pilot.weighted_mse(out_planes, src).mean()
+            loss = int_loss(out_planes, src, args.loss)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             optimizer.step()
             qat.sync_scales()
+            if args.average:
+                with torch.no_grad():
+                    torch._foreach_lerp_(list(checked.parameters()), list(qat.parameters()), 1 - AVERAGE)
             if not math.isfinite(float(loss)):
                 raise RuntimeError(f"non-finite loss at step {state['step']}")
             now = time.time()
@@ -633,8 +682,16 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument(f"--{name}", type=Path, required=True)
     p.set_defaults(func=cmd_export_web)
     p = sub.add_parser("train-int")
-    for name in ("checkpoint", "calib", "pairs", "out"):
+    for name in ("pairs", "out"):
         p.add_argument(f"--{name}", type=Path, required=True)
+    p.add_argument("--checkpoint", type=Path, help="the float filter to start from, with --calib")
+    p.add_argument("--calib", type=Path)
+    p.add_argument("--start", type=Path, help="instead: go on from an integer filter (its int_best.pt)")
+    p.add_argument("--average", action="store_true", help="check and export the running average of the weights")
+    p.add_argument("--cosine", action="store_true", help="the learning rate falls along a cosine to 0")
+    p.add_argument("--loss", choices=["mse", "db"], default="mse")
+    p.add_argument("--resume", action="store_true", help="save at every check, and go on from there")
+    p.add_argument("--device", default="cuda")
     p.add_argument("--learn-scales", action="store_true", help="learned activation step sizes")
     p.add_argument("--last-positive", action="store_true",
                    help="calibrate the last stream point by its positive part (2026-12-21)")

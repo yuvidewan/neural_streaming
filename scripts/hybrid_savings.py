@@ -78,7 +78,7 @@ def map_for(model: str, base: str) -> list[int]:
 
 def cmd_units(args) -> int:
     dev = torch.device("cuda")
-    for model in ("pilot_fix", "full_fix", "light"):
+    for model in ([args.model] if args.model else ("pilot_fix", "full_fix", "light")):
         sf = SplitFilter(load_tables(e.models_dir(model) / "int_tables.npz"), dev)
         table, total, count = map_for(model, "x264_lowdelay"), 0.0, 0
         for clip in fitting_clips():
@@ -284,7 +284,7 @@ def cmd_score(args) -> int:
     dev = torch.device("cuda")
     part, parts = args.part
     for set_name, base in ([(args.set, args.base)] if args.set else jobs()[part::parts]):
-        model = SHIPPED[set_name]
+        model = args.model or SHIPPED[set_name]
         path, table = score_file(set_name, base), map_for(model, base)
         if args.out:
             path = args.out
@@ -389,8 +389,9 @@ def cmd_verdict(args) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("units", "cut", "verdict"):
+    for name in ("cut", "verdict"):
         sub.add_parser(name)
+    sub.add_parser("units").add_argument("--model", choices=list(e.MODELS), help="only this filter")
     s = sub.add_parser("stream")
     s.add_argument("--set", choices=sorted(SHIPPED), required=True)
     s.add_argument("--base", choices=[*BASES, VISUAL], required=True)
@@ -398,6 +399,7 @@ def main() -> int:
     s.add_argument("--value", type=int, required=True)
     s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("score")
+    s.add_argument("--model", choices=list(e.MODELS), help="this filter instead of the shipped one (needs --set and --out)")
     s.add_argument("--set", choices=sorted(SHIPPED))
     s.add_argument("--base", choices=[*BASES, VISUAL], default="x264_lowdelay")
     s.add_argument("--video")
@@ -407,6 +409,8 @@ def main() -> int:
     s.add_argument("--part", type=lambda x: tuple(int(k) for k in x.split("/")), default=(0, 1),
                    help="k/n: every n-th setting from the k-th, for n processes at once")
     args = ap.parse_args()
+    if args.cmd == "score" and args.model and not (args.set and args.out):
+        ap.error("--model needs --set and --out: the shipped filters' scores must stay what they are")
     return {"units": cmd_units, "cut": cmd_cut, "stream": cmd_stream, "score": cmd_score, "verdict": cmd_verdict}[args.cmd](args)
 
 

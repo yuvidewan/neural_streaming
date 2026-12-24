@@ -396,7 +396,7 @@ by itself below 2 GB of free memory. The player's code did not change between th
 
 Reports: `outputs/p21_more_savings/step2b/` (`s2b_verdict.json`), `outputs/p20_hybrid_phase3/s2b_verdict.json`.
 
-## Step 3: the trials' exact settings, fixed before trial A (2026-12-24, 23:00)
+## Step 3: the trials' exact settings, fixed before trial A (2026-12-24, 22:40)
 
 **Approved by the user on 2026-12-24 ("Start step 3").** The bars are those of the table in "The steps". What it left open is fixed here.
 
@@ -422,3 +422,6 @@ runs 2 hours, once, with no tuning. A trial passes only if its exported tables a
   not matter for the decision; it is said here so that nobody credits the scales with all of it.
 - The held-out gains jump by about 0.013 dB from check to check, and the best of nine checks is a lucky pick. The camera
   score decides, not the held-out number.
+- The queue runs by itself, one heavy job at a time (`outputs/p21_more_savings/step3/run_a.sh`, then `run_bc.sh`;
+  `scripts/hybrid_step3.py` holds the bars). The candidate's x264 low-delay score comes first. If it is not 0.3 points
+  better there, the other four base encoders are not measured, because they cannot change the decision.
