@@ -1,0 +1,26 @@
+{
+ "bar": "all 9000 frames (5 min at 30 frames/s) sent and every frame out within 2.0 s of its capture slot (so no backlog builds: 30 frames/s sustained), with the fixed load on the GPU",
+ "valid": true,
+ "passed": true,
+ "frames": 9000,
+ "latency_max_s": 0.5291976333337516,
+ "latency_p99_s": 0.2146988970002668,
+ "latency_median_s": 0.16574748333368916,
+ "min_window_fps": 29.5,
+ "throughput_fps": 29.989434812083978,
+ "rule_ms_median": 15.338249999786058,
+ "rule_ms_p99": 58.6285560000897,
+ "kbit_per_s": 6007.57232,
+ "side_messages": 1232,
+ "side_bytes": 221401,
+ "player_check": {
+  "access_units": 9000,
+  "decoded_frames": 9000,
+  "messages": 1232,
+  "crc_mismatches": 0,
+  "unknown_corrections": 0,
+  "levels_match": true
+ },
+ "load_utilisation_mean": 65.96569920844327,
+ "load_alone_utilisation_mean": 49.0
+}

@@ -1,0 +1,191 @@
+{
+ "1 exact": {
+  "passed": true,
+  "camera_rtx": {
+   "frames_reference": 120,
+   "corrected": 116,
+   "filtered": 120,
+   "exact": true,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   }
+  },
+  "camera_intel": {
+   "frames_reference": 120,
+   "corrected": 116,
+   "filtered": 120,
+   "exact": true,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   }
+  },
+  "screen_rtx": {
+   "frames_reference": 96,
+   "corrected": 80,
+   "filtered": 96,
+   "exact": true,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   }
+  },
+  "screen_intel": {
+   "frames_reference": 96,
+   "corrected": 80,
+   "filtered": 96,
+   "exact": true,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   }
+  },
+  "light_rtx": {
+   "frames_reference": 120,
+   "corrected": 96,
+   "filtered": 101,
+   "exact": true,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   }
+  },
+  "light_intel": {
+   "frames_reference": 120,
+   "corrected": 96,
+   "filtered": 101,
+   "exact": true,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   }
+  },
+  "old_light_rtx": {
+   "frames_reference": 90,
+   "corrected": 0,
+   "filtered": 90,
+   "exact": true,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   }
+  },
+  "old_light_intel": {
+   "frames_reference": 90,
+   "corrected": 0,
+   "filtered": 90,
+   "exact": true,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   }
+  },
+  "old_camera_rtx": {
+   "frames_reference": 90,
+   "corrected": 0,
+   "filtered": 13,
+   "exact": true,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   }
+  },
+  "old_camera_intel": {
+   "frames_reference": 90,
+   "corrected": 0,
+   "filtered": 13,
+   "exact": true,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   }
+  }
+ },
+ "2 speed": {
+  "passed": true,
+  "rtx": {
+   "stream": "s2b_speed_1080p60.ts",
+   "size": [
+    1920,
+    1080
+   ],
+   "fps": 60,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "frames": 3650,
+   "late": 0,
+   "shown_without_filter": 0,
+   "corrected": 2750,
+   "crc_mismatches": 0,
+   "hidden": false,
+   "errors": [],
+   "share": 0.0,
+   "passed": true
+  },
+  "intel": {
+   "stream": "s2b_speed_720p30.ts",
+   "size": [
+    1280,
+    720
+   ],
+   "fps": 30,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "frames": 1820,
+   "late": 0,
+   "shown_without_filter": 0,
+   "corrected": 1309,
+   "crc_mismatches": 0,
+   "hidden": false,
+   "errors": [],
+   "share": 0.0,
+   "passed": true
+  }
+ },
+ "4 damage, browser": {
+  "passed": true,
+  "cases": 1000,
+  "checked": 988,
+  "failures": [],
+  "corrected": 35316,
+  "wrong_correction": 0,
+  "decoder_errors": 492,
+  "unfinished": 0
+ },
+ "5 savings": {
+  "complete": true,
+  "clips": {
+   "CityAlley": {
+    "live": -5.906158066997913,
+    "scorer": -5.906127509875613,
+    "same_plain_streams": 13
+   },
+   "FlowerKids": {
+    "live": -5.02773340144782,
+    "scorer": -5.027733401447676,
+    "same_plain_streams": 13
+   },
+   "RaceNight": {
+    "live": -6.577833317605086,
+    "scorer": -6.577749998099902,
+    "same_plain_streams": 13
+   },
+   "SunBath": {
+    "live": -9.848207986016478,
+    "scorer": -9.848206391962655,
+    "same_plain_streams": 13
+   }
+  },
+  "mean": {
+   "live": -6.839983193016824,
+   "scorer": -6.839954325346461
+  },
+  "difference": -2.886767036258675e-05,
+  "passed": true
+ }
+}

@@ -1,7 +1,7 @@
 # Plan: more savings before the final test (written 2026-12-24, before any of its code or training)
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
-section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"). Steps 3 and 4 have not started and
+section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Steps 3 and 4 have not started and
 wait for the user's approval.**
 
 ## Why
@@ -298,7 +298,7 @@ points (camera x264 low-delay −8.60 → −8.46%), and every bar still holds.
 - With every frame after the 48th replaced by noise, all choices and corrections before it stayed the same, with and
   without B-frames: the sender uses only the past.
 
-## Step 2b: message, rules and pass marks, fixed before its code (2026-12-24)
+## Step 2b: message, rules and pass marks, fixed before its code (2026-12-24); PASSED
 
 **The message.** The side message of `sei.py` with more behind it; same UUID, so nothing new to announce.
 
@@ -364,3 +364,34 @@ passes only if all four conditions of the mark hold in all of them: no exception
 with a correction other than the sender's, everything right again from the first undamaged keyframe on. The test also
 counts wrong pictures filtered after lost packets, which is not one of the four; if any turn up they are reported with
 their cause.
+
+### Results of step 2b (2026-12-24)
+
+**Run 4 passed: 302,400 new streams, 0 faults of the four kinds.** Its first start gave no result: the test program
+kept every finished timer in memory, twelve copies of it filled the machine's 15.6 GB, and Windows went down. The program now
+lets go of them (reports before and after the change are identical on 1,200 cases), runs in short processes, and stops
+by itself below 2 GB of free memory. The player's code did not change between the rule above and the run.
+
+- 20.4 million pictures played, 9.8 million of them with a correction, never one with a correction other than the sender's.
+- **Not one of the four, but counted:** in 2 streams 7 and 3 wrong pictures were filtered (with the right correction)
+  after lost packets. In both, exactly 16 packets were lost inside one picture: the known limit of the 4-bit counters.
+- The 1,000 streams with Chrome's real decoder: 0 faults, all finished, 492 decoder failures survived.
+
+| Pass mark | Result |
+|---|---|
+| 1 exact | **Passed.** 5 streams, 516 frames, on both chips: 0 frames differ in the picture shown, the level, the correction or the message. Corrected: camera 116 of 120 (starts in the middle), screen 80 of 96 (with 63 B-frames), light 96 of 120. |
+| 2 speed | **Passed.** RTX, 1080p at 60 frames/s: 0 of 3,650 frames late or shown without the filter. Intel, 720p at 30: 0 of 1,820. |
+| 3 live sender | **Passed.** 9,000 of 9,000 frames sent in 5 minutes, the slowest 0.53 s after its capture (median 0.17 s, bar 2 s), under a load that reads 49.0% alone (40 to 60% asked). 6,899 frames corrected; read back: 0 of 1,232 messages wrong. The rule takes 15 ms per frame (median); 1 frame in 100 takes more than 59 ms (25 ms without corrections), when a new correction is worked out. |
+| 4 damage | **Passed** in the fourth run, see above. 200,000 damaged messages: 0 exceptions, 0 differences between the two readers. |
+| 5 savings survive | **Passed** in the second run: −6.84% from the live sender's own streams, −6.84% from the scorer (they differ by 0.00003 points). |
+
+**Two measurements were repeated, and why:**
+- *Savings.* The first run missed the bar: −6.96% live against −6.84% from the scorer, 0.124 points apart where 0.1 is allowed.
+  The test sent all 13 streams of a clip through one filter object, and the sums of one stream's last frame were still
+  waiting when the next stream began, so it had one frame too many to learn from. All 48 points behind a clip's first were touched; the
+  first ones agreed exactly. A new stream now begins clean, with a test that the old code fails. The live program was
+  never affected: it sends one stream and empties the sums before it. The first result is kept in `savings_first.json`.
+- *Speed.* The first run had no late frame either, but counted 59.8 s, because the player does not count the 10 frames it
+  warms up with. The second one ran for 61 s, so that 60 are counted.
+
+Reports: `outputs/p21_more_savings/step2b/` (`s2b_verdict.json`), `outputs/p20_hybrid_phase3/s2b_verdict.json`.
