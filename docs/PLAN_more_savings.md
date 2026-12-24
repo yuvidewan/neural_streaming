@@ -1,7 +1,8 @@
 # Plan: more savings before the final test (written 2026-12-24, before any of its code or training)
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
-section). Steps 2b, 3 and 4 have not started and wait for the user's approval.**
+section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"). Steps 3 and 4 have not started and
+wait for the user's approval.**
 
 ## Why
 
@@ -296,3 +297,42 @@ points (camera x264 low-delay −8.60 → −8.46%), and every bar still holds.
   same quality on 52 frames of two streams (within 0.00005 dB, the rounding of the stored numbers) and the same bytes.
 - With every frame after the 48th replaced by noise, all choices and corrections before it stayed the same, with and
   without B-frames: the sender uses only the past.
+
+## Step 2b: message, rules and pass marks, fixed before its code (2026-12-24)
+
+**The message.** The side message of `sei.py` with more behind it; same UUID, so nothing new to announce.
+
+| Bytes | What |
+|---|---|
+| 21, as today | UUID (16), filter version and level (1), CRC-32 of the decoded picture (4) |
+| 1 | number of the correction this picture uses, 1 to 255; 0: none |
+| 4 + n, only if a correction comes with it | CRC-32 of the n bytes, then the coded correction (at most 4,096 bytes) |
+
+- A stream that uses corrections has only messages of the longer form. A player that does not know them sees no
+  message at all and shows the normal video. Streams with 21-byte messages mean what they meant before.
+- **What a player does,** in decode order: a correction whose CRC is right is kept under its number, for the filter
+  version named. A message uses the one with its number. A keyframe's message without a correction clears it.
+- If the number is not the kept one, or the correction does not fit the filter, the decoded picture itself is shown until
+  a message comes that can be followed (R12: never guess).
+- **Joining and seeking:** a keyframe's message brings the correction it uses, so nothing before a keyframe is needed.
+
+**The sender,** on top of the rules of steps 1 and 2a:
+- At a keyframe the correction in force is sent again if the keyframe looks best with it and if, on the summed frames,
+  four fifths of its gain until the next keyframe (at most one second) is worth more than its bytes. Else it is dropped.
+- The scorer and the live sender use one and the same class for all these choices. The live sender filters, scores and
+  sums on the graphics chip with the player's shaders (gate H6's engine).
+
+**Pass marks.** The first four are the plan's, spelled out:
+1. **Exact.** For each of the three filters a stream with corrections, one of them with B-frames, one starting in the
+   middle: 0 frames differ between the player and the 64-bit reference, on the RTX and on Intel, and at least half of the
+   frames corrected. The two older check streams (21-byte messages) as before: 0 frames differ.
+2. **Speed in the player.** 60 s with corrections, 1080p at 60 frames/s on the RTX and 720p at 30 frames/s on Intel: under
+   1% of the frames late or shown without the filter.
+3. **The live sender.** Gate H6's test once more, with the shipped camera filter: 1080p30 for 5 minutes through NVENC with
+   the same fixed load. All 9,000 frames sent, each within 2 s, every message right when the stream is read back.
+4. **Damage.** 200,000 damaged messages through both readers (Python and JavaScript): no exception, both read the same.
+   100,000 damaged streams with corrections under Node, a new kind that hits only side messages included, and 1,000 with
+   the browser's real decoder: no exception, all finish, never a picture filtered with a correction other than the
+   sender's, and everything right again from the first undamaged keyframe on.
+5. **The savings survive.** On the four camera clips with NVENC, the live sender's own streams save as much as the
+   scorer says with the same rules: the mean differs by at most 0.1 points.
