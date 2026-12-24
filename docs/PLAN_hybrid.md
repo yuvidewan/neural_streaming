@@ -2254,6 +2254,41 @@ did not change between them. New: `web/hybrid/intake.js`
   MP4; reconnecting after the connection itself breaks.
 - Tests: 2,235 passed, 14 skipped (eight of them, which look for uncommitted changes in `src`, only after the commit).
 
+**MP4 files (R19, R20): what gets built and the pass marks, fixed before the code (2026-12-24; the
+user: "Start MP4").** The player reads MPEG-TS and raw H.264; most video files are MP4.
+- **What gets built:** `web/hybrid/mp4.js` reads MP4 with its index at the end or at the front, and
+  fragmented MP4 (recorders and web streaming write it): H.264 video (`avc1`, `avc3`) and AAC sound,
+  with the times of the index, its start delays and its cuts (a file cut without re-encoding holds
+  pictures that must be decoded but not shown). Decoder, CRC, filter and sound rules stay the ones
+  MPEG-TS uses. `hybrid_live.py mux` writes MP4 when the output's name ends in `.mp4`.
+- **Pass marks:**
+  1. *The reader agrees with ffmpeg:* at least 20 files (index at the end and in front, fragmented in
+     three ways, B-frames, 23.976, 25, 30, 60 frames/s and uneven steps with a pause of over 10 s, no
+     sound, a start delay, cut at the start, a piece cut out of the middle, parameter sets only in the
+     index and only in the pictures, 64-bit positions, extra tracks), two of them written by other
+     programs (Windows and Chrome's recorder). For every picture and every sound frame the same bytes,
+     the same time (within 1/90,000 s of rounding) and the same "do not show"; every side message as in
+     the raw stream.
+  2. *Exact:* light v2 (720p) and the tampered camera stream (1080p) from MP4, 90 frames each, on the RTX
+     and on Intel: 0 frames differ from the exact reference.
+  3. *Playback:* 12 s of 720p30 with sound and the working filter, on both chips: 0 late, every frame
+     filtered, drawn within 7 ms of its sound. In a plain, a fragmented and a cut file each test beep
+     starts within 5 ms of its true time.
+  4. *Damaged files:* 100,000 under Node and with the real decoders 2,000 in Chrome and 1,000 in the
+     app's browser (flipped bits and overwritten bytes in the pictures and in the index, missing and
+     inserted bytes, cut short). No exception; each one plays or ends with a clear message; never more
+     bytes handed to the decoder than the file has (plus parameter sets); no wait of over 10 s for the
+     next picture. If only picture bytes were damaged: from the next undamaged keyframe on every
+     picture is there, bit-identical and at its time. In the player on both chips: it plays to the end
+     and is filtered again from that keyframe on; up to 1% of the frames may be shown unfiltered
+     because the chip was busy.
+  5. *Not playable:* sound only, H.265, encrypted, cut before the index, an index without pictures,
+     random bytes behind an MP4 beginning: within 10 s a message that says what is wrong.
+  6. *As before:* MPEG-TS on both chips (exact light stream, the working filter as a file), all tests.
+- **Not covered:** live MP4 (live stays MPEG-TS), seeking, loading only parts of a file (it is loaded
+  whole, as MPEG-TS files are), H.265, the rotation mark of phone videos. In a plain MP4 the index says
+  where each picture lies, so bytes missing from the middle make what lies behind them unreadable.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code
