@@ -75,7 +75,8 @@ def cmd_exact(args) -> int:
 def cmd_speed(args) -> int:
     stream, w, h, fps = SPEED[args.chip]
     name = f"speed_{args.chip}"
-    if not hb.chrome({name: f"{FILE}{stream}&mode=play&seconds=60"}, args.chip):
+    # 61: the first 10 frames only warm the player up and are not counted; at least 60 s must be
+    if not hb.chrome({name: f"{FILE}{stream}&mode=play&seconds=61"}, args.chip):
         return 1
     r = json.loads((args.out / f"web_{name}.json").read_text(encoding="utf-8"))
     rows = r["frames"]
