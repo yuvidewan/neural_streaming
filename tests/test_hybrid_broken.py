@@ -128,6 +128,36 @@ assert(tried >= 9, `${tried}`);
 """, str(streams[0]))
 
 
+def test_a_stretch_that_comes_twice_is_noticed(tmp_path, streams):
+    """16 packets of the picture's stream repeated: their counters fit, their timestamps do not (found by the
+    100,000 damaged streams of step 2b, 2026-12-24). Noticed once, where the repetition begins."""
+    node(tmp_path, """
+const bytes = new Uint8Array(readFileSync(process.argv[2])), P = 188;
+const read = (b) => { const r = new Reader(); return [r.push(b).concat(r.flush()).filter((x) => x.video), r]; };
+const [good] = read(bytes), d = new TSDemuxer(); d.push(bytes.subarray(0, 40 * P));
+const packets = bytes.length / P, mine = (k) => pidOf(bytes, k * P) === d.videoPid;
+let tried = 0;
+for (let from = good[5].at - 1; from < packets - 60 && tried < 40; from++) {
+  if (!mine(from)) continue;
+  let to = from, n = 0;
+  while (n < 16) if (mine(to++)) n++;
+  const starts = good.filter((x) => x.at - 1 >= from && x.at - 1 < to).length;
+  if (!starts) continue;
+  const [got, r] = read(join([bytes.subarray(0, to * P), bytes.subarray(from * P, to * P), bytes.subarray(to * P)]));
+  assert.equal(got.length, good.length + starts);
+  assert.equal(got.filter((x) => x.repeated).length, starts);
+  assert.equal(got.filter((x) => x.damaged).length, 1);
+  assert(!r.timeline.reorders);
+  tried++;
+}
+assert(tried === 40, `${tried}`);
+// a damaged timestamp that a later picture really has is no repetition
+const r = new Reader(), times = [0, 3000, 30000, 9000, 12000, 15000, 18000, 21000, 24000, 27000, 30000, 33000];
+const units = r._ordered({ video: times.map((pts, i) => ({ data: new Uint8Array(1), pts, key: false, damaged: false, at: i, next: times[i + 1] ?? null })), audio: [] }, null);
+assert(units.every((x) => !x.repeated));
+""", str(streams[0]))
+
+
 def test_the_clock_of_a_damaged_stream(tmp_path):
     node(tmp_path, """
 const run = (list, live = false) => { const t = new Timeline(); return [list.map((x, i) => t.video(x, false, live ? list[0] + 3000 * i : null, i + 1 < list.length ? list[i + 1] : null)), t]; };

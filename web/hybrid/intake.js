@@ -118,11 +118,11 @@ export class Timeline {
 }
 
 // push(chunk) and flush() return what is complete, in stream order: { video: true, data, key, damaged,
-// hole, pts, own, tracked } (hole: by the timestamps, pictures are missing right before or behind it, so
+// repeated, hole, pts, own, tracked } (hole: by the timestamps, pictures are missing right before or behind it, so
 // it may be wrong; own, tracked: the side message in it, and the one in force) and
 // { video: false, data, pts, config }. pts: its place on the Timeline; null: a sound frame without one.
 export class Reader {
-  constructor(live = false) { this.demux = new TSDemuxer(); this.timeline = new Timeline(live); this.tracker = new LevelTracker(); this.unplaced = []; }
+  constructor(live = false) { this.demux = new TSDemuxer(); this.timeline = new Timeline(live); this.tracker = new LevelTracker(); this.unplaced = []; this.recent = []; this.repeats = false; }
 
   push(chunk, now = null) { return this._ordered(this.demux.push(chunk), now); }
   flush(now = null) { return this._ordered(this.demux.flush(), now); }
@@ -151,9 +151,16 @@ export class Reader {
     };
     for (const v of video) {
       sounds(v.at);
-      const t = this.timeline, pts = t.video(v.pts, v.damaged, now, v.next);
+      // back to a timestamp there was already: a stretch of the stream came twice (its packet counters may fit by chance),
+      // and what its pictures refer to is no longer what the decoder has. It is noticed where it begins.
+      const last = this.recent[this.recent.length - 1], back = v.pts !== null && this.recent.includes(v.pts);
+      const repeated = back && (this.repeats || near(v.pts, last) <= last), twice = repeated && !this.repeats;
+      this.repeats = repeated;
+      if (v.pts !== null && this.recent.push(v.pts) > 64) this.recent.shift();
+      const t = this.timeline, reorders = t.reorders, pts = t.video(v.pts, v.damaged, now, v.next);
+      if (repeated) t.reorders = reorders;
       const behind = v.pts !== null && v.next !== null && !t.reorders && t.steps.length > 0 && near(v.next, v.pts) - v.pts > 1.9 * t.step;
-      out.push({ video: true, data: v.data, key: v.key, damaged: v.damaged, hole: t.hole || behind, pts, at: v.at,
+      out.push({ video: true, data: v.data, key: v.key, damaged: v.damaged || twice, repeated, hole: t.hole || behind, pts, at: v.at,
                  ...this.tracker.read(v.data, v.key) });
     }
     sounds(Infinity);
@@ -201,7 +208,7 @@ export class Intake {
   _give(unit) {
     const id = this.id++;
     unit.missed = false;                              // set when its picture is overdue
-    if (this.sent > unit.pts) this.reorders = true;
+    if (this.sent > unit.pts && !unit.repeated) this.reorders = true;
     this.sent = unit.pts;
     if (unit.damaged) this._notice(id);
     const codec = unit.key ? tryCodec(unit.data) : null;
