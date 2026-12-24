@@ -21,6 +21,10 @@ run (h6_load.json, which then includes the sender's own GPU work).
 
 Gate H6 was run with the shipped pilot of that day: to repeat it, add `--model pilot`.
 
+The shipped filters send corrections of their last layer (docs/PLAN_more_savings.md, step 2b;
+`--levels-only`: the messages of before). That step's sender test is H6's with the shipped camera
+filter: `run --name s2b`, then `verdict --name s2b --model pilot_fix`.
+
 `run --live URL --audio beeps|FILE` streams sound with the picture (phase 3, live sound): handed
 over in 10 ms blocks on the frames' clock, as a microphone would, and encoded as AAC by the live
 muxer; a sample and a frame captured at the same time carry the same timestamp.
@@ -288,12 +292,22 @@ def cmd_run(args) -> int:
     src = live.FrameSource(sources, args.width, args.height)
     if args.engine == "wgpu":
         from nvc.hybrid import wgpu_filter as wf
+        units = ROOT / "configs" / f"hybrid_correction_{args.model}.json"
+        corrects = units.is_file() and not args.levels_only
         gf = wf.GpuFilter(ROOT / "web" / "hybrid" / WEB_MODELS[args.model], args.width, args.height,
-                          adapter=wf.pick_adapter(args.adapter))
-        rule = live.GpuLevelRule(gf, table)
-        engine = {"engine": "wgpu", "adapter": gf.info, "model_sha256": gf.meta["sha256"]}
-        for _ in range(3):                               # warm-up: pipelines, buffers
-            rule(src.flat(0), src.flat(1), 30.0)
+                          adapter=wf.pick_adapter(args.adapter), **({"slots": 4, "corrections": True} if corrects else {}))
+        engine = {"engine": "wgpu", "adapter": gf.info, "model_sha256": gf.meta["sha256"], "corrections": corrects}
+        if corrects:
+            sizes = json.loads(units.read_text(encoding="utf-8"))["units"]
+            rule = live.CorrectingRule(gf, table, version, sizes, args.fps)
+            for _ in range(3):                           # warm-up: pipelines, buffers
+                gf.scores_with(src.flat(0), src.flat(1), [3, 4, 5, 6], (0, 1))
+                gf.start_sums(0)
+                gf.finish_sums()
+        else:
+            rule = live.GpuLevelRule(gf, table)
+            for _ in range(3):
+                rule(src.flat(0), src.flat(1), 30.0)
     else:
         fast = fastint.FastInt(tables, args.device)
         rule = live.LevelRule(fast, table, args.device)
@@ -328,8 +342,9 @@ def cmd_run(args) -> int:
              "player_check": None}
     live.write_report(report, result, extra)          # the timings first: a failing check keeps them
     check = live.check_stream(out.read_bytes(), args.width, args.height)
-    levels_ok = check["levels"] == [r["level"] for r in result["records"]]
-    extra["player_check"] = {k: v for k, v in check.items() if k != "levels"} | {"levels_match": levels_ok}
+    levels_ok = (check["levels"] == [r["level"] for r in result["records"]] and not check["unknown_corrections"]
+                 and check["corrections"] == [r.get("correction") for r in result["records"]])
+    extra["player_check"] = {k: v for k, v in check.items() if k not in ("levels", "corrections")} | {"levels_match": levels_ok}
     live.write_report(report, result, extra)
     s = result["summary"]
     print(f"{args.name}: {s['frames']} frames, {s['throughput_fps']:.1f} frames/s, latency median "
@@ -342,10 +357,10 @@ def cmd_run(args) -> int:
 LOAD_ALONE = (40.0, 60.0)
 
 
-def judge(report: dict, load: dict | None, alone: dict | None, frames: int = 9000) -> dict:
+def judge(report: dict, load: dict | None, alone: dict | None, frames: int = 9000, model: str = "pilot") -> dict:
     s, pc = report["summary"], report["player_check"]
     lat = [r["latency"] for r in report["records"]]
-    valid = (report.get("model") == "pilot" and report["summary"]["paced"]
+    valid = (report.get("model") == model and report["summary"]["paced"] and bool(report.get("corrections")) == (model != "pilot")
              and pc["decoded_frames"] == s["frames"] and pc["crc_mismatches"] == 0 and pc["levels_match"]
              and load is not None and load.get("utilisation_mean") is not None
              and alone is not None and alone.get("utilisation_mean") is not None
@@ -370,13 +385,14 @@ def cmd_verdict(args) -> int:
     load = json.loads(lp.read_text(encoding="utf-8")) if lp.is_file() else None
     la = RESULTS / f"{args.name}_load_alone.json"
     alone = json.loads(la.read_text(encoding="utf-8")) if la.is_file() else None
-    v = judge(report, load, alone)
+    v = judge(report, load, alone, model=args.model)
     unpaced = RESULTS / f"{args.name}_unpaced.json"
     if unpaced.is_file():
         v["unpaced_throughput_fps"] = json.loads(unpaced.read_text(encoding="utf-8"))["summary"]["throughput_fps"]
     (RESULTS / f"{args.name}_verdict.json").write_text(json.dumps(v, indent=1), encoding="utf-8")
     state = "PASSED" if v["passed"] else ("FAILED" if v["valid"] else "NOT VALID")
-    text = (f"GATE H6 (live sender), run {args.name}: {state}\n"
+    what = "GATE H6 (live sender)" if args.model == "pilot" else "STEP 2b, THE LIVE SENDER"
+    text = (f"{what}, run {args.name}: {state}\n"
             f"  {v['frames']} frames; latency median {v['latency_median_s']:.3f} s, p99 {v['latency_p99_s']:.3f} s, "
             f"max {v['latency_max_s']:.3f} s (bar < {LATENCY_BAR_S} s); min 10 s window {v['min_window_fps']} frames/s\n"
             f"  level rule {v['rule_ms_median']:.1f} ms median, {v['rule_ms_p99']:.1f} ms p99; "
@@ -459,6 +475,7 @@ def main() -> int:
                    help="wgpu: the player's WebGPU kernels (default); torch: fastint")
     p.add_argument("--adapter", choices=["discrete", "integrated"], default="discrete")
     p.add_argument("--device", default="cuda", help="torch engine only")
+    p.add_argument("--levels-only", action="store_true", help="no corrections: the messages of before step 2b")
     p.set_defaults(func=cmd_run)
     p = sub.add_parser("mux")
     p.add_argument("--video", type=Path, required=True)
@@ -468,6 +485,7 @@ def main() -> int:
     p.set_defaults(func=cmd_mux)
     p = sub.add_parser("verdict")
     p.add_argument("--name", default="h6")
+    p.add_argument("--model", choices=list(MODELS), default="pilot", help="the filter the run must have used")
     p.set_defaults(func=cmd_verdict)
     args = ap.parse_args()
     return args.func(args)

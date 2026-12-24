@@ -175,9 +175,9 @@ def test_message_carries_the_level_the_number_and_the_correction():
         got = body[i:i + size]
         assert body[0] == 5 and body[i + size:] == b"\x80" and got[:16] == sei.UUID
         assert got[16] == 9 << 4 | 7 and got[17:21] == b"\x00\x00\x01\x02" and got[21] == 3
-        assert got[26:] == payload
-        assert sei.parse_sei(nal[4:]) is None                   # today's players skip it
-    assert len(co.message(9, 7, 0xFFFFFFFF, 0)) == len(sei.sei_nal(9, 7, 0xFFFFFFFF)) + 1
+        assert got[26:] == payload and len(got) != 21           # so the players of before step 2b skip it
+        assert sei.parse_sei(nal[4:]) == sei.Side(9, 7, 0x102, 3, payload)
+    assert len(co.message(9, 7, 0xFFFFFFFF, 0)) == len(sei.sei_nal(9, 7, 0xFFFFFFFF)) + 5
 
 
 def feed(live, rng, d, frames, mean_bytes=20000):
@@ -225,3 +225,41 @@ def test_a_scene_cut_is_not_fast_motion():
     calm = co.LiveCorrection(co.units_from_rms(np.full(16, 20.0)), fps=30)
     assert not any(calm.picture_moved(x) for x in (0.0, 0.1, 2, 8, 24))
     assert calm.picture_moved(58.0) and not calm.picture_moved(8.0)
+
+
+def test_sender_rules_and_a_player_agree():
+    """`SenderRules` over frames whose errors follow a hidden correction: the messages, read by a
+    player's tracker, give the sender's state on every frame, also from every keyframe on."""
+    from nvc.hybrid import sei
+    rng = np.random.default_rng(4)
+    units = np.full(17, 1024)
+    units[:16] = 200
+    hidden = rng.normal(0, 0.02, (17, 24))
+    rules = co.SenderRules(9, units, 30.0)
+    aus, states, held = [], [], []
+    for f in range(150):
+        key = f % 30 == 0
+        if f:
+            rules.moved(80.0 if f == 100 else 2.0)            # a scene cut
+        levels = rules.levels([3, 4, 5])
+        new = rules.propose()
+        plain = {lv: 300.0 - 0.1 * abs(lv - 4) for lv in levels} | {15: 299.0}
+        better = {lv: plain[lv] + (0.8 if f % 7 else -0.8) for lv in levels}
+        more = {lv: plain[lv] + 1.5 for lv in levels}
+        state, msg = rules.decide(key, lambda f=f: f, 60000 if key else 9000, plain, better if rules.held else {}, more if new else {})
+        assert not key or msg
+        aus.append(None if msg is None else sei.parse_sei(msg[4:]))
+        states.append(state)
+        held.append(rules.held[0] if state != 15 and state & co.CORRECTED else b"")
+        a = np.vstack([np.abs(rng.normal(0, 5, (16, 600))).round(), np.ones((1, 600))])
+        r = hidden.T @ a + rng.normal(0, 1, (24, 600))
+        rules.add(a @ a.T, a @ r.T, (r ** 2).sum(1), 600)
+    assert len(rules.sent_bytes) >= 4 and sum(map(bool, held)) > 60
+    assert any(a and a.ident > sei.LATER for a in aus) or all(states[f] & co.CORRECTED for f in range(30, 150, 30))
+    for start in range(0, 150, 30):
+        t = sei.Tracker()
+        for f in range(start, 150):
+            now = t.next(aus[f], f % 30 == 0)
+            assert not now.unknown and now.data == held[f] and now.level + (16 if now.ident else 0) == states[f], (start, f)
+            assert aus[f] is None or aus[f].crc == f
+    assert rules.held is None or rules.live.ident <= 127

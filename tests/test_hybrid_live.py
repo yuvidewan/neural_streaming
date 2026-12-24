@@ -149,3 +149,60 @@ def test_stream_with_the_webgpu_rule(setup):
     for r in recs:
         dec = np.frombuffer(raw[r["i"] * size:(r["i"] + 1) * size], np.uint8)
         assert rule(src.flat(r["i"]), dec, r["qp"]) == (r["level"], r["tried"])
+
+
+def test_stream_with_corrections(setup):
+    """The sender that corrects the filter's last layer: what a player reads back, frame by frame, is
+    what the sender decided, and the corrected picture is the one the sender scored."""
+    pytest.importorskip("wgpu")
+    import json
+
+    from nvc.hybrid import correction as co, sender, wgpu_filter as wf
+    root = Path(__file__).resolve().parents[1]
+    try:
+        adapter = wf.pick_adapter("integrated")
+    except RuntimeError:
+        pytest.skip("no integrated GPU")
+    clip = Path("C:/hybrid_scratch/web/live_CityAlley_640x360.yuv")
+    if not clip.is_file():
+        pytest.skip("the clip is not on this machine")
+    d, w, h = setup[0], 640, 360
+    units = json.loads((root / "configs" / "hybrid_correction_light.json").read_text())["units"]
+    gf = wf.GpuFilter(root / "web" / "hybrid" / "model_light", w, h, adapter=adapter, slots=4, corrections=True)
+    rule = live.CorrectingRule(gf, sender.load_map(root / "configs" / "hybrid_v2_map_light_x264_lowdelay.json"), 2, units, 30.0)
+    seen = {}
+    scores_with = gf.scores_with
+
+    def watch(src, dec, levels, tails):
+        plain, extra = scores_with(src, dec, levels, tails)
+        seen[len(seen)] = (levels, {t: x for t, x in zip(tails, extra)})
+        return plain, extra
+    gf.scores_with = watch
+    cfg = live.LiveConfig([clip], w, h, fps=30.0, frames=90, base="x264_lowdelay", value=30, paced=False,
+                          extra_encoder_args=["-g", "30"], ffmpeg=FFMPEG)
+    out, at = d / "corrected.264", []
+    recs = live.run(cfg, rule, version=2, out_path=out, on_frame=lambda r: at.append(rule.at))["records"]
+    stream = out.read_bytes()
+    chk = live.check_stream(stream, w, h, FFMPEG)
+    assert chk["decoded_frames"] == 90 and chk["crc_mismatches"] == 0 and chk["unknown_corrections"] == 0
+    assert chk["levels"] == [r["level"] for r in recs] and chk["corrections"] == [r["correction"] for r in recs]
+    assert sum(c is not None for c in chk["corrections"]) > 45 and len(rule.rules.sent_bytes) >= 2
+    assert gf.finish_sums() is not None                          # of the last frame, not yet used
+    # the reference filter with the correction read back from the stream gives the errors the sender saw
+    aus = sei.AccessUnitSplitter()
+    tracker, raw = sei.Tracker(), subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-f", "h264", "-i", "-", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"],
+        input=stream, capture_output=True, check=True).stdout
+    size, src, checked = w * h * 3 // 2, live.FrameSource([clip], w, h), 0
+    for i, au in enumerate(aus.feed(stream) + aus.flush()):
+        now = tracker.next(sei.read_side(au), sei.is_idr(au))
+        if not now.data or i % 17:
+            continue
+        q, step = co.decode(now.data, gf.features)
+        gf.load_tail(0, co.fold(gf.tail, q, step, np.asarray(units)))
+        dec = np.frombuffer(raw[i * size:(i + 1) * size], np.uint8)
+        _, (mine,) = scores_with(src.flat(i), dec, [now.level], (0,))
+        levels, extra = seen[i]
+        assert np.array_equal(mine[0], extra[at[i]][levels.index(now.level)]), i
+        checked += 1
+    assert checked >= 2

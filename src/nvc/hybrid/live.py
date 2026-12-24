@@ -14,7 +14,9 @@ For every frame the sender reads the QP from its slice headers, predicts a level
 model's QP-to-level map, filters its own decoded frame at the predicted level and its two
 neighbours with the exact integer filter (`fastint`), scores them and "off" against the source
 (6:1:1 PSNR, the H1 rule), and puts the winner and the CRC-32 of the decoded frame in the SEI
-message when it is due. The stream must have no B-frames (decode order = display order).
+message when it is due. `CorrectingRule` does more (docs/PLAN_more_savings.md, steps 1, 2a, 2b):
+it changes the level only when that is worth the message, and corrects the filter's last layer
+from the frames already sent. The stream must have no B-frames (decode order = display order).
 
 Timing per frame: "in" is the frame's capture time (its slot at the frame rate when paced; the
 time it was handed to the encoder when unpaced) and "out" is when its access unit, SEI
@@ -29,6 +31,7 @@ import queue
 import subprocess
 import threading
 import time
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -37,7 +40,7 @@ import numpy as np
 import torch
 
 from nvc.evaluation import fair
-from nvc.hybrid import h264, sei, sender
+from nvc.hybrid import correction, h264, sei, sender
 from nvc.hybrid.filter import OFF, _plane_psnr
 
 SLICE_PREFIX = 256           # bytes of each slice NAL kept for reading its header
@@ -173,6 +176,60 @@ class GpuLevelRule:
         return sender.pick(scores), tried
 
 
+class CorrectingRule:
+    """The sender of docs/PLAN_more_savings.md: `correction.SenderRules` (the scorer's own class) on
+    the WebGPU filter. `gpu_filter` needs 4 slots and `corrections=True`. Returns (state, levels
+    tried, message or None); `after`, once the frame is out, starts the sums for the next ones."""
+
+    flat = messages = True
+
+    def __init__(self, gpu_filter, table: list[int], version: int, units, fps: float) -> None:
+        self.gf, self.table, self.units = gpu_filter, table, np.asarray(units)
+        self.rules = correction.SenderRules(version, self.units, fps)
+        self.before, self.at, self.best = None, 0, 0         # `at`: where the correction in force is loaded
+
+    def _luma(self, flat: np.ndarray) -> np.ndarray:
+        return flat[:self.gf.w * self.gf.h].reshape(self.gf.h, self.gf.w)[::4, ::4].astype(np.int16)
+
+    @property
+    def in_force(self) -> bytes:
+        return self.rules.held[0] if self.rules.held else b""
+
+    def __call__(self, src, dec, qp: float, key: bool, crc: Callable[[], int], size: int
+                 ) -> tuple[int, list[int], bytes | None]:
+        from nvc.hybrid.wgpu_filter import psnr_from_sse
+        gf, rules = self.gf, self.rules
+        sums = gf.finish_sums()
+        if sums is not None:
+            rules.add(*sums)
+        y = self._luma(dec)
+        if self.before is not None:
+            rules.moved(float(np.abs(y - self.before).mean()))
+        self.before = y
+        tried = sender.candidates(sender.predicted_level(self.table, qp))
+        levels = rules.levels(tried)
+        new, tails = rules.propose(), (self.at,) if rules.held else ()
+        if new is not None:
+            q, step = correction.decode(new[0], gf.features)            # what the player gets
+            gf.load_tail(1 - self.at, correction.fold(gf.tail, q, step, self.units))
+            tails += (1 - self.at,)
+        plain, corrected = gf.scores_with(src, dec, levels, tails)
+
+        def points(sse) -> list[float]:
+            return [sender.weighted(p) for p in psnr_from_sse(sse, gf.w, gf.h)]
+        base = dict(zip([*levels, OFF], points(plain)))
+        by_tail = {t: dict(zip(levels, points(x))) for t, x in zip(tails, corrected)}
+        state, message = rules.decide(key, crc, size, base, by_tail.get(self.at, {}) if rules.held else {},
+                                      by_tail[1 - self.at] if new is not None else {})
+        if rules.new_taken:
+            self.at = 1 - self.at
+        self.best = levels.index(max(tried, key=lambda lv: base[lv]))
+        return state, levels, message
+
+    def after(self) -> None:
+        self.gf.start_sums(self.best)
+
+
 def _read_exact(stream, n: int) -> bytearray | None:
     buf = bytearray()
     while len(buf) < n:
@@ -187,7 +244,8 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
         on_frame: Callable[[dict], None] | None = None,
         tee: Callable[[bytes], None] | None = None,
         on_start: Callable[[float], None] | None = None) -> dict[str, Any]:
-    """Send `cfg.frames` frames. `rule(src_planes, dec_planes, qp) -> (level, tried)`. Writes
+    """Send `cfg.frames` frames. `rule(src_planes, dec_planes, qp) -> (level, tried)`, or a
+    `CorrectingRule`, which also makes the messages. Writes
     the stream to `out_path` and hands each finished access unit to `tee` (e.g. a live muxer);
     `on_start(t0)` is told the capture time of frame 0 (perf_counter) just before it, so that
     sound can be captured on the same clock; returns the per-frame records, a summary and the clock (times in the records are seconds
@@ -264,6 +322,7 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
         t.start()
     info = SliceInfo()
     schedule = sei.SideSchedule()
+    corrects = getattr(rule, "messages", False)
     records = []
     with open(out_path, "wb", buffering=0) as out:
         for i in range(cfg.frames):
@@ -278,25 +337,33 @@ def run(cfg: LiveConfig, rule: Callable, version: int, out_path: Path,
             if pic.slice_type == "B":
                 raise RuntimeError("the live sender needs a stream without B-frames")
             dec_planes = split_planes(flat, cfg.width, cfg.height)
+            idr, msg, used = sei.is_idr(au), None, None
             t_rule = time.perf_counter()
-            if getattr(rule, "flat", False):
+            if corrects:
+                level, tried, msg = rule(src.flat(i), flat, pic.qp, idr, lambda p=dec_planes: sei.frame_crc(*p), len(au))
+                used = zlib.crc32(rule.in_force) if level != OFF and level & correction.CORRECTED else None
+            elif getattr(rule, "flat", False):
                 level, tried = rule(src.flat(i), flat, pic.qp)
             else:
                 level, tried = rule(src.planes(i), dec_planes, pic.qp)
             t_rule = time.perf_counter() - t_rule
-            idr = sei.is_idr(au)
-            side = 0
-            if schedule.due(idr, level):
+            if not corrects and schedule.due(idr, level):
                 msg = sei.sei_nal(version, level, sei.frame_crc(*dec_planes))
+            side = 0
+            if msg is not None:
                 au = sei.insert(au, msg)
                 side = len(msg)
             out.write(au)
             if tee is not None:
                 tee(au)
             t_out = time.perf_counter()
+            if corrects:
+                rule.after()
             rec = {"i": i, "in": t_in[i] - t0, "au": t_au - t0, "decoded": t_dec - t0, "out": t_out - t0,
                    "latency": t_out - t_in[i], "rule_ms": 1000 * t_rule, "qp": pic.qp, "type": pic.slice_type,
                    "idr": idr, "level": level, "tried": tried, "bytes": len(au), "side": side}
+            if corrects:
+                rec["correction"] = used
             records.append(rec)
             if on_frame is not None:
                 on_frame(rec)
@@ -342,8 +409,8 @@ def summarize(records: list[dict], cfg: LiveConfig, window: float = 10.0) -> dic
 
 def check_stream(stream: bytes, width: int, height: int, ffmpeg: str = "ffmpeg") -> dict[str, Any]:
     """What a player sees: decode the sent stream (ffmpeg), track the level from the SEI
-    messages (a frame without one keeps the last level) and check every message's CRC against
-    the decoded frame. Frames are decoded and checked one at a time (a 5-minute 1080p stream is
+    messages (a frame without one keeps the last level; + 16 with a correction, whose CRC-32 is in
+    `corrections`) and check every message's CRC against the decoded frame. Frames are decoded and checked one at a time (a 5-minute 1080p stream is
     28 GB decoded: holding it all ran the PC out of memory on 2026-12-18)."""
     sp = sei.AccessUnitSplitter()
     units = sp.feed(stream) + sp.flush()
@@ -375,14 +442,15 @@ def check_stream(stream: bytes, width: int, height: int, ffmpeg: str = "ffmpeg")
         n += 1
     writer.join()
     proc.wait()
-    levels, level = [], None
-    for side in sides:
-        if side is not None:
-            level = side.level
-        levels.append(level)
+    levels, corrections, unknown, tracker = [], [], 0, sei.Tracker()
+    for au, side in zip(units, sides):
+        now = tracker.next(side, sei.is_idr(au))
+        levels.append(None if now is None else now.level + (correction.CORRECTED if now.ident else 0))
+        corrections.append(zlib.crc32(now.data) if now is not None and now.ident and now.data else None)
+        unknown += now is not None and now.unknown
     return {"access_units": len(units), "decoded_frames": n,
             "messages": sum(1 for x in sides if x is not None), "crc_mismatches": bad_crc,
-            "levels": levels}
+            "unknown_corrections": unknown, "levels": levels, "corrections": corrections}
 
 
 def write_report(path: Path, result: dict[str, Any], extra: dict[str, Any]) -> None:

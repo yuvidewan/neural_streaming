@@ -305,20 +305,26 @@ points (camera x264 low-delay −8.60 → −8.46%), and every bar still holds.
 | Bytes | What |
 |---|---|
 | 21, as today | UUID (16), filter version and level (1), CRC-32 of the decoded picture (4) |
-| 1 | number of the correction this picture uses, 1 to 255; 0: none |
-| 4 + n, only if a correction comes with it | CRC-32 of the n bytes, then the coded correction (at most 4,096 bytes) |
+| 1 | number of the correction this picture uses, 1 to 127; 0: none; 128 more: it comes along, but this picture does not use it |
+| 4 | CRC-32 of everything behind the UUID (without these 4 bytes) |
+| n, only if a correction comes with it | the coded correction (at most 4,096 bytes) |
 
 - A stream that uses corrections has only messages of the longer form. A player that does not know them sees no
   message at all and shows the normal video. Streams with 21-byte messages mean what they meant before.
-- **What a player does,** in decode order: a correction whose CRC is right is kept under its number, for the filter
+- **What a player does,** in decode order: a correction is kept under its number, for the filter
   version named. A message uses the one with its number. A keyframe's message without a correction clears it.
-- If the number is not the kept one, or the correction does not fit the filter, the decoded picture itself is shown until
-  a message comes that can be followed (R12: never guess).
-- **Joining and seeking:** a keyframe's message brings the correction it uses, so nothing before a keyframe is needed.
+- If the number is not the kept one, the correction does not fit the filter, or the message is damaged, the decoded
+  picture itself is shown until a message comes that can be followed (R12: never guess). A message is damaged if its CRC
+  is wrong, its length is none of ours, or at least 8 of the UUID's 16 bytes stand in front of the picture without a
+  message that can be read. (Changed before any counted run: at first only the correction's own bytes had a CRC, so a
+  flipped bit in the level or the number would have gone unnoticed. It costs 4 bytes in each message.)
+- **Joining and seeking:** a keyframe's message brings the correction in force, so nothing before a keyframe is needed.
 
 **The sender,** on top of the rules of steps 1 and 2a:
-- At a keyframe the correction in force is sent again if the keyframe looks best with it and if, on the summed frames,
-  four fifths of its gain until the next keyframe (at most one second) is worth more than its bytes. Else it is dropped.
+- At a keyframe the correction in force is sent again if, on the summed frames, four fifths of its gain until the next
+  keyframe (at most one second) is worth more than its bytes. Else it is dropped. (Changed on the first trial, before
+  any counted run: at first the keyframe itself also had to look best with it. Keyframes often do not, and half of the
+  correction's gain was lost on the first clip. Hence the "comes along" form of the number.)
 - The scorer and the live sender use one and the same class for all these choices. The live sender filters, scores and
   sums on the graphics chip with the player's shaders (gate H6's engine).
 

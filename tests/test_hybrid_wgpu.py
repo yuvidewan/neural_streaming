@@ -120,3 +120,71 @@ def test_scores_are_the_squared_errors():
     assert np.array_equal(sse, want)
     p = wf.psnr_from_sse(np.vstack([sse, [[0, 0, 0]]]), 96, 64)
     assert p[-1].tolist() == [100.0, 100.0, 100.0] and np.all(p[:-1] < 100)
+
+
+UNITS = {"model_pilot_fix": "pilot_fix", "model_full_fix": "full_fix", "model_light": "light"}
+
+
+def _before_the_tail(tables, planes, level):
+    """(features [I, H, W], the picture's 24 planes), from the reference."""
+    cfg, L = tables["config"], tables["layers"]
+    base = qi._filter_planes_np(cfg, *planes)
+    h = qi._requant_np(qi._conv_np(base - 128, L["head"]["w"], pad=-128), L["head"], level, 0, qi.ACT_MAX)
+    for i in range(0, 2 * tables["blocks"], 2):
+        r = qi._requant_np(qi._conv_np(h, L[f"body{i}"]["w"]), L[f"body{i}"], level, 0, qi.ACT_MAX)
+        d = qi._requant_np(qi._conv_np(r, L[f"body{i + 1}"]["w"]), L[f"body{i + 1}"], level)
+        h = np.clip(h + d, -128, qi.ACT_MAX)
+    return np.maximum(h, 0), base
+
+
+@pytest.mark.parametrize("model", list(UNITS))
+def test_the_senders_corrected_scores_and_sums(model):
+    """`scores_with` equals the reference filter with the corrected last layer; the sums equal numpy's."""
+    if not MODELS[model].is_file():
+        pytest.skip("tables not on this machine")
+    from hybrid import load_tables
+    from nvc.hybrid import correction as co
+    tables = load_tables(MODELS[model])
+    units = np.array(json.loads((ROOT / "configs" / f"hybrid_correction_{UNITS[model]}.json").read_text())["units"])
+    w, h = 104, 72                                      # 468 positions: the last workgroup is not full
+    gf = wf.GpuFilter(WEB / model, w, h, adapter=_adapter(), slots=4, corrections=True)
+    mine = tables["layers"]["tail"]
+    assert all(np.array_equal(gf.tail[k], np.asarray(mine[k]).reshape(gf.tail[k].shape)) for k in ("w", "M", "k", "C"))
+    rng = np.random.default_rng(3)
+    planes, src = _frame(h, w, 11), _flat(_frame(h, w, 12))
+    layers = []
+    for t in range(2):
+        q = np.zeros((len(units), 24), np.int64)
+        q[rng.integers(0, len(units), 40), rng.integers(0, 24, 40)] = rng.integers(-6, 7, 40)
+        layers.append(co.fold(mine, q, 3 + t, units))
+        gf.load_tail(t, layers[-1])
+    levels = [2, 3, 9, 14]
+
+    def sse(t, lv):
+        y, u, v = qi.int_forward_numpy(t, *planes, lv)
+        d = (_flat((y, u, v)).astype(np.int64) - src) ** 2
+        return [d[:w * h].sum(), d[w * h:w * h * 5 // 4].sum(), d[w * h * 5 // 4:].sum()]
+
+    plain, with_it = gf.scores_with(src, _flat(planes), levels, (0, 1))
+    assert np.array_equal(plain[:4], [sse(tables, lv) for lv in levels])
+    assert np.array_equal(plain, gf.scores(src, _flat(planes), levels))
+    for t in range(2):
+        changed = {**tables, "layers": {**tables["layers"], "tail": layers[t]}}
+        assert np.array_equal(with_it[t], [sse(changed, lv) for lv in levels]), t
+    assert not np.array_equal(with_it[0], plain[:4])
+
+    assert gf.finish_sums() is None
+    gf.scores_with(src, _flat(planes), levels, (0,))
+    gf.start_sums(2)
+    g, b, e, n = gf.finish_sums()
+    a, base = _before_the_tail(tables, planes, 9)
+    corr = qi._requant_np(qi._conv_np(a, mine["w"]), mine, 9, shift=False)
+    ys, cs = w * h, w * h // 4
+    want = qi._filter_planes_np(tables["config"], src[:ys].reshape(h, w), src[ys:ys + cs].reshape(h // 2, w // 2),
+                                src[ys + cs:].reshape(h // 2, w // 2))
+    r = ((want - base) * 256 - corr).reshape(24, -1).astype(np.float64)
+    x = np.vstack([a.reshape(len(units) - 1, -1), np.ones((1, r.shape[1]))]).astype(np.float64)
+    assert n == r.shape[1] == 468
+    assert np.array_equal(g, x @ x.T)
+    assert np.array_equal(b * 256, x @ r.T)
+    assert np.allclose(e, (r ** 2).sum(1) / 65536, rtol=3e-3)

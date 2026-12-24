@@ -11,6 +11,8 @@ same work per pixel as before.
 - `solve`: the quantised correction, by coordinate descent on (error in bits) + (coded bits).
 - `encode`, `decode`: an adaptive binary range coder; `decode` never raises on damaged bytes
   other than `ValueError`, and always ends.
+- `SenderRules`: every choice a sender makes with corrections, for the scorer and the live
+  sender alike: when to send one, when to send it again, which level, what message.
 - `fold`: the corrected last layer (int8 weights, 14-bit multipliers), the same on every machine:
   only + - * / and floor on IEEE doubles, which Python, numpy and JavaScript round alike.
 
@@ -23,12 +25,13 @@ plane, and unit[i] about 1024 / (typical size of feature i), fixed per filter ve
 from __future__ import annotations
 
 import zlib
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
+from nvc.hybrid import sender
 from nvc.hybrid.intfilter import FRAC, M_BITS
-from nvc.hybrid.sei import START, UUID, _escape
+from nvc.hybrid.sei import LATER, MAX_CORRECTION, OFF, START, UUID, _escape
 
 PLANES = (slice(0, 16), slice(16, 20), slice(20, 24))     # luma, U, V outputs
 WEIGHTS = (6 / 8, 1 / 8, 1 / 8)                           # PSNR_YUV
@@ -291,7 +294,10 @@ def encode(q: np.ndarray, step: int) -> bytes:
         raise ValueError("not a correction this format can hold")
     coder = _Encoder()
     _walk(coder, q)
-    return bytes([step << 4 | ((n - 1) // 8 - 1)]) + coder.done()
+    data = bytes([step << 4 | ((n - 1) // 8 - 1)]) + coder.done()
+    if len(data) > MAX_CORRECTION:
+        raise ValueError("not a correction this format can hold")
+    return data
 
 
 def decode(data: bytes, features: int) -> tuple[np.ndarray, int]:
@@ -353,12 +359,11 @@ def units_from_rms(rms: np.ndarray) -> np.ndarray:
 
 def message(version: int, level: int, crc: int, ident: int, data: bytes = b"") -> bytes:
     """The side message with corrections: the level message of `sei.sei_nal` with one more byte,
-    the number of the correction in force (0: none), and, when a new correction starts here, the
-    CRC-32 of its bytes and the bytes. Players that know only the 21-byte message skip it."""
-    payload = UUID + bytes([(version & 15) << 4 | (level & 15)]) + (crc & 0xFFFFFFFF).to_bytes(4, "big") \
-        + bytes([ident & 255])
-    if data:
-        payload += zlib.crc32(data).to_bytes(4, "big") + data
+    the number of the correction this frame uses (0: none; + LATER: it only comes along), the
+    CRC-32 of everything behind the UUID, and the correction's bytes when one comes with it.
+    Players that know only the 21-byte message skip it."""
+    head = bytes([(version & 15) << 4 | (level & 15)]) + (crc & 0xFFFFFFFF).to_bytes(4, "big") + bytes([ident & 255])
+    payload = UUID + head + zlib.crc32(data, zlib.crc32(head)).to_bytes(4, "big") + data
     size = bytes([255] * (len(payload) // 255) + [len(payload) % 255])
     return START + b"\x06" + _escape(b"\x05" + size + payload + b"\x80")
 
@@ -407,7 +412,7 @@ class LiveCorrection:
         if self.wait >= 0 or self.stats.frames < self.MIN_FRAMES:
             return None
         self.wait = max(int(round(self.fps / 4)), 1)
-        bits_per_db = 0.18 * 8 * mean_bytes * self.fps
+        bits_per_db = sender.DB_IS_WORTH * 8 * mean_bytes * self.fps
         found = solve(self.stats, self.units, bits_per_db)
         if found is None:
             return None
@@ -418,6 +423,77 @@ class LiveCorrection:
 
     def sent(self, q: np.ndarray, step: int) -> int:
         self.current = matrix(q, step, self.units)
-        self.ident = self.ident % 255 + 1
+        self.ident = self.ident % (LATER - 1) + 1
         self.wait = int(round(self.fps))
         return self.ident
+
+    def worth_repeating(self, mean_bytes: float, frames: float, size: int) -> bool:
+        """Whether the correction in force is worth its bytes once more, for the next `frames` frames."""
+        if self.current is None or not self.stats.frames:
+            return False
+        bits_per_db = sender.DB_IS_WORTH * 8 * mean_bytes * min(frames, self.fps)
+        return self.MARGIN * gain_db(self.stats, self.current) * bits_per_db > 8 * (size + 5)
+
+    def dropped(self) -> None:
+        self.current = None
+
+
+class SenderRules:
+    """A sender's choices, frame by frame in decode order (docs/PLAN_more_savings.md, steps 1, 2a
+    and 2b). For each frame:
+
+    1. `moved` with the mean luma difference from the frame before (not for the first frame);
+    2. `levels`: the levels to filter at (at most 4), and `propose`: a new correction or None;
+    3. the caller scores the levels without a correction ("off" included), with the one in force
+       (if `held`) and with the new one (6*PSNR_Y + PSNR_U + PSNR_V each);
+    4. `decide`: the state (level, + CORRECTED if a correction is used) and the message, if due
+       (only then `crc`, the CRC-32 of the decoded picture, is asked for);
+    5. `add`: the sums of this frame's best level without a correction, for later corrections.
+
+    `repeat`: the correction in force comes again with keyframes, or is dropped there (step 2b).
+    Without it, it stays (as step 2a was measured)."""
+
+    def __init__(self, version: int, units: np.ndarray, fps: float, repeat: bool = True) -> None:
+        self.version, self.repeat = version, repeat
+        self.level, self.live = sender.StickyLevel(), LiveCorrection(units, fps)
+        self.held: tuple[bytes, np.ndarray, int] | None = None
+        self.new: tuple[bytes, np.ndarray, int] | None = None
+        self.new_taken = False                               # by the last `decide`
+        self.sent_bytes: list[int] = []                      # of each correction sent, the repeated ones too
+
+    def moved(self, difference: float) -> None:
+        self.live.picture_moved(difference)
+
+    def levels(self, tried: list[int]) -> list[int]:
+        last = self.level.last
+        return sorted({*tried, *([] if last in (None, OFF) else [last & 15])})
+
+    def propose(self) -> tuple[bytes, np.ndarray, int] | None:
+        self.new = self.live.propose(self.level.mean_bytes())
+        return self.new
+
+    def decide(self, key: bool, crc: Callable[[], int], frame_bytes: int, plain: dict[int, float],
+               held: dict[int, float], new: dict[int, float]) -> tuple[int, bytes | None]:
+        data, ident, extra = b"", self.live.ident, held if self.held else {}
+        self.new_taken = bool(self.new and new) and max(new.values()) > max([*plain.values(), *extra.values()])
+        if self.new_taken:
+            self.held, data, extra = self.new, self.new[0], new
+            ident = self.live.sent(*self.new[1:])
+        with_it = {lv + CORRECTED: x for lv, x in extra.items()}
+        if key and self.repeat and self.held and not self.new_taken:
+            if self.live.worth_repeating(self.level.mean_bytes(), self.level.period, len(self.held[0])):
+                data = self.held[0]
+            else:
+                self.held, with_it = None, {}
+                self.live.dropped()
+        before = self.level.last
+        state = self.level.choose({**plain, **with_it}, key or bool(data), frame_bytes, key=key)
+        if data:
+            self.sent_bytes.append(len(data))
+        if not (key or data or state != before):
+            return state, None
+        number = ident if state & CORRECTED else ident + LATER if data else 0
+        return state, message(self.version, state & 15, crc(), number, data)
+
+    def add(self, g: np.ndarray, b: np.ndarray, e: np.ndarray, n: int) -> None:
+        self.live.stats.add(g, b, e, n)

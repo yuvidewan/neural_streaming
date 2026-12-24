@@ -262,6 +262,114 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
 }"""
 
 
+def sums_shader(features: int) -> str:
+    """The sender's sums for a correction (not in the player; docs/PLAN_more_savings.md, step 2):
+    with a the `features` of the last layer (0..127) and r what the filtered picture still misses
+    (original - decoded - corrections, in 1/256), over all positions: a a^T (lower triangle),
+    a r^T, sum a, sum r, and sum r^2 in 1/16. A workgroup sums 64 positions exactly in 32 bits; the
+    totals are kept in two halves (low 16 bits, the rest), so nothing overflows."""
+    F, IW = features, features // 4
+    pairs = F * (F + 1) // 2
+    return f"""
+requires packed_4x8_integer_dot_product;
+struct Dims {{ lw: u32, lh: u32, level: u32, levels: u32 }}
+@group(0) @binding(0) var<storage, read> feat: array<u32>;
+@group(0) @binding(1) var<storage, read> dec: array<u32>;
+@group(0) @binding(2) var<storage, read> org: array<u32>;
+@group(0) @binding(3) var<storage, read> corr: array<i32>;
+@group(0) @binding(4) var<storage, read_write> sums: array<atomic<u32>>;
+@group(0) @binding(5) var<uniform> dims: Dims;
+var<workgroup> fa: array<u32, {F * 16}>;
+var<workgroup> rr: array<i32, {24 * 64}>;
+
+fn signedByte(word: u32, b: u32) -> i32 {{ return i32(word << (24u - 8u * b)) >> 24u; }}
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {{
+  let base = wg.x * 64u;
+  let total = dims.lw * dims.lh;
+  if (li < {F}u) {{
+    for (var w = 0u; w < 16u; w++) {{
+      var word = 0u;
+      for (var b = 0u; b < 4u; b++) {{
+        let pos = base + w * 4u + b;
+        if (pos < total) {{ word |= ((feat[pos * {IW}u + (li >> 2u)] >> (8u * (li & 3u))) & 0xFFu) << (8u * b); }}
+      }}
+      fa[li * 16u + w] = word;
+    }}
+  }}
+  if (li < 24u) {{
+    for (var p = 0u; p < 64u; p++) {{
+      let pos = base + p;
+      var r = 0;
+      if (pos < total) {{
+        let at = pos * 6u + (li >> 2u);
+        r = (signedByte(org[at], li & 3u) - signedByte(dec[at], li & 3u)) * 256 - corr[pos * 24u + li];
+      }}
+      rr[li * 64u + p] = clamp(r, -131071, 131071);
+    }}
+  }}
+  workgroupBarrier();
+  for (var k = li; k < {pairs + 24 * F + F + 48}u; k += 64u) {{
+    var v = 0;
+    if (k < {pairs}u) {{
+      var i = u32((sqrt(f32(8u * k + 1u)) - 1.0) * 0.5);
+      while (i * (i + 1u) / 2u > k) {{ i--; }}
+      while ((i + 1u) * (i + 2u) / 2u <= k) {{ i++; }}
+      let j = k - i * (i + 1u) / 2u;
+      for (var w = 0u; w < 16u; w++) {{ v += dot4I8Packed(fa[i * 16u + w], fa[j * 16u + w]); }}
+    }} else if (k < {pairs + 24 * F}u) {{
+      let m = k - {pairs}u;
+      let i = m / 24u;
+      let o = m % 24u;
+      for (var p = 0u; p < 64u; p++) {{ v += signedByte(fa[i * 16u + (p >> 2u)], p & 3u) * rr[o * 64u + p]; }}
+    }} else if (k < {pairs + 25 * F}u) {{
+      let i = k - {pairs + 24 * F}u;
+      for (var w = 0u; w < 16u; w++) {{ v += dot4I8Packed(fa[i * 16u + w], 0x01010101u); }}
+    }} else if (k < {pairs + 25 * F + 24}u) {{
+      let o = k - {pairs + 25 * F}u;
+      for (var p = 0u; p < 64u; p++) {{ v += rr[o * 64u + p]; }}
+    }} else {{
+      let o = k - {pairs + 25 * F + 24}u;
+      for (var p = 0u; p < 64u; p++) {{ let r = clamp((rr[o * 64u + p] + 8) >> 4u, -4095, 4095); v += r * r; }}
+    }}
+    atomicAdd(&sums[2u * k], u32(v) & 0xFFFFu);
+    atomicAdd(&sums[2u * k + 1u], u32(v >> 16u));
+  }}
+}}"""
+
+
+def read_sums(raw: np.ndarray, features: int, positions: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """The buffer of `sums_shader` as `correction.Stats.add` takes it (g, b, e, n)."""
+    F, pairs = features, features * (features + 1) // 2
+    v = raw[0::2].astype(np.int64) + (raw[1::2].view(np.int32).astype(np.int64) << 16)
+    v = v.astype(np.float64)
+    g, b = np.zeros((F + 1, F + 1)), np.zeros((F + 1, 24))
+    i, j = np.tril_indices(F)
+    g[i, j] = g[j, i] = v[:pairs]
+    b[:F] = v[pairs:pairs + 24 * F].reshape(F, 24) / 256
+    g[F, :F] = g[:F, F] = v[pairs + 24 * F:pairs + 25 * F]
+    g[F, F] = positions
+    b[F] = v[pairs + 25 * F:pairs + 25 * F + 24] / 256
+    return g, b, v[pairs + 25 * F + 24:pairs + 25 * F + 48] / 256, positions
+
+
+def tail_tables(meta: dict, blob: bytes) -> dict[str, np.ndarray]:
+    """The last layer as `correction.fold` takes it, from the player's files."""
+    L = meta["layers"][-1]
+    w = np.frombuffer(blob, np.int8, 4 * L["w_words"], L["w_offset"]).reshape(24, 9, -1)
+    qp = np.frombuffer(blob, np.int32, L["q_words"], L["q_offset"]).reshape(3, 24)
+    return {"w": w.transpose(0, 2, 1).reshape(24, -1, 3, 3), "M": qp[0], "k": qp[1], "C": qp[2]}
+
+
+def tail_buffers(layer: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """(weights, multipliers) of a last layer as the shader reads them."""
+    w = np.asarray(layer["w"], np.int8).reshape(24, -1, 9)
+    words = np.ascontiguousarray(w.transpose(0, 2, 1)).view(np.uint32).reshape(-1)
+    return (reorder_weights(words, 24, w.shape[1] // 4),
+            np.concatenate([np.asarray(layer[k], np.int32) for k in ("M", "k", "C")]))
+
+
 def reorder_weights(words: np.ndarray, out_ch: int, in_words: int) -> np.ndarray:
     """[o][tap][word] -> [tap][word][o] (`reorderWeights` of filter.js)."""
     return np.ascontiguousarray(words.reshape(out_ch, 9, in_words).transpose(1, 2, 0)).reshape(-1)
@@ -283,7 +391,10 @@ class GpuFilter:
     """The player's integer filter on one GPU, for tight I420 frames of one size."""
 
     def __init__(self, model_dir: Path, width: int, height: int, adapter=None,
-                 slots: int = LEVEL_SLOTS) -> None:
+                 slots: int = LEVEL_SLOTS, corrections: bool = False) -> None:
+        """`corrections`: also what `scores_with` and `start_sums` need (the sender's side of
+        docs/PLAN_more_savings.md, step 2): each level's features are kept, and the last layer can
+        run again with two other sets of weights (`load_tail`)."""
         model_dir = Path(model_dir)
         self.meta = json.loads((model_dir / "filter.json").read_text(encoding="utf-8"))
         cfg = self.meta["config"]
@@ -314,6 +425,7 @@ class GpuFilter:
                                 "qp": buf(qp, S),
                                 "pipeline": pipe(conv_shader(L["in_words"], L["out_ch"], L["mode"]))})
         self.pack, self.compose, self.sse = pipe(pack_shader(6)), pipe(COMPOSE_SHADER), pipe(SSE_SHADER)
+        self.tail, self.features = tail_tables(self.meta, blob), 4 * self.meta["layers"][-1]["in_words"]
 
         # setFrame: tight I420 of width x height
         w, h = width, height
@@ -342,12 +454,15 @@ class GpuFilter:
                 {"binding": i, "resource": {"buffer": b, "offset": 0, "size": b.size}}
                 for i, b in enumerate(entries)])
 
+        feats = [d.create_buffer(size=words * 4, usage=S) for _ in range(slots)] if corrections else [self.a] * slots
         self.pack_bg = bg(self.pack, [self.pix, self.x, self.frame_u])
         self.layer_bgs = []
         for s in range(slots):
             cur, hcur, groups = self.x, self.h0, []
             for i, L in enumerate(self.layers):
                 dst = self.corr if L["mode"] == "tail" else self.b if L["mode"] == "relu" else self.a
+                if i == len(self.layers) - 2:
+                    dst = feats[s]
                 if L["mode"] == "head":
                     entries = [cur, L["wts"], L["qp"], dst, self.dims[s][i], hcur]
                 elif L["mode"] == "relu":
@@ -366,19 +481,37 @@ class GpuFilter:
         total = self.out_bytes // 4
         self.sse_groups = (total + 255) // 256
         self.region = (self.sse_groups * 12 + 255) // 256 * 256   # storage offsets: multiples of 256
-        self.parts = d.create_buffer(size=(slots + 1) * self.region, usage=S | CS)
+        regions = 3 * slots + 1 if corrections else slots + 1
+        self.parts = d.create_buffer(size=regions * self.region, usage=S | CS)
         self.sse_u = buf(np.array([w * h // 4, (w // 2) * (h // 2) // 4, total, 0], np.uint32), U)
         self.sse_bgs = []
-        for s in range(slots + 1):                  # the slots' outputs, then "off" (the decoded frame)
+        if corrections:
+            self.out_c = d.create_buffer(size=self.out_bytes, usage=S | CS)
+        for s in range(regions):       # the slots' outputs, "off" (the decoded frame), the corrected ones
             part = {"buffer": self.parts, "offset": s * self.region, "size": self.sse_groups * 12}
-            entries = [{"binding": 0, "resource": {"buffer": self.outs[s] if s < slots else self.pix,
+            entries = [{"binding": 0, "resource": {"buffer": self.outs[s] if s < slots else self.pix if s == slots
+                                                   else self.out_c,
                                                    "offset": 0, "size": self.out_bytes}},
                        {"binding": 1, "resource": {"buffer": self.src, "offset": 0, "size": self.out_bytes}},
                        {"binding": 2, "resource": part},
                        {"binding": 3, "resource": {"buffer": self.sse_u, "offset": 0, "size": 16}}]
             self.sse_bgs.append(d.create_bind_group(layout=self.sse.get_bind_group_layout(0), entries=entries))
+        self.pending = False
+        if not corrections:
+            return
+        T, F = self.layers[-1], self.features
+        self.tails = [[buf(x, S) for x in tail_buffers(self.tail)] for _ in range(2)]
+        self.tail_bgs = [[bg(T["pipeline"], [feats[s], *self.tails[k], self.corr, self.dims[s][-1]])
+                          for s in range(slots)] for k in range(2)]
+        self.compose_c = bg(self.compose, [self.pix, self.corr, self.out_c, self.frame_u])
+        self.x_src = d.create_buffer(size=lw * lh * 6 * 4, usage=S)
+        self.pack_src = bg(self.pack, [self.src, self.x_src, self.frame_u])
+        self.sums = d.create_buffer(size=8 * (F * (F + 1) // 2 + 25 * F + 48), usage=S | CS | CD)
+        self.sum = pipe(sums_shader(F))
+        self.sum_bgs = [bg(self.sum, [feats[s], self.x, self.x_src, self.corr, self.sums, self.dims[s][-1]])
+                        for s in range(slots)]
 
-    def _encode(self, levels: list[int], score: bool):
+    def _encode(self, levels: list[int], score: bool, tails: tuple[int, ...] = ()):
         d = self.device
         for s, lv in enumerate(levels):
             for i, L in enumerate(self.layers):
@@ -397,6 +530,16 @@ class GpuFilter:
             p.set_pipeline(self.compose)
             p.set_bind_group(0, self.compose_bgs[s])
             p.dispatch_workgroups((self.out_bytes // 4 + 63) // 64)
+            for k in tails:                         # the last layer again, with other weights
+                p.set_pipeline(self.layers[-1]["pipeline"])
+                p.set_bind_group(0, self.tail_bgs[k][s])
+                p.dispatch_workgroups((self.lw + TW - 1) // TW, (self.lh + TH - 1) // TH)
+                p.set_pipeline(self.compose)
+                p.set_bind_group(0, self.compose_c)
+                p.dispatch_workgroups((self.out_bytes // 4 + 63) // 64)
+                p.set_pipeline(self.sse)
+                p.set_bind_group(0, self.sse_bgs[self.slots * (k + 1) + 1 + s])
+                p.dispatch_workgroups(self.sse_groups)
         if score:
             p.set_pipeline(self.sse)
             for s in list(range(len(levels))) + [self.slots]:
@@ -423,11 +566,56 @@ class GpuFilter:
         q.write_buffer(self.pix, 0, np.ascontiguousarray(dec))
         q.write_buffer(self.src, 0, np.ascontiguousarray(src))
         self._encode(levels, score=True)
-        raw = np.frombuffer(q.read_buffer(self.parts), np.uint32)
-        rows = list(range(len(levels))) + [self.slots]
+        return self._errors(list(range(len(levels))) + [self.slots])
+
+    def _errors(self, rows: list[int]) -> np.ndarray:
+        raw = np.frombuffer(self.device.queue.read_buffer(self.parts), np.uint32)
         n = self.sse_groups * 3
         return np.stack([raw[r * self.region // 4:r * self.region // 4 + n].reshape(-1, 3).astype(np.int64).sum(0)
                          for r in rows])
+
+    def load_tail(self, k: int, layer: dict[str, np.ndarray]) -> None:
+        """Other weights for the last layer (`correction.fold`), as number `k` (0 or 1)."""
+        for b, x in zip(self.tails[k], tail_buffers(layer)):
+            self.device.queue.write_buffer(b, 0, np.ascontiguousarray(x))
+
+    def scores_with(self, src: np.ndarray, dec: np.ndarray, levels: list[int], tails: tuple[int, ...]
+                    ) -> tuple[np.ndarray, list[np.ndarray]]:
+        """`scores`, and for each loaded last layer in `tails` the squared errors [levels, 3] with it."""
+        if not 1 <= len(levels) <= self.slots:
+            raise ValueError("1..slots levels")
+        q, n = self.device.queue, len(levels)
+        q.write_buffer(self.pix, 0, np.ascontiguousarray(dec))
+        q.write_buffer(self.src, 0, np.ascontiguousarray(src))
+        self._encode(levels, score=True, tails=tails)
+        got = self._errors([*range(n), self.slots, *(self.slots * (k + 1) + 1 + s for k in tails for s in range(n))])
+        return got[:n + 1], [got[n + 1 + t * n:n + 1 + (t + 1) * n] for t in range(len(tails))]
+
+    def start_sums(self, slot: int) -> None:
+        """Starts the sums for the frame just scored, at the level in `slot`; `finish_sums` fetches them."""
+        d = self.device
+        enc = d.create_command_encoder()
+        enc.clear_buffer(self.sums)
+        p = enc.begin_compute_pass()
+        p.set_pipeline(self.pack)
+        p.set_bind_group(0, self.pack_src)
+        p.dispatch_workgroups((self.lw + 7) // 8, (self.lh + 7) // 8)
+        p.set_pipeline(self.layers[-1]["pipeline"])
+        p.set_bind_group(0, self.layer_bgs[slot][-1])
+        p.dispatch_workgroups((self.lw + TW - 1) // TW, (self.lh + TH - 1) // TH)
+        p.set_pipeline(self.sum)
+        p.set_bind_group(0, self.sum_bgs[slot])
+        p.dispatch_workgroups((self.lw * self.lh + 63) // 64)
+        p.end()
+        d.queue.submit([enc.finish()])
+        self.pending = True
+
+    def finish_sums(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, int] | None:
+        if not self.pending:
+            return None
+        self.pending = False
+        raw = np.frombuffer(self.device.queue.read_buffer(self.sums), np.uint32)
+        return read_sums(raw, self.features, self.lw * self.lh)
 
 
 def psnr_from_sse(sse: np.ndarray, width: int, height: int, cap: float = 100.0) -> np.ndarray:

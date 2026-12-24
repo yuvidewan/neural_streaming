@@ -127,3 +127,58 @@ def test_frame_crc_is_the_flat_frame_crc():
     u = rng.integers(0, 256, (4, 6), dtype=np.uint8)
     v = rng.integers(0, 256, (4, 6), dtype=np.uint8)
     assert sei.frame_crc(y, u, v) == zlib.crc32(np.concatenate([y.ravel(), u.ravel(), v.ravel()]).tobytes())
+
+
+def test_the_longer_message():
+    """docs/PLAN_more_savings.md, step 2b: the number of a correction, and one that comes with it."""
+    from nvc.hybrid.correction import message
+    data = bytes(range(200)) + b"\x00\x00\x01\x00\x00\x03"
+    for ident, more in ((0, b""), (5, b""), (5, data), (5 + sei.LATER, data)):
+        assert sei.parse_sei(message(9, 4, 0xDEADBEEF, ident, more)[4:]) == sei.Side(9, 4, 0xDEADBEEF, ident, more)
+    assert sei.parse_sei(message(9, 4, 1, 5, bytes(sei.MAX_CORRECTION))[4:]).data == bytes(sei.MAX_CORRECTION)
+    assert sei.parse_sei(message(9, 4, 1, 5, bytes(sei.MAX_CORRECTION + 1))[4:]) is sei.DAMAGED
+
+
+def test_any_damage_to_the_longer_message_is_noticed():
+    from nvc.hybrid.correction import message
+    rng = random.Random(8)
+    au = sei.START + b"\x09\xf0" + sei.START + b"\x65" + bytes(rng.randrange(1, 256) for _ in range(300))
+    for data in (b"", bytes(rng.randrange(256) for _ in range(300))):
+        msg = message(9, 4, 0x01020304, 5, data)
+        whole = sei.insert(au, msg)
+        at = whole.index(msg)
+        assert sei.read_side(whole) == sei.Side(9, 4, 0x01020304, 5, data) and sei.read_side(au) is None
+        for k in range(8 * len(msg)):                          # every single bit, start code and header too
+            b = bytearray(whole)
+            b[at + k // 8] ^= 1 << k % 8
+            got = sei.read_side(bytes(b))
+            assert got is sei.DAMAGED or got == sei.Side(9, 4, 0x01020304, 5, data), k
+        for _ in range(300):                                   # up to 8 bytes in a row
+            b, k = bytearray(whole), rng.randrange(len(msg))
+            for j in range(k, min(len(msg), k + rng.randrange(1, 9))):
+                b[at + j] = rng.randrange(256)
+            got = sei.read_side(bytes(b))
+            assert got is sei.DAMAGED or got == sei.Side(9, 4, 0x01020304, 5, data), k
+    old = sei.insert(au, sei.sei_nal(9, 4, 7))
+    assert sei.read_side(old.replace(sei.UUID, sei.UUID[:3] + b"\x55" + sei.UUID[4:])) is sei.DAMAGED
+
+
+def test_tracker_follows_corrections():
+    S, T = sei.Side, sei.Tracked
+    t = sei.Tracker()
+    assert t.next(None, True) is None
+    assert t.next(S(9, 3, 0), True) == T(9, 3)                 # a message of before
+    assert t.next(S(9, 3, 0, 1, b"aa"), False) == T(9, 3, 1, b"aa")
+    assert t.next(None, False) == T(9, 3, 1, b"aa")
+    assert t.next(S(9, 4, 0, 0), False) == T(9, 4) and t.next(S(9, 4, 0, 1), False) == T(9, 4, 1, b"aa")
+    assert t.next(S(9, 4, 0, 2), False) == T(9, 15, 2, unknown=True)            # not here: the decoded picture
+    assert t.next(S(9, 4, 0, 1), False) == T(9, 4, 1, b"aa")   # the old one is still kept
+    assert t.next(S(8, 4, 0, 1), False) == T(8, 15, 1, unknown=True)            # another filter's
+    assert t.next(sei.DAMAGED, False) == T(15, 15, unknown=True) == t.next(None, False)
+    assert t.next(S(9, 4, 0, 1), False) == T(9, 4, 1, b"aa")
+    assert t.next(S(9, 5, 0, 2 + sei.LATER, b"bb"), True) == T(9, 5)            # comes along, not used here
+    assert t.next(S(9, 5, 0, 2), False) == T(9, 5, 2, b"bb")
+    assert t.next(None, True) == T(9, 5, 2, b"bb")             # a keyframe without a message
+    assert t.next(S(9, 5, 0, 0), True) == T(9, 5) and t.next(S(9, 5, 0, 2), False).unknown      # cleared
+    assert t.next(S(9, 5, 0, 3, b"cc"), False).data == b"cc"
+    assert t.next(sei.DAMAGED, True).unknown and t.next(S(9, 5, 0, 3), False).unknown           # cleared

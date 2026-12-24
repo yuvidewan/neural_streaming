@@ -162,10 +162,9 @@ def psnr_rows(planes, src) -> torch.Tensor:
 
 
 @torch.no_grad()
-def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, keep: bool):
+def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, keep: bool, repeat: bool = True):
     dev, size = sf.device, (v.height, v.width)
-    sticky, fixed = sender.StickyLevel(), sender.StickyLevel()
-    live, layer, ident = co.LiveCorrection(units, v.fps), None, 0
+    sticky, rules, layer, messages = sender.StickyLevel(), co.SenderRules(version, units, v.fps, repeat), None, []
     side = dict.fromkeys(ARMS, 0)
     psnr = {a: np.zeros((v.frames, 3)) for a in (*ARMS, "off")}
     state = {a: [0] * v.frames for a in ARMS}
@@ -175,9 +174,8 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
         s, d = [x.float() for x in s8], [x.float() for x in d8]
         free, crc, nbytes = f in pt.idr, pt.crc[f], pt.sizes[pt.pics[f].decode_index]
         tried = sender.candidates(sender.predicted_level(table, pt.pics[f].qp))
-        in_force = None if fixed.last in (None, OFF) else fixed.last & 15
-        both = sorted({*sticky.levels(tried), *([] if in_force is None else [in_force])})
-        mine = sorted({*tried, *([] if in_force is None else [in_force])})
+        mine = rules.levels(tried)
+        both = sorted({*sticky.levels(tried), *mine})
         h, planes = sf.body(*d8, both)
         out, exact = sf.tail(h, planes)
         pic = sf.shuffled(out, *size)
@@ -201,7 +199,7 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
         # the corrected arm: may a correction from past frames go out with this one?
         y = d[0][..., ::4, ::4]
         if before is not None:
-            live.picture_moved(float((y - before).abs().mean()))
+            rules.moved(float((y - before).abs().mean()))
         before = y
         rows_of = {lv: both.index(lv) for lv in mine}
         idx = list(rows_of.values())
@@ -211,24 +209,22 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
             p = sf.shuffled(o, *size)
             r = psnr_rows(p, s).cpu().numpy()
             return p, {lv + co.CORRECTED: r[i] for i, lv in enumerate(mine)}
-        pics, extra = (None, {}) if layer is None else with_layer(layer)
-        data, plain = b"", {lv: points[lv] for lv in (*mine, OFF)}
-        new = live.propose(fixed.mean_bytes())
+        pics, extra = with_layer(layer) if rules.held else (None, {})
+        new, new_extra = rules.propose(), {}
         if new is not None:
-            coded, _, _ = new
-            q, step = co.decode(coded, len(units) - 1)            # what the player gets
+            q, step = co.decode(new[0], len(units) - 1)           # what the player gets
             new_layer = sf.prepare(co.fold(sf.tables["layers"]["tail"], q, step, units), len(units) - 1)
             new_pics, new_extra = with_layer(new_layer)
-            now = max([*plain.values(), *(sender.weighted(r) for r in extra.values())])
-            if max(sender.weighted(r) for r in new_extra.values()) > now:
-                pics, extra, layer, data, ident = new_pics, new_extra, new_layer, coded, live.sent(q, step)
-                sent.append((f, len(coded)))
-        scores = {**plain, **{k: sender.weighted(r) for k, r in extra.items()}}
-        old = fixed.last
-        level = fixed.choose(scores, free or bool(data), nbytes, key=free)
-        if free or data or level != old:
-            side["corrected"] += len(co.message(version, level & 15, crc,
-                                                ident if level != OFF and level & co.CORRECTED else 0, data))
+        corrections = len(rules.sent_bytes)
+        level, message = rules.decide(free, lambda: crc, nbytes, {lv: points[lv] for lv in (*mine, OFF)},
+                                      *({k & 15: sender.weighted(r) for k, r in x.items()} for x in (extra, new_extra)))
+        if rules.new_taken:
+            pics, extra, layer = new_pics, new_extra, new_layer
+        if len(rules.sent_bytes) > corrections:
+            sent.append((f, rules.sent_bytes[-1]))
+        if message is not None:
+            side["corrected"] += len(message)
+        messages.append(message)
         used = level != OFF and bool(level & co.CORRECTED)
         psnr["corrected"][f], state["corrected"][f] = (extra if used else base)[level], level
         if keep:
@@ -241,10 +237,10 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
         i = both.index(max(tried, key=lambda lv: points[lv]))     # what this frame adds to the sums
         a = torch.cat([h[i].flatten(1), torch.ones(1, h[i][0].numel(), device=dev)])
         r = (qi._filter_planes_t(sf.cfg, *s8)[0] - exact[i]).flatten(1).float()
-        live.stats.add((a @ a.T).double().cpu().numpy(), (a @ r.T).double().cpu().numpy(),
-                       r.square().sum(1, dtype=torch.float64).cpu().numpy(), a.shape[1])
+        rules.add((a @ a.T).double().cpu().numpy(), (a @ r.T).double().cpu().numpy(),
+                  r.square().sum(1, dtype=torch.float64).cpu().numpy(), a.shape[1])
 
-    pixels, result = v.width * v.height * v.frames, {"value": pt.value, "bytes": len(pt.stream), "sent": sent}
+    pixels, result = v.width * v.height * v.frames, {"value": pt.value, "bytes": len(pt.stream), "sent": sent, "messages": messages}
     for a in ARMS:
         y, u, w = psnr[a].mean(0)
         result[a] = {"side_bytes": side[a], "bpp": (len(pt.stream) + side[a]) * 8 / pixels, "psnr_y": y, "psnr_u": u,
@@ -292,7 +288,8 @@ def cmd_score(args) -> int:
                     pt, started = waiting.result(), time.time()
                     if k + 1 < len(todo):
                         waiting = ex.submit(Point, set_name, v, base, todo[k + 1])
-                    r = score_point(sf, e.MODELS[model], table, units, v, src, pt, base == VISUAL)
+                    r = score_point(sf, e.MODELS[model], table, units, v, src, pt, base == VISUAL, not args.no_repeat)
+                    r.pop("messages")
                     stored = next((p for p in old.get(v.name, []) if p["value"] == pt.value), None)
                     note = check_today(r, stored)
                     data["points"].setdefault(v.name, []).append(r)
@@ -381,6 +378,7 @@ def main() -> int:
     s.add_argument("--video")
     s.add_argument("--values")
     s.add_argument("--out", type=Path)
+    s.add_argument("--no-repeat", action="store_true", help="the correction stays at keyframes, as step 2a was measured")
     s.add_argument("--part", type=lambda x: tuple(int(k) for k in x.split("/")), default=(0, 1),
                    help="k/n: every n-th setting from the k-th, for n processes at once")
     args = ap.parse_args()
