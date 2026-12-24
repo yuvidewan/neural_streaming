@@ -1,0 +1,707 @@
+{
+ "step1_failed": [],
+ "step2a_failed": [],
+ "results": {
+  "camera1080/x264_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -5.199837742722124,
+     "FlowerKids": -5.395507863818516,
+     "RaceNight": -6.98037322055074,
+     "SunBath": -9.480002023045586
+    },
+    "sticky": {
+     "CityAlley": -6.100919697923524,
+     "FlowerKids": -5.604517571019086,
+     "RaceNight": -6.995171473083861,
+     "SunBath": -9.544366166820806
+    },
+    "corrected": {
+     "CityAlley": -7.589595352594225,
+     "FlowerKids": -6.601399913762174,
+     "RaceNight": -8.833998894797846,
+     "SunBath": -11.391851823365695
+    }
+   },
+   "mean": {
+    "today": -6.763930212534241,
+    "sticky": -7.061243727211819,
+    "corrected": -8.604211496129984
+   }
+  },
+  "screen/x264_lowdelay": {
+   "per_video": {
+    "today": {
+     "screen1001_typing": -1.9566236763294054,
+     "screen1002_terminal": -2.537185977388534,
+     "screen1003_spreadsheet": -3.0267622778495706,
+     "screen1004_slides": -0.8779038644191717
+    },
+    "sticky": {
+     "screen1001_typing": -2.3113992850662513,
+     "screen1002_terminal": -2.6243120240483697,
+     "screen1003_spreadsheet": -3.137137465076889,
+     "screen1004_slides": -1.0776645231062587
+    },
+    "corrected": {
+     "screen1001_typing": -5.659540603164592,
+     "screen1002_terminal": -6.644548930840378,
+     "screen1003_spreadsheet": -4.057648826811744,
+     "screen1004_slides": -2.330020627969076
+    }
+   },
+   "mean": {
+    "today": -2.09961894899667,
+    "sticky": -2.287628324324442,
+    "corrected": -4.672939747196447
+   }
+  },
+  "camera480/x264_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -0.7739327608860203,
+     "FlowerKids": -1.244339341378653,
+     "RaceNight": -2.199818966267708,
+     "SunBath": -3.5645068321375706
+    },
+    "sticky": {
+     "CityAlley": -1.6801929892102607,
+     "FlowerKids": -1.5083494919878926,
+     "RaceNight": -2.300451316199259,
+     "SunBath": -3.7016613842171586
+    },
+    "corrected": {
+     "CityAlley": -1.9240798282061378,
+     "FlowerKids": -1.732680155881805,
+     "RaceNight": -3.145538254023028,
+     "SunBath": -4.122376225201063
+    }
+   },
+   "mean": {
+    "today": -1.945649475167488,
+    "sticky": -2.297663795403643,
+    "corrected": -2.7311686158280084
+   }
+  },
+  "camera720/x264_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -1.3306466703025932,
+     "FlowerKids": -2.0241082403275046,
+     "RaceNight": -3.237926955670589,
+     "SunBath": -4.715805474368451
+    },
+    "sticky": {
+     "CityAlley": -2.178123760183659,
+     "FlowerKids": -2.201240300872742,
+     "RaceNight": -3.2768843460382446,
+     "SunBath": -4.822708609484716
+    },
+    "corrected": {
+     "CityAlley": -2.5996186369886987,
+     "FlowerKids": -2.511036902438213,
+     "RaceNight": -4.34160167980675,
+     "SunBath": -5.579476012047024
+    }
+   },
+   "mean": {
+    "today": -2.8271218351672847,
+    "sticky": -3.1197392541448403,
+    "corrected": -3.7579333078201715
+   }
+  },
+  "anim/x264_lowdelay": {
+   "per_video": {
+    "today": {
+     "cosmos_dev_04320": -11.080938332503854,
+     "cosmos_dev_10080": -8.594468552563372
+    },
+    "sticky": {
+     "cosmos_dev_04320": -11.129014139017968,
+     "cosmos_dev_10080": -8.618952799617974
+    },
+    "corrected": {
+     "cosmos_dev_04320": -12.533972300661468,
+     "cosmos_dev_10080": -9.426339126114947
+    }
+   },
+   "mean": {
+    "today": -9.837703442533613,
+    "sticky": -9.87398346931797,
+    "corrected": -10.980155713388207
+   }
+  },
+  "cut/x264_lowdelay": {
+   "per_video": {
+    "today": {
+     "Cut": -6.015398213575196
+    },
+    "sticky": {
+     "Cut": -6.3222345789058165
+    },
+    "corrected": {
+     "Cut": -7.929506100929851
+    }
+   },
+   "mean": {
+    "today": -6.015398213575196,
+    "sticky": -6.3222345789058165,
+    "corrected": -7.929506100929851
+   }
+  },
+  "camera1080/x264_default": {
+   "per_video": {
+    "today": {
+     "CityAlley": -3.1332140583711143,
+     "FlowerKids": -5.173428757164511,
+     "RaceNight": -6.810173074162751,
+     "SunBath": -8.743669376540652
+    },
+    "sticky": {
+     "CityAlley": -5.758964601777827,
+     "FlowerKids": -5.411312366653743,
+     "RaceNight": -6.885837795513849,
+     "SunBath": -8.919656687837808
+    },
+    "corrected": {
+     "CityAlley": -7.525003988160761,
+     "FlowerKids": -6.9300727175166,
+     "RaceNight": -9.011784443522874,
+     "SunBath": -10.810426481932623
+    }
+   },
+   "mean": {
+    "today": -5.965121316559757,
+    "sticky": -6.743942862945806,
+    "corrected": -8.569321907783214
+   }
+  },
+  "screen/x264_default": {
+   "per_video": {
+    "today": {
+     "screen1001_typing": 0.5462759503746861,
+     "screen1002_terminal": -3.206255704341454,
+     "screen1003_spreadsheet": -2.558285623058143,
+     "screen1004_slides": -0.6653379473296916
+    },
+    "sticky": {
+     "screen1001_typing": -2.386318097334006,
+     "screen1002_terminal": -3.522433275950476,
+     "screen1003_spreadsheet": -3.370639908710482,
+     "screen1004_slides": -1.0857831568528375
+    },
+    "corrected": {
+     "screen1001_typing": -9.116535395570512,
+     "screen1002_terminal": -8.241117779476092,
+     "screen1003_spreadsheet": -4.235210076754181,
+     "screen1004_slides": -1.6968435471712895
+    }
+   },
+   "mean": {
+    "today": -1.4709008310886507,
+    "sticky": -2.5912936097119506,
+    "corrected": -5.822426699743019
+   }
+  },
+  "camera480/x264_default": {
+   "per_video": {
+    "today": {
+     "CityAlley": 5.722638473270458,
+     "FlowerKids": -0.87288748238884,
+     "RaceNight": -2.417854241042605,
+     "SunBath": -3.7066319299449035
+    },
+    "sticky": {
+     "CityAlley": -1.350134181708329,
+     "FlowerKids": -1.4432826080564398,
+     "RaceNight": -2.63757907486607,
+     "SunBath": -3.944404818514824
+    },
+    "corrected": {
+     "CityAlley": -1.389023714201465,
+     "FlowerKids": -1.7785115582086508,
+     "RaceNight": -3.6716823145683253,
+     "SunBath": -4.7580358917616135
+    }
+   },
+   "mean": {
+    "today": -0.3186837950264725,
+    "sticky": -2.343850170786416,
+    "corrected": -2.8993133696850135
+   }
+  },
+  "camera720/x264_default": {
+   "per_video": {
+    "today": {
+     "CityAlley": 2.1431408982208966,
+     "FlowerKids": -2.0050135689611226,
+     "RaceNight": -3.10831358866005,
+     "SunBath": -4.75037573252497
+    },
+    "sticky": {
+     "CityAlley": -1.8218543730604497,
+     "FlowerKids": -2.236490494507093,
+     "RaceNight": -3.2220330742987024,
+     "SunBath": -4.848941819210273
+    },
+    "corrected": {
+     "CityAlley": -2.255149633030884,
+     "FlowerKids": -2.690107901511918,
+     "RaceNight": -4.730450898416361,
+     "SunBath": -5.807170590598554
+    }
+   },
+   "mean": {
+    "today": -1.9301404979813115,
+    "sticky": -3.0323299402691295,
+    "corrected": -3.870719755889429
+   }
+  },
+  "anim/x264_default": {
+   "per_video": {
+    "today": {
+     "cosmos_dev_04320": -11.47702225195677,
+     "cosmos_dev_10080": -9.740154833767456
+    },
+    "sticky": {
+     "cosmos_dev_04320": -11.687878987795397,
+     "cosmos_dev_10080": -9.799554273451482
+    },
+    "corrected": {
+     "cosmos_dev_04320": -13.410581014200663,
+     "cosmos_dev_10080": -11.214800457208273
+    }
+   },
+   "mean": {
+    "today": -10.608588542862112,
+    "sticky": -10.743716630623439,
+    "corrected": -12.312690735704468
+   }
+  },
+  "cut/x264_default": {
+   "per_video": {
+    "today": {
+     "Cut": -5.150186845855487
+    },
+    "sticky": {
+     "Cut": -5.850345811484159
+    },
+    "corrected": {
+     "Cut": -7.396917230246958
+    }
+   },
+   "mean": {
+    "today": -5.150186845855487,
+    "sticky": -5.850345811484159,
+    "corrected": -7.396917230246958
+   }
+  },
+  "camera1080/x264_default_visual": {
+   "per_video": {
+    "sticky": {
+     "CityAlley": -7.44172043713367,
+     "FlowerKids": -1.9665362878148351,
+     "RaceNight": -4.0505387305656555,
+     "SunBath": -7.926584104260148
+    },
+    "corrected": {
+     "CityAlley": -7.593321224287719,
+     "FlowerKids": -2.425188220159924,
+     "RaceNight": -4.390981728456755,
+     "SunBath": -7.027102558620735
+    }
+   },
+   "mean": {
+    "sticky": -5.346344889943577,
+    "corrected": -5.359148432881284
+   }
+  },
+  "camera1080/x264_veryfast_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -3.2106472036182,
+     "FlowerKids": -5.330149191034317,
+     "RaceNight": -7.115507457981907,
+     "SunBath": -7.16690307165223
+    },
+    "sticky": {
+     "CityAlley": -3.948890988624476,
+     "FlowerKids": -5.423059102494932,
+     "RaceNight": -7.17880976926174,
+     "SunBath": -7.310726881130092
+    },
+    "corrected": {
+     "CityAlley": -7.2340306492715944,
+     "FlowerKids": -7.213867549896202,
+     "RaceNight": -9.813457354051835,
+     "SunBath": -8.962426712614914
+    }
+   },
+   "mean": {
+    "today": -5.705801731071663,
+    "sticky": -5.965371685377811,
+    "corrected": -8.305945566458636
+   }
+  },
+  "screen/x264_veryfast_lowdelay": {
+   "per_video": {
+    "today": {
+     "screen1001_typing": -1.4285631351245942,
+     "screen1002_terminal": -3.663194848050222,
+     "screen1003_spreadsheet": -3.434701702922227,
+     "screen1004_slides": -0.9843381796290296
+    },
+    "sticky": {
+     "screen1001_typing": -2.1804630208624,
+     "screen1002_terminal": -3.7596877847089982,
+     "screen1003_spreadsheet": -3.5944717378875723,
+     "screen1004_slides": -1.2754084941047017
+    },
+    "corrected": {
+     "screen1001_typing": -5.895189326459205,
+     "screen1002_terminal": -9.482151703825581,
+     "screen1003_spreadsheet": -4.561930671012604,
+     "screen1004_slides": -3.1208497935545587
+    }
+   },
+   "mean": {
+    "today": -2.377699466431518,
+    "sticky": -2.702507759390918,
+    "corrected": -5.765030373712987
+   }
+  },
+  "camera480/x264_veryfast_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -0.8677804760300556,
+     "FlowerKids": -1.6863368816171342,
+     "RaceNight": -3.1499056238969203,
+     "SunBath": -3.3641587202001166
+    },
+    "sticky": {
+     "CityAlley": -1.5662923472629209,
+     "FlowerKids": -1.9235560422252829,
+     "RaceNight": -3.163316222004642,
+     "SunBath": -3.4825313361083743
+    },
+    "corrected": {
+     "CityAlley": -2.203988831242687,
+     "FlowerKids": -2.6234594107736875,
+     "RaceNight": -4.534086822036098,
+     "SunBath": -4.174239429354765
+    }
+   },
+   "mean": {
+    "today": -2.2670454254360566,
+    "sticky": -2.533923986900305,
+    "corrected": -3.383943623351809
+   }
+  },
+  "camera720/x264_veryfast_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -1.1052382705397212,
+     "FlowerKids": -2.2809674411867764,
+     "RaceNight": -4.270988202889592,
+     "SunBath": -4.29227526372321
+    },
+    "sticky": {
+     "CityAlley": -1.8718221749908892,
+     "FlowerKids": -2.451673118720188,
+     "RaceNight": -4.261400501954194,
+     "SunBath": -4.394202289318471
+    },
+    "corrected": {
+     "CityAlley": -3.0264330663731576,
+     "FlowerKids": -3.26326435043367,
+     "RaceNight": -5.93944648377096,
+     "SunBath": -5.127907622596317
+    }
+   },
+   "mean": {
+    "today": -2.987367294584825,
+    "sticky": -3.244774521245936,
+    "corrected": -4.339262880793527
+   }
+  },
+  "anim/x264_veryfast_lowdelay": {
+   "per_video": {
+    "today": {
+     "cosmos_dev_04320": -10.58475932144869,
+     "cosmos_dev_10080": -8.970360615992046
+    },
+    "sticky": {
+     "cosmos_dev_04320": -10.691304017565251,
+     "cosmos_dev_10080": -9.07864870564149
+    },
+    "corrected": {
+     "cosmos_dev_04320": -11.97284921638876,
+     "cosmos_dev_10080": -10.028437293242565
+    }
+   },
+   "mean": {
+    "today": -9.777559968720368,
+    "sticky": -9.884976361603371,
+    "corrected": -11.000643254815662
+   }
+  },
+  "camera1080/nvenc_lowlatency": {
+   "per_video": {
+    "today": {
+     "CityAlley": -4.575923389058745,
+     "FlowerKids": -3.993389445583262,
+     "RaceNight": -4.615683286614458,
+     "SunBath": -8.00618914147413
+    },
+    "sticky": {
+     "CityAlley": -4.597833254034001,
+     "FlowerKids": -4.004787697799239,
+     "RaceNight": -4.619705092136184,
+     "SunBath": -8.010687950830631
+    },
+    "corrected": {
+     "CityAlley": -6.0619120237740525,
+     "FlowerKids": -5.12620648669373,
+     "RaceNight": -6.663478367418563,
+     "SunBath": -9.907647070084236
+    }
+   },
+   "mean": {
+    "today": -5.297796315682648,
+    "sticky": -5.308253498700013,
+    "corrected": -6.939810986992645
+   }
+  },
+  "screen/nvenc_lowlatency": {
+   "per_video": {
+    "today": {
+     "screen1001_typing": -2.4644456662238134,
+     "screen1002_terminal": -0.9434485789044267,
+     "screen1003_spreadsheet": -4.38574083738652,
+     "screen1004_slides": -1.9157216990263293
+    },
+    "sticky": {
+     "screen1001_typing": -2.5074756115500363,
+     "screen1002_terminal": -0.9795832351519707,
+     "screen1003_spreadsheet": -4.387576779692504,
+     "screen1004_slides": -1.9175044261756646
+    },
+    "corrected": {
+     "screen1001_typing": -5.157598708975508,
+     "screen1002_terminal": -3.117116607227055,
+     "screen1003_spreadsheet": -5.862658631523199,
+     "screen1004_slides": -3.271997899642054
+    }
+   },
+   "mean": {
+    "today": -2.4273391953852723,
+    "sticky": -2.448035013142544,
+    "corrected": -4.352342961841954
+   }
+  },
+  "camera480/nvenc_lowlatency": {
+   "per_video": {
+    "today": {
+     "CityAlley": -1.3471420729259886,
+     "FlowerKids": -0.6527333966859783,
+     "RaceNight": -0.9817076708182992,
+     "SunBath": -2.1946538521168124
+    },
+    "sticky": {
+     "CityAlley": -1.5026875208638324,
+     "FlowerKids": -0.7842624678793375,
+     "RaceNight": -1.036528093374478,
+     "SunBath": -2.235621425735257
+    },
+    "corrected": {
+     "CityAlley": -1.907712818884566,
+     "FlowerKids": -1.0513134057688278,
+     "RaceNight": -2.0682411513667898,
+     "SunBath": -2.691681067567242
+    }
+   },
+   "mean": {
+    "today": -1.2940592481367696,
+    "sticky": -1.389774876963226,
+    "corrected": -1.9297371108968564
+   }
+  },
+  "camera720/nvenc_lowlatency": {
+   "per_video": {
+    "today": {
+     "CityAlley": -1.5574213934651748,
+     "FlowerKids": -1.0272455128507718,
+     "RaceNight": -1.628564426371959,
+     "SunBath": -3.0702254080562152
+    },
+    "sticky": {
+     "CityAlley": -1.6025074234866987,
+     "FlowerKids": -1.079745602965565,
+     "RaceNight": -1.641940899402039,
+     "SunBath": -3.0846546200111624
+    },
+    "corrected": {
+     "CityAlley": -2.1711905852258573,
+     "FlowerKids": -1.4311371034552822,
+     "RaceNight": -2.830105606865563,
+     "SunBath": -3.6460646385683804
+    }
+   },
+   "mean": {
+    "today": -1.8208641851860303,
+    "sticky": -1.8522121364663664,
+    "corrected": -2.5196244835287707
+   }
+  },
+  "anim/nvenc_lowlatency": {
+   "per_video": {
+    "today": {
+     "cosmos_dev_04320": -7.292921202828118,
+     "cosmos_dev_10080": -5.582826133106034
+    },
+    "sticky": {
+     "cosmos_dev_04320": -7.301354543513616,
+     "cosmos_dev_10080": -5.5846162438053515
+    },
+    "corrected": {
+     "cosmos_dev_04320": -9.302759266550565,
+     "cosmos_dev_10080": -6.616839436215971
+    }
+   },
+   "mean": {
+    "today": -6.437873667967075,
+    "sticky": -6.442985393659484,
+    "corrected": -7.959799351383268
+   }
+  },
+  "camera1080/qsv_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -4.980717568489634,
+     "FlowerKids": -4.858027869572035,
+     "RaceNight": -5.254377490953588,
+     "SunBath": -9.490737531574444
+    },
+    "sticky": {
+     "CityAlley": -4.999558346807287,
+     "FlowerKids": -4.863836663945453,
+     "RaceNight": -5.2483141234292985,
+     "SunBath": -9.490907759626133
+    },
+    "corrected": {
+     "CityAlley": -6.081988092398404,
+     "FlowerKids": -6.340551028704966,
+     "RaceNight": -7.007137284158871,
+     "SunBath": -11.245156395948353
+    }
+   },
+   "mean": {
+    "today": -6.145965115147424,
+    "sticky": -6.150654223452043,
+    "corrected": -7.668708200302649
+   }
+  },
+  "screen/qsv_lowdelay": {
+   "per_video": {
+    "today": {
+     "screen1001_typing": -2.7361018499283074,
+     "screen1002_terminal": -0.8585066193284363,
+     "screen1003_spreadsheet": -4.542894977116285,
+     "screen1004_slides": -2.201066425223508
+    },
+    "sticky": {
+     "screen1001_typing": -2.756702395895505,
+     "screen1002_terminal": -0.894766849035511,
+     "screen1003_spreadsheet": -4.542696837461047,
+     "screen1004_slides": -2.2199654104380295
+    },
+    "corrected": {
+     "screen1001_typing": -11.002909452406017,
+     "screen1002_terminal": -4.651600932542599,
+     "screen1003_spreadsheet": -7.325664412747024,
+     "screen1004_slides": -8.789239998065213
+    }
+   },
+   "mean": {
+    "today": -2.584642467899134,
+    "sticky": -2.6035328732075227,
+    "corrected": -7.942353698940213
+   }
+  },
+  "camera480/qsv_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -1.4414961788905445,
+     "FlowerKids": -0.9786565508931533,
+     "RaceNight": -1.1472718036613427,
+     "SunBath": -2.7261314070302967
+    },
+    "sticky": {
+     "CityAlley": -1.6354509693771946,
+     "FlowerKids": -1.0692880794710535,
+     "RaceNight": -1.1889990441154907,
+     "SunBath": -2.7602334146887175
+    },
+    "corrected": {
+     "CityAlley": -1.8292869866570638,
+     "FlowerKids": -1.4933476195057693,
+     "RaceNight": -1.819741627805882,
+     "SunBath": -3.2057234510585175
+    }
+   },
+   "mean": {
+    "today": -1.5733889851188343,
+    "sticky": -1.663492876913114,
+    "corrected": -2.087024921256808
+   }
+  },
+  "camera720/qsv_lowdelay": {
+   "per_video": {
+    "today": {
+     "CityAlley": -1.7952472886680115,
+     "FlowerKids": -1.4157873364223583,
+     "RaceNight": -1.864129973890083,
+     "SunBath": -3.812094822946277
+    },
+    "sticky": {
+     "CityAlley": -1.8532131764393944,
+     "FlowerKids": -1.4463913457418043,
+     "RaceNight": -1.8763187816703386,
+     "SunBath": -3.8217726709158018
+    },
+    "corrected": {
+     "CityAlley": -2.134278774778864,
+     "FlowerKids": -1.971315221918879,
+     "RaceNight": -2.790262464295168,
+     "SunBath": -4.511465059031561
+    }
+   },
+   "mean": {
+    "today": -2.2218148554816826,
+    "sticky": -2.2494239936918348,
+    "corrected": -2.8518303800061178
+   }
+  },
+  "anim/qsv_lowdelay": {
+   "per_video": {
+    "today": {
+     "cosmos_dev_04320": -9.568631469167466,
+     "cosmos_dev_10080": -7.312047598353777
+    },
+    "sticky": {
+     "cosmos_dev_04320": -9.569077214065535,
+     "cosmos_dev_10080": -7.30548014939989
+    },
+    "corrected": {
+     "cosmos_dev_04320": -11.859664487979583,
+     "cosmos_dev_10080": -8.342835909738488
+    }
+   },
+   "mean": {
+    "today": -8.440339533760621,
+    "sticky": -8.437278681732712,
+    "corrected": -10.101250198859034
+   }
+  }
+ }
+}

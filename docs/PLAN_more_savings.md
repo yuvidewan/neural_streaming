@@ -1,7 +1,7 @@
 # Plan: more savings before the final test (written 2026-12-24, before any of its code or training)
 
-**Status: approved by the user on 2026-12-24 ("Yes, start") for steps 1 and 2a. Steps 2b, 3 and 4 have not
-started.**
+**Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
+section). Steps 2b, 3 and 4 have not started and wait for the user's approval.**
 
 ## Why
 
@@ -244,3 +244,55 @@ default map, because it has none for the visual tuning.
 
 **Time:** the exact filter was made about three times faster for this, so the full run needs a few hours instead of the
 14 planned.
+
+## Result of steps 1 and 2a (2026-12-24, 19:54): both PASSED
+
+1,248 points: every shipped filter, five base encoders, all 13 quality levels. The run took 2 h 55 min. Files:
+`outputs/p21_more_savings/` (`verdict.txt`, `scores/`). Savings against the same encoder without a filter, all
+message bytes counted, mean over the clips:
+
+| x264 low-delay | Before | Step 1 | Steps 1 and 2a | H4's bar |
+|---|---|---|---|---|
+| camera 1080p | −6.76% | −7.06% | **−8.60%** | −8% |
+| screen | −2.10% | −2.29% | **−4.67%** | −3%, no clip above 0% |
+| animation | −9.84% | −9.87% | **−10.98%** | −3% |
+| camera 720p | −2.83% | −3.12% | **−3.76%** | |
+| camera 480p | −1.95% | −2.30% | **−2.73%** | |
+| light filter, mean of the two | −2.39% | −2.71% | **−3.25%** | −4%: still missed |
+
+| Steps 1 and 2a on the other encoders | x264 default | x264 veryfast | NVENC | Quick Sync |
+|---|---|---|---|---|
+| camera 1080p | −8.57% | −8.31% | −6.94% | −7.67% |
+| screen | −5.82% | −5.77% | −4.35% | −7.94% |
+| animation | −12.31% | −11.00% | −7.96% | −10.10% |
+| camera 720p | −3.87% | −4.34% | −2.52% | −2.85% |
+| camera 480p | −2.90% | −3.38% | −1.93% | −2.09% |
+
+**Against the bars**
+- Step 1: no set is worse than before on any encoder. The three losing clips now gain: typing +0.55 → −2.39%,
+  CityAlley 720p +2.14 → −1.82%, CityAlley 480p +5.72 → −1.35%.
+- Step 2a: camera on x264 low-delay gains 1.54 points over step 1 (bar 1.0). No set and no clip is worse, the clip with
+  a scene cut included. The mean VMAF NEG on camera is the same (−5.35 → −5.36%).
+- None of the 90 development results loses any more.
+
+**Weak spots**
+- **VMAF NEG does not improve.** The correction lowers the squared error, and that is what PSNR counts. By this
+  measure of visible quality the mean is unchanged, and SunBath is 0.90 points worse (−7.93 → −7.03%); the other three
+  clips gain 0.15 to 0.46. The bar did not say whether it means the mean or each clip. The scorer, written before the
+  run, takes the mean. Read per clip, SunBath would miss it.
+- The light filter still misses H4's bar.
+- These are development clips of 2 to 4 seconds, and the screen clips are generated. H4 stays FAILED; gate S4 and the
+  final test decide.
+
+**Open point for step 2b.** Someone who joins or seeks at a key frame does not have the correction in force. The scores
+above do not count sending it again there. Repeating it at every key frame of the low-delay encoders costs 0.04 to 0.32
+points (camera x264 low-delay −8.60 → −8.46%), and every bar still holds.
+
+**Checks** (`check_rates.py`, `check_player.py` in the same folder)
+- Today's rule reproduced all 1,170 stored scores exactly.
+- Rates recomputed from the files on disk match the verdict, and a second way of measuring the savings (straight lines
+  instead of PCHIP) differs by at most 0.05 points.
+- A separate receiver that gets only the stream and the messages, and filters with the 64-bit reference, reached the
+  same quality on 52 frames of two streams (within 0.00005 dB, the rounding of the stored numbers) and the same bytes.
+- With every frame after the 48th replaced by noise, all choices and corrections before it stayed the same, with and
+  without B-frames: the sender uses only the past.
