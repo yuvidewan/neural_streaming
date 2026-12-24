@@ -2289,6 +2289,51 @@ user: "Start MP4").** The player reads MPEG-TS and raw H.264; most video files a
   whole, as MPEG-TS files are), H.265, the rotation mark of phone videos. In a plain MP4 the index says
   where each picture lies, so bytes missing from the middle make what lies behind them unreadable.
 
+**MP4 files: the pass marks are met; in 20 times the damaged files the mark asks for, one breaks the
+10 s rule (2026-12-24).** The player reads MP4 (`web/hybrid/mp4.js`), and one loader
+(`web/hybrid/source.js`) serves MP4, MPEG-TS and raw H.264, in the page and under Node. Tools:
+`scripts/hybrid_mp4.py`, `web/hybrid/broken_mp4.js`, `web/hybrid/mp4_list.mjs`; tests
+`tests/test_hybrid_mp4.py`; reports `outputs/p20_hybrid_phase3/mp4_*.json`, `web_mp4_*.json`. All
+numbers are from the final code (`a3f1517`).
+
+| Pass mark | Result |
+|---|---|
+| 1 the reader agrees with ffmpeg | 26 of 26 files (one by Windows, one by Chrome's recorder): 2,305 pictures and 3,227 sound frames, no difference in bytes, times or "do not show"; 351 side messages as in the raw streams |
+| 2 exact | 0 of 90 (light v2) and 0 of 90 (tampered camera stream) frames differ, on the RTX and on Intel |
+| 3 playback | plain, fragmented and cut file on both chips: every judged frame filtered (350, 350 and 359 per run), 0 late, at most 2.6 ms from its sound; 69 beeps per chip, each within 0.1 ms of its true time |
+| 4 damaged files | Node: 2,016,000 files, no exception, none unfinished, 1 with a wait of over 10 s (not among the first 100,000; below). Chrome 2,000 and the app's browser 1,000: 0 failures, 5,097 decoder errors survived. Player, 4 damaged places in 24 s, plain and fragmented, both chips: all 590 judged frames of each run shown and filtered |
+| 5 not playable | 7 of 7 files: a message within 0.3 s that says what is wrong |
+| 6 as before | MPEG-TS on both chips: 0 of 90 frames differ, 0 late; all tests: 2,243 passed, 14 skipped |
+
+- **The count of damaged files was made three times.** In the first 100,800, 2 would have made the player
+  wait far longer than 10 s for the next picture; in the next 218,400 there was 1 more. Each time damage
+  had hit two numbers that were to confirm each other, or the unit they are counted in (the movie's
+  clock; the start of the last fragment, of picture and sound; the unit of all picture times). The rule
+  was tightened twice, the three files became tests, and everything was checked again with the final
+  code, on new damage.
+- **The one failure in the third count** (seed 61217189): the same bit is wrong in the start times of two
+  neighbouring fragments, so they confirm a pause of 198 years. The code was not changed again for it.
+- **Found on the way:** the server for other devices hands out only listed files, and the player's two
+  new modules were not on its list: another device could not have loaded the player. Its test did not see
+  `mp4.js`, because it looked for names without digits. Both fixed.
+- **Where ffprobe was not taken at its word** (3 of the 26 files): it shifts the pictures, not the sound,
+  of the fragmented B-frame file by 67 ms against that file's own index, so the times of the same video
+  as a plain MP4 are used; for the piece cut out of the middle the truth is known, because the cut was
+  made here; and it does not mark sound before the start of a fragmented file.
+- **Do the tests notice a fault?** Ten faults were put into the code one at a time: 900 random damaged
+  files noticed four, tests built for the purpose four more, the comparison with ffprobe one. The tenth
+  (a count in one table not checked) is harmless, because another table limits it. The judge of the
+  player's runs missed one of seven false reports at first (a cut that is one picture off); it now also
+  recognises each picture by its level.
+- **Known limits:**
+  - An MP4 file has no packet counters. Damage in picture bytes that the decoder does not report is
+    shown, and filtered, until the next message's CRC (as flipped bits in MPEG-TS).
+  - A damaged index can leave picture and sound apart by up to 10 s; nothing in the file shows it.
+  - A silent fragmented file whose every picture stays for over 10 s would run too fast.
+  - The first 10 frames, the player's usual warm-up, are not timed.
+  - `mux` cannot write raw H.264 with B-frames (it carries no times; the sender uses none).
+- **Not shown:** Firefox and Safari; files of over 10 MB; HE-AAC sound; seeking.
+
 ## Amendment 1b-2 (2026-12-10, approved by the user before any resolution-mode code or run): the resolution mode
 
 The user chose on 2026-12-10 to add a resolution mode to phase 2. In this mode the sender may code

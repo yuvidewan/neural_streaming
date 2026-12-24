@@ -1,0 +1,54 @@
+{
+ "streams": 2016000,
+ "seeds_from": 60000000,
+ "held_max_bytes": 131210,
+ "by_decoder": {
+  "exact": {
+   "cases": 672000,
+   "checked": 146267,
+   "unfinished": 0,
+   "wrong_filtered": 637038,
+   "decoder_errors": 0,
+   "refused": 126387,
+   "failed": 0
+  },
+  "picky": {
+   "cases": 672000,
+   "checked": 146119,
+   "unfinished": 0,
+   "wrong_filtered": 103009,
+   "decoder_errors": 1122334,
+   "refused": 126247,
+   "failed": 1
+  },
+  "failing": {
+   "cases": 672000,
+   "checked": 0,
+   "unfinished": 0,
+   "wrong_filtered": 466963,
+   "decoder_errors": 817813,
+   "refused": 126078,
+   "failed": 0
+  }
+ },
+ "wrong_filtered_by_kind": {
+  "bytes_inserted": 84930,
+  "anywhere": 282822,
+  "picture_bits": 424749,
+  "picture_overwritten": 336309,
+  "index_bits": 12389,
+  "index_overwritten": 15164,
+  "index_numbers": 7827,
+  "bytes_missing": 42820
+ },
+ "failures": [
+  {
+   "seed": 61217189,
+   "kind": "anywhere",
+   "wrong": [
+    "a wait of 562949953424312 ticks, 0 to 562949953691312, step 3000"
+   ],
+   "decoder": "picky"
+  }
+ ]
+}

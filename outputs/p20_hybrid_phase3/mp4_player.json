@@ -1,0 +1,296 @@
+{
+ "exact_light_rtx": {
+  "passed": true,
+  "frames_browser": 90,
+  "frames_reference": 90,
+  "mismatches": {
+   "in": 0,
+   "shown": 0,
+   "out": 0,
+   "version": 0,
+   "level": 0,
+   "message": 0,
+   "crc_ok": 0
+  },
+  "filtered": 90,
+  "plain": 0,
+  "crc_mismatch_frames": 0,
+  "exact": true
+ },
+ "exact_camera_rtx": {
+  "passed": true,
+  "frames_browser": 90,
+  "frames_reference": 90,
+  "mismatches": {
+   "in": 0,
+   "shown": 0,
+   "out": 0,
+   "version": 0,
+   "level": 0,
+   "message": 0,
+   "crc_ok": 0
+  },
+  "filtered": 13,
+  "plain": 77,
+  "crc_mismatch_frames": 1,
+  "exact": true
+ },
+ "ts_exact_light_rtx": {
+  "passed": true,
+  "frames_browser": 90,
+  "frames_reference": 90,
+  "mismatches": {
+   "in": 0,
+   "shown": 0,
+   "out": 0,
+   "version": 0,
+   "level": 0,
+   "message": 0,
+   "crc_ok": 0
+  },
+  "filtered": 90,
+  "plain": 0,
+  "crc_mismatch_frames": 0,
+  "exact": true
+ },
+ "plain_rtx": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 350,
+  "judged": 350,
+  "filtered": 350,
+  "to_be_filtered": 350,
+  "busy": 0,
+  "worst_draw_ms": 2.23,
+  "decoder_errors": 0,
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  },
+  "beeps": 24,
+  "worst_beep_ms": 0.06
+ },
+ "frag_rtx": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 350,
+  "judged": 350,
+  "filtered": 350,
+  "to_be_filtered": 350,
+  "busy": 0,
+  "worst_draw_ms": 2.17,
+  "decoder_errors": 0,
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  },
+  "beeps": 24,
+  "worst_beep_ms": 0.06
+ },
+ "cut_rtx": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 359,
+  "judged": 359,
+  "filtered": 359,
+  "to_be_filtered": 359,
+  "busy": 0,
+  "worst_draw_ms": 1.97,
+  "decoder_errors": 0,
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  },
+  "beeps": 21,
+  "worst_beep_ms": 0.06
+ },
+ "plain_broken_rtx": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 592,
+  "judged": 590,
+  "filtered": 590,
+  "to_be_filtered": 590,
+  "busy": 0,
+  "worst_draw_ms": 2.27,
+  "decoder_errors": 6,
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  }
+ },
+ "frag_broken_rtx": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 606,
+  "judged": 590,
+  "filtered": 590,
+  "to_be_filtered": 590,
+  "busy": 0,
+  "worst_draw_ms": 2.27,
+  "decoder_errors": 6,
+  "gpu": {
+   "vendor": "nvidia",
+   "architecture": "blackwell"
+  }
+ },
+ "ts_works_rtx": {
+  "passed": true,
+  "counts": {
+   "filtered": 83,
+   "plain": 277,
+   "crc_mismatch": 0,
+   "unknown_version": 0,
+   "late": 0,
+   "busy": 0
+  },
+  "worst_draw_ms": 2.27
+ },
+ "exact_light_intel": {
+  "passed": true,
+  "frames_browser": 90,
+  "frames_reference": 90,
+  "mismatches": {
+   "in": 0,
+   "shown": 0,
+   "out": 0,
+   "version": 0,
+   "level": 0,
+   "message": 0,
+   "crc_ok": 0
+  },
+  "filtered": 90,
+  "plain": 0,
+  "crc_mismatch_frames": 0,
+  "exact": true
+ },
+ "exact_camera_intel": {
+  "passed": true,
+  "frames_browser": 90,
+  "frames_reference": 90,
+  "mismatches": {
+   "in": 0,
+   "shown": 0,
+   "out": 0,
+   "version": 0,
+   "level": 0,
+   "message": 0,
+   "crc_ok": 0
+  },
+  "filtered": 13,
+  "plain": 77,
+  "crc_mismatch_frames": 1,
+  "exact": true
+ },
+ "ts_exact_light_intel": {
+  "passed": true,
+  "frames_browser": 90,
+  "frames_reference": 90,
+  "mismatches": {
+   "in": 0,
+   "shown": 0,
+   "out": 0,
+   "version": 0,
+   "level": 0,
+   "message": 0,
+   "crc_ok": 0
+  },
+  "filtered": 90,
+  "plain": 0,
+  "crc_mismatch_frames": 0,
+  "exact": true
+ },
+ "plain_intel": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 350,
+  "judged": 350,
+  "filtered": 350,
+  "to_be_filtered": 350,
+  "busy": 0,
+  "worst_draw_ms": 2.33,
+  "decoder_errors": 0,
+  "gpu": {
+   "vendor": "intel",
+   "architecture": "gen-12lp"
+  },
+  "beeps": 24,
+  "worst_beep_ms": 0.06
+ },
+ "frag_intel": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 350,
+  "judged": 350,
+  "filtered": 350,
+  "to_be_filtered": 350,
+  "busy": 0,
+  "worst_draw_ms": 2.57,
+  "decoder_errors": 0,
+  "gpu": {
+   "vendor": "intel",
+   "architecture": "gen-12lp"
+  },
+  "beeps": 24,
+  "worst_beep_ms": 0.06
+ },
+ "cut_intel": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 359,
+  "judged": 359,
+  "filtered": 359,
+  "to_be_filtered": 359,
+  "busy": 0,
+  "worst_draw_ms": 2.3,
+  "decoder_errors": 0,
+  "gpu": {
+   "vendor": "intel",
+   "architecture": "gen-12lp"
+  },
+  "beeps": 21,
+  "worst_beep_ms": 0.06
+ },
+ "plain_broken_intel": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 592,
+  "judged": 590,
+  "filtered": 590,
+  "to_be_filtered": 590,
+  "busy": 0,
+  "worst_draw_ms": 2.67,
+  "decoder_errors": 6,
+  "gpu": {
+   "vendor": "intel",
+   "architecture": "gen-12lp"
+  }
+ },
+ "frag_broken_intel": {
+  "passed": true,
+  "wrong": [],
+  "pictures": 606,
+  "judged": 590,
+  "filtered": 590,
+  "to_be_filtered": 590,
+  "busy": 0,
+  "worst_draw_ms": 2.07,
+  "decoder_errors": 6,
+  "gpu": {
+   "vendor": "intel",
+   "architecture": "gen-12lp"
+  }
+ },
+ "ts_works_intel": {
+  "passed": true,
+  "counts": {
+   "filtered": 83,
+   "plain": 277,
+   "crc_mismatch": 0,
+   "unknown_version": 0,
+   "late": 0,
+   "busy": 0
+  },
+  "worst_draw_ms": 2.9
+ }
+}

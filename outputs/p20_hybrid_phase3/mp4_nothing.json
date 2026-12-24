@@ -1,0 +1,44 @@
+[
+ {
+  "case": "no_video.mp4",
+  "seconds": 0.3054636,
+  "says": "failed: there is no video in this file, only sound",
+  "passed": true
+ },
+ {
+  "case": "no_h265.mp4",
+  "seconds": 0.13284269999999992,
+  "says": "failed: the video in this file is H.265 (HEVC); this player plays H.264",
+  "passed": true
+ },
+ {
+  "case": "no_index.mp4",
+  "seconds": 0.1214321000000001,
+  "says": "failed: this MP4 file is incomplete: its index is missing",
+  "passed": true
+ },
+ {
+  "case": "no_pictures.mp4",
+  "seconds": 0.13678790000000005,
+  "says": "failed: there is no playable H.264 video in this file",
+  "passed": true
+ },
+ {
+  "case": "no_password.mp4",
+  "seconds": 0.1183333,
+  "says": "failed: the video in this file is encrypted",
+  "passed": true
+ },
+ {
+  "case": "no_sense.mp4",
+  "seconds": 0.11948490000000016,
+  "says": "failed: this MP4 file is incomplete: its index is missing",
+  "passed": true
+ },
+ {
+  "case": "no_whole_index.mp4",
+  "seconds": 0.12074670000000015,
+  "says": "failed: this MP4 file is incomplete: its index is cut off",
+  "passed": true
+ }
+]

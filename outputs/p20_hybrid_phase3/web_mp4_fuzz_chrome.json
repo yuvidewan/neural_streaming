@@ -1,0 +1,85 @@
+{
+ "cases": 2000,
+ "checked": 438,
+ "kinds": {
+  "cut_short": {
+   "cases": 223,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "decoder_errors": 0
+  },
+  "index_bits": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 671,
+   "wrong_filtered": 12,
+   "decoder_errors": 94
+  },
+  "bytes_missing": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 66,
+   "wrong_filtered": 43,
+   "decoder_errors": 191
+  },
+  "bytes_inserted": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 139,
+   "wrong_filtered": 79,
+   "decoder_errors": 640
+  },
+  "anywhere": {
+   "cases": 223,
+   "failed": 0,
+   "wrong_shown": 1327,
+   "wrong_filtered": 316,
+   "decoder_errors": 1783
+  },
+  "index_overwritten": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 178,
+   "wrong_filtered": 19,
+   "decoder_errors": 21
+  },
+  "picture_overwritten": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 842,
+   "wrong_filtered": 332,
+   "decoder_errors": 286
+  },
+  "picture_bits": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 814,
+   "wrong_filtered": 286,
+   "decoder_errors": 292
+  },
+  "index_numbers": {
+   "cases": 222,
+   "failed": 0,
+   "wrong_shown": 122,
+   "wrong_filtered": 15,
+   "decoder_errors": 42
+  }
+ },
+ "failures": [],
+ "wrong_shown": 4159,
+ "wrong_filtered": 1102,
+ "held": 127442,
+ "decoder_errors": 3349,
+ "pictures": 103918,
+ "unfinished": 0,
+ "refused": 385,
+ "from": 70000000,
+ "decoder": "prefer-software",
+ "units": 600,
+ "sounds": 940,
+ "filtered": 459,
+ "errors": [],
+ "seconds": 21.79640000000596,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+}
