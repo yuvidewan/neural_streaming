@@ -173,6 +173,9 @@ for (const live of [false, true]) {                                             
   const j = even(30).concat(even(30, 4e9)), [p] = run(j, live);
   p.forEach((x, i) => { if (i) assert(x - p[i - 1] === 3000, `${i} ${x - p[i - 1]}`); });
 }
+// nearly all of the first ones damaged, the first of them only a little: the clock comes back to where it was
+const early = even(60, 127920); [163708, 304389, 4548068374, 7211352168, null, 244832, 5698755542, null, 78395, 8589907541, null, 2324707542].forEach((x, i) => { if (x !== null) early[i + 1] = x; });
+assert.deepEqual(run(early)[0].slice(20), even(60, 127920).slice(20));
 // pictures are missing for more than half a second: noticed at the first one behind them, not at the next
 const gaps = (list) => { const t = new Timeline(); return list.map((x, i) => { t.video(x, false, null, i + 1 < list.length ? list[i + 1] : null); return t.hole ? i : -1; }).filter((i) => i >= 0); };
 assert.deepEqual(gaps(even(50).filter((_, i) => i < 10 || i > 28)), [10]);
@@ -204,6 +207,7 @@ made[1].decodeQueueSize = 4; intake.feed(unit(false, 6)); assert(!intake.room())
 assert(intake.room() && made[1].state === "closed");                                     // silent for 6 s
 intake.feed(unit(true, 7)); assert.equal(made.length, 3);
 made[2].error(new Error("bad")); assert.equal(made.length, 4);                           // perhaps an earlier unit's fault
+assert(!intake.reorders);                                                                // given again is not reordered
 made[3].error(new Error("bad")); assert.equal(made.length, 4);                           // no: not for ever
 const t = new Trust();
 assert(!t.picture(true, false, null, false) && t.picture(true, false, true, true) && t.picture(false, false, null, false));

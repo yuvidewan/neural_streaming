@@ -342,3 +342,25 @@ points (camera x264 low-delay −8.60 → −8.46%), and every bar still holds.
    sender's, and everything right again from the first undamaged keyframe on.
 5. **The savings survive.** On the four camera clips with NVENC, the live sender's own streams save as much as the
    scorer says with the same rules: the mean differs by at most 0.1 points.
+
+**The counted damage runs so far, and how the next one counts (written before it, 2026-12-24).** Pass mark 4 asks for
+100,000 damaged streams without a fault. Three runs of 100,800 each missed it, every time through a real and rare flaw
+of the player; none of them was in the new message or its checksum:
+
+| Run | Faults | Cause, and what changed |
+|---|---|---|
+| 1 | 1 picture with a wrong correction | One flipped bit in the length of a picture's packet header: the reader skipped the picture's first 64 bytes, our message among them. Now a picture that does not begin with a start code counts as damaged. |
+| | 3 times the filter stayed off one keyframe interval too long | A gap in the timestamps was blamed on the picture behind the keyframe. Now it is noticed at the keyframe itself. |
+| 2 | 5 pictures (3 streams) with a wrong correction | A stretch of the stream came twice, by chance in a multiple of 16 packets, so that the counters fit. Now going back to a timestamp there was already counts as damage. |
+| | 1 stream with 4 wrong pictures, filtered with the right correction | Exactly 16 packets lost at the end of a picture: the known limit of the 4-bit counters (docs/PLAN_hybrid.md, "Broken streams"). Not changed. |
+| 3 | 4 pictures (1 stream) with a wrong correction | After a decoder failure the player believed that the stream reorders its pictures, and no longer noticed a missing one. |
+| | 1 stream went on 1.5 s late on the clock, sound and picture together | Known since the morning. Now only believed timestamps teach the player how far apart the pictures are. |
+
+The 200,000 damaged messages passed in the first run (0 exceptions, 0 differences between the two readers); the readers of
+the message have not changed since.
+
+Runs repeated until one passes prove little, so **run 4 is three times as large as the mark asks: 302,400 new streams.** It
+passes only if all four conditions of the mark hold in all of them: no exception, all finish, never a picture filtered
+with a correction other than the sender's, everything right again from the first undamaged keyframe on. The test also
+counts wrong pictures filtered after lost packets, which is not one of the four; if any turn up they are reported with
+their cause.

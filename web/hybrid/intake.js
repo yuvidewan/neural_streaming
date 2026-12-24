@@ -45,19 +45,20 @@ export class Timeline {
     }
     if (this.home && ++this.home.n * this.home.step > 4 * NEAR) this.home = null;
     const want = this.last + this.step, limit = now === null ? Infinity : now + 2 * NEAR;
-    let v = want, before = false, known = false;       // pictures are missing before this one; or before an odd one, noticed there
+    let v = want, believed = false, before = false, known = false;       // pictures are missing before this one; or before an odd one, noticed there
     if (raw === null) this.counts.corrected++;
     else {
       const u = near(raw + this.offset, want), ahead = u - this.last;
       const forward = ahead > 0 && ahead <= GAP && u <= limit;
       if (u <= limit && (Math.abs(u - want) <= NEAR || Math.abs(ahead) <= NEAR)) {
-        v = u; this.odd = null;
+        v = u; this.odd = null; believed = true;
         this.even = Math.abs(u - want) <= this.step / 10 ? this.even + 1 : 0;
         if (this.even >= 3) this.home = { place: u, n: 0, offset: this.offset, step: this.step };
       } else {
         this.even = 0;
         // two in a row go together: a few pictures apart, or as far apart as the two before them
-        const together = (by, before) => Math.abs(by) <= 4 * this.step || (by > 0 && by <= GAP && Math.abs(by - before) <= by / 5);
+        const few = 4 * (this.steps.length < 3 ? Math.min(this.step, 3000) : this.step);
+        const together = (by, before) => Math.abs(by) <= few || (by > 0 && by <= GAP && Math.abs(by - before) <= by / 5);
         const o = this.odd, by = o ? near(u, o.u) - o.u : 0, follows = o !== null && together(by, o.by);
         const seconded = next !== null && together(near(next + this.offset, u) - u, by);
         known = follows && o.hole && by > 0 && by <= 1.9 * this.step;
@@ -66,7 +67,7 @@ export class Timeline {
         const agree = this.odd.count + (seconded ? 1 : 0);
         if (agree < (gap ? AGREE - 1 : AGREE)) this.counts.corrected++;
         else {
-          this.odd = null;
+          this.odd = null; believed = true;
           if (by > NEAR) { this.step = by; this.steps = [by]; }          // fewer than two pictures a second
           const h = this.home, place = h ? h.place + h.n * h.step : 0;
           const back = h ? near(raw + h.offset, place) : 0;
@@ -88,7 +89,7 @@ export class Timeline {
     const d = v - this.last;
     if (d < 0 && d >= -NEAR) this.reorders = true;
     this.hole = !this.reorders && this.steps.length > 0 && (before || (d > 1.9 * this.step && !known));
-    if (d > 0 && d <= NEAR) {
+    if (believed && d > 0 && d <= NEAR) {           // a damaged timestamp says nothing about the spacing
       this.steps.push(d);
       if (this.steps.length > 9) this.steps.shift();
       this.step = median(this.steps);
@@ -253,6 +254,7 @@ export class Intake {
     this._notice(this.id);                            // whatever comes next
     this.log(`decoder: ${why}; going on at the next keyframe`);
     try { if (decoder && decoder.state !== "closed") decoder.close(); } catch (e) { /* closed */ }
+    this.sent = -Infinity;                            // given again is not reordered
     for (const u of again) this._give(u);
     this.onPicture();
   }
