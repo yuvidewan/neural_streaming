@@ -1,0 +1,4 @@
+full_fix x264_default screen today      0.04 [0.04] message bytes [[261, 116, 1508, 2001, 1189]] most filter runs 4
+full_fix x264_default screen thrifty   -2.93 [-2.93] message bytes [[58, 58, 58, 87, 58]] most filter runs 4
+pilot_fix x264_default camera1080 today     -3.75 [-3.75] message bytes [[928, 1276, 1102, 1508, 928]] most filter runs 4
+pilot_fix x264_default camera1080 thrifty   -5.79 [-5.79] message bytes [[174, 29, 58, 29, 29]] most filter runs 4

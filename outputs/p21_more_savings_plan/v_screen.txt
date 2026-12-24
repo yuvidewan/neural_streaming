@@ -1,0 +1,24 @@
+screen1001_typing 20 bytes per correction [226, 263] = 0.34% of the stream; dB: filter +0.221, own +1.025, second half: filter +0.000, from before +0.013 14s
+screen1001_typing 26 bytes per correction [313, 374] = 0.65% of the stream; dB: filter +0.085, own +0.656, second half: filter +0.003, from before +0.024 30s
+screen1001_typing 32 bytes per correction [506, 545] = 1.35% of the stream; dB: filter +0.012, own +0.853, second half: filter +0.012, from before +0.489 42s
+screen1001_typing 38 bytes per correction [598, 546] = 2.11% of the stream; dB: filter +0.630, own +1.804, second half: filter +0.561, from before +1.339 56s
+screen1001_typing 44 bytes per correction [525, 557] = 2.99% of the stream; dB: filter +0.631, own +3.693, second half: filter +0.000, from before +0.905 70s
+screen1002_termina 20 bytes per correction [398, 461] = 0.02% of the stream; dB: filter +0.000, own +0.003, second half: filter +0.000, from before +0.003 83s
+screen1002_termina 26 bytes per correction [504, 559] = 0.03% of the stream; dB: filter +0.000, own +0.056, second half: filter +0.000, from before +0.062 97s
+screen1002_termina 32 bytes per correction [671, 701] = 0.06% of the stream; dB: filter +0.104, own +0.404, second half: filter +0.122, from before +0.432 113s
+screen1002_termina 38 bytes per correction [822, 848] = 0.12% of the stream; dB: filter +0.471, own +1.265, second half: filter +0.541, from before +1.225 129s
+screen1002_termina 44 bytes per correction [775, 813] = 0.23% of the stream; dB: filter +0.503, own +1.551, second half: filter +0.484, from before +1.381 141s
+screen1003_spreads 20 bytes per correction [402, 385] = 0.07% of the stream; dB: filter +0.000, own +0.203, second half: filter +0.000, from before +0.025 155s
+screen1003_spreads 26 bytes per correction [472, 453] = 0.10% of the stream; dB: filter +0.219, own +0.629, second half: filter +0.174, from before +0.602 172s
+screen1003_spreads 32 bytes per correction [532, 529] = 0.15% of the stream; dB: filter +0.279, own +0.442, second half: filter +0.234, from before +0.309 188s
+screen1003_spreads 38 bytes per correction [667, 660] = 0.24% of the stream; dB: filter +0.974, own +1.199, second half: filter +0.938, from before +1.082 202s
+screen1003_spreads 44 bytes per correction [686, 661] = 0.37% of the stream; dB: filter +1.158, own +1.509, second half: filter +1.321, from before +1.556 214s
+screen1004_slides 20 bytes per correction [376, 314] = 0.20% of the stream; dB: filter +0.000, own +0.006, second half: filter +0.000, from before +0.000 229s
+screen1004_slides 26 bytes per correction [428, 353] = 0.31% of the stream; dB: filter +0.000, own +0.014, second half: filter +0.000, from before +0.000 243s
+screen1004_slides 32 bytes per correction [602, 520] = 0.63% of the stream; dB: filter +0.003, own +0.097, second half: filter +0.000, from before +0.010 257s
+screen1004_slides 38 bytes per correction [579, 594] = 0.99% of the stream; dB: filter +0.202, own +0.506, second half: filter +0.191, from before +0.302 271s
+screen1004_slides 44 bytes per correction [579, 441] = 1.39% of the stream; dB: filter +0.716, own +1.229, second half: filter +0.572, from before +0.764 282s
+full_fix screen/x264_lowdelay filter      -2.15   [-1.89 -2.67 -3.08 -0.96]
+full_fix screen/x264_lowdelay own         -4.82   [-6.3  -7.2  -4.27 -1.5 ]
+full_fix screen/x264_lowdelay filter2     -2.01   [-1.18 -3.07 -2.94 -0.84]
+full_fix screen/x264_lowdelay before      -3.58   [-2.63 -7.36 -3.78 -0.56]

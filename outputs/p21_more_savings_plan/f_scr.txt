@@ -1,0 +1,26 @@
+screen1001_typing 20 bytes per correction [251, 267] = 0.84% of the stream; dB: filter +0.145, own +1.069, second half: filter +0.008, from before +0.226; 8-bit: own +1.058, before +0.218 8s
+screen1001_typing 26 bytes per correction [315, 230] = 1.16% of the stream; dB: filter +0.052, own +0.758, second half: filter +0.006, from before +0.267; 8-bit: own +0.757, before +0.268 15s
+screen1001_typing 32 bytes per correction [353, 223] = 1.62% of the stream; dB: filter +0.117, own +3.496, second half: filter +0.129, from before +2.646; 8-bit: own +3.494, before +2.646 23s
+screen1001_typing 38 bytes per correction [517, 418] = 3.57% of the stream; dB: filter +1.044, own +5.823, second half: filter +1.326, from before +4.395; 8-bit: own +5.795, before +4.391 31s
+screen1001_typing 44 bytes per correction [503, 547] = 5.94% of the stream; dB: filter +0.997, own +4.473, second half: filter +1.119, from before +3.826; 8-bit: own +4.314, before +3.668 37s
+screen1002_termina 20 bytes per correction [415, 458] = 0.02% of the stream; dB: filter +0.000, own +0.007, second half: filter +0.000, from before +0.005; 8-bit: own +0.007, before +0.005 50s
+screen1002_termina 26 bytes per correction [514, 580] = 0.03% of the stream; dB: filter +0.001, own +0.064, second half: filter +0.001, from before +0.099; 8-bit: own +0.053, before +0.098 60s
+screen1002_termina 32 bytes per correction [677, 721] = 0.06% of the stream; dB: filter +0.099, own +0.418, second half: filter +0.155, from before +0.479; 8-bit: own +0.408, before +0.467 70s
+screen1002_termina 38 bytes per correction [818, 860] = 0.15% of the stream; dB: filter +0.422, own +1.411, second half: filter +0.518, from before +1.163; 8-bit: own +1.400, before +1.154 81s
+screen1002_termina 44 bytes per correction [756, 819] = 0.31% of the stream; dB: filter +0.425, own +1.578, second half: filter +0.347, from before +1.034; 8-bit: own +1.464, before +0.984 91s
+screen1003_spreads 20 bytes per correction [424, 428] = 0.27% of the stream; dB: filter +0.006, own +0.418, second half: filter +0.000, from before +0.345; 8-bit: own +0.398, before +0.318 100s
+screen1003_spreads 26 bytes per correction [480, 485] = 0.39% of the stream; dB: filter +0.259, own +0.498, second half: filter +0.257, from before +0.498; 8-bit: own +0.497, before +0.496 111s
+screen1003_spreads 32 bytes per correction [459, 583] = 0.54% of the stream; dB: filter +0.231, own +0.444, second half: filter +0.230, from before +0.425; 8-bit: own +0.438, before +0.423 121s
+screen1003_spreads 38 bytes per correction [604, 624] = 0.86% of the stream; dB: filter +1.001, own +1.256, second half: filter +1.050, from before +1.317; 8-bit: own +1.224, before +1.278 128s
+screen1003_spreads 44 bytes per correction [567, 571] = 1.19% of the stream; dB: filter +1.127, own +1.406, second half: filter +1.151, from before +1.423; 8-bit: own +1.329, before +1.354 134s
+screen1004_slides 20 bytes per correction [381, 321] = 0.21% of the stream; dB: filter +0.000, own +0.004, second half: filter +0.000, from before +0.000; 8-bit: own +0.004, before +0.000 138s
+screen1004_slides 26 bytes per correction [424, 356] = 0.31% of the stream; dB: filter +0.000, own +0.010, second half: filter +0.000, from before +0.000; 8-bit: own +0.010, before +0.000 145s
+screen1004_slides 32 bytes per correction [595, 490] = 0.61% of the stream; dB: filter +0.000, own +0.000, second half: filter +0.000, from before +0.000; 8-bit: own +0.000, before +0.000 151s
+screen1004_slides 38 bytes per correction [596, 602] = 1.01% of the stream; dB: filter +0.210, own +0.498, second half: filter +0.244, from before +0.264; 8-bit: own +0.419, before +0.264 159s
+screen1004_slides 44 bytes per correction [587, 428] = 1.40% of the stream; dB: filter +0.804, own +1.301, second half: filter +0.719, from before +0.867; 8-bit: own +1.298, before +0.870 165s
+full_fix screen/x264_default filter      -2.41   [-2.43 -2.8  -3.33 -1.08]
+full_fix screen/x264_default own         -6.72   [-12.24  -9.11  -4.12  -1.4 ]
+full_fix screen/x264_default own8        -6.64   [-12.36  -8.96  -4.01  -1.22]
+full_fix screen/x264_default before8     -5.57   [-9.3  -8.35 -4.07 -0.58]
+full_fix screen/x264_default filter2     -2.75   [-2.98 -3.48 -3.41 -1.11]
+full_fix screen/x264_default before      -5.61   [-9.19 -8.48 -4.19 -0.58]

@@ -1,0 +1,83 @@
+== camera1080_x264_lowdelay 20 points
+  today                     -6.93    -5.69  -5.06  -7.12  -9.84
+  free messages             -7.02    -5.87  -5.10  -7.19  -9.91
+  thrifty                   -6.94    -5.69  -5.06  -7.13  -9.86
+  64 on/off                 -6.95    -5.68  -5.07  -7.17  -9.87
+  64 levels                 -7.00    -5.68  -5.14  -7.18  -9.99
+  128 on/off                -6.98    -5.70  -5.10  -7.25  -9.87
+  128 levels                -7.14    -5.70  -5.28  -7.51 -10.06
+  256 on/off                -6.98    -5.74  -5.10  -7.24  -9.86
+  256 levels                -7.16    -5.77  -5.35  -7.50 -10.00
+  own last layer            -9.54    -8.41  -7.27 -10.02 -12.45
+  from the piece before     -8.99    -7.58  -6.81  -9.60 -11.96
+  best of two filters       -6.99    -5.72  -5.06  -7.30  -9.86
+    CityAlley (crf, messages today, thrifty, dB lost, frames guessed) [(20, 3, 2, np.float64(0.0), 0), (26, 7, 5, np.float64(0.002), 2), (32, 6, 3, np.float64(0.002), 3), (38, 5, 3, np.float64(0.004), 4), (44, 3, 3, np.float64(0.006), 9)]
+    FlowerKids (crf, messages today, thrifty, dB lost, frames guessed) [(20, 4, 4, np.float64(0.0), 0), (26, 4, 3, np.float64(0.0), 0), (32, 3, 3, np.float64(0.0), 0), (38, 4, 3, np.float64(0.001), 1), (44, 3, 3, np.float64(0.002), 0)]
+    RaceNight (crf, messages today, thrifty, dB lost, frames guessed) [(20, 12, 5, np.float64(0.0), 0), (26, 6, 6, np.float64(0.001), 0), (32, 4, 3, np.float64(0.0), 0), (38, 8, 3, np.float64(0.002), 1), (44, 3, 3, np.float64(0.001), 0)]
+    SunBath (crf, messages today, thrifty, dB lost, frames guessed) [(20, 10, 7, np.float64(0.0), 0), (26, 12, 7, np.float64(0.0), 0), (32, 17, 8, np.float64(0.001), 0), (38, 12, 7, np.float64(0.001), 0), (44, 5, 3, np.float64(0.001), 1)]
+== camera1080_x264_default 20 points
+  today                     -5.89    -3.22  -4.56  -6.84  -8.93
+  free messages             -6.53    -5.40  -4.72  -6.94  -9.04
+  thrifty                   -6.33    -4.88  -4.60  -6.90  -8.95
+  64 on/off                 -6.34    -4.86  -4.61  -6.91  -8.98
+  64 levels                 -6.37    -4.86  -4.67  -6.91  -9.03
+  128 on/off                -6.39    -4.92  -4.65  -7.01  -8.98
+  128 levels                -6.57    -4.92  -4.94  -7.35  -9.07
+  256 on/off                -6.39    -4.96  -4.64  -6.98  -8.96
+  256 levels                -6.59    -4.95  -5.02  -7.33  -9.05
+  own last layer            -8.71    -7.38  -6.53  -9.60 -11.34
+  from the piece before     -8.38    -6.64  -6.33  -9.32 -11.21
+  best of two filters       -6.38    -4.92  -4.60  -7.05  -8.96
+    CityAlley (crf, messages today, thrifty, dB lost, frames guessed) [(20, 16, 4, np.float64(0.002), 0), (26, 24, 6, np.float64(0.008), 6), (32, 24, 3, np.float64(0.009), 8), (38, 31, 3, np.float64(0.018), 17), (44, 18, 2, np.float64(0.017), 19)]
+    FlowerKids (crf, messages today, thrifty, dB lost, frames guessed) [(20, 22, 22, np.float64(0.0), 0), (26, 11, 7, np.float64(0.0), 0), (32, 11, 1, np.float64(0.0), 0), (38, 11, 7, np.float64(0.007), 6), (44, 8, 2, np.float64(0.002), 0)]
+    RaceNight (crf, messages today, thrifty, dB lost, frames guessed) [(20, 10, 4, np.float64(0.0), 0), (26, 8, 1, np.float64(0.0), 0), (32, 6, 2, np.float64(0.001), 0), (38, 4, 2, np.float64(0.001), 0), (44, 11, 2, np.float64(0.002), 0)]
+    SunBath (crf, messages today, thrifty, dB lost, frames guessed) [(20, 24, 18, np.float64(0.0), 0), (26, 21, 21, np.float64(0.0), 0), (32, 28, 18, np.float64(0.001), 0), (38, 20, 14, np.float64(0.001), 0), (44, 3, 1, np.float64(0.001), 1)]
+== screen_x264_default 20 points
+  today                     -1.48    -0.22  -2.43  -2.56  -0.70
+  free messages             -2.38    -2.68  -2.49  -3.37  -0.97
+  thrifty                   -2.14    -2.42  -2.43  -2.93  -0.79
+  64 on/off                 -2.10    -2.32  -2.45  -2.92  -0.70
+  64 levels                 -2.09    -2.28  -2.49  -2.92  -0.67
+  128 on/off                -2.13    -2.35  -2.45  -2.91  -0.81
+  128 levels                -2.13    -2.35  -2.51  -2.87  -0.77
+  256 on/off                -2.15    -2.38  -2.44  -2.92  -0.87
+  256 levels                -2.15    -2.39  -2.50  -2.86  -0.85
+  own last layer            -5.39    -7.10  -7.80  -3.96  -2.70
+  from the piece before     -4.51    -5.73  -6.76  -3.65  -1.91
+  best of two filters       -2.36    -2.58  -3.08  -2.93  -0.82
+    screen1001_typing (crf, messages today, thrifty, dB lost, frames guessed) [(20, 6, 2, np.float64(0.005), 0), (26, 7, 1, np.float64(0.0), 0), (32, 26, 2, np.float64(0.015), 12), (38, 26, 2, np.float64(0.008), 13), (44, 25, 2, np.float64(0.02), 6)]
+    screen1002_terminal (crf, messages today, thrifty, dB lost, frames guessed) [(20, 2, 2, np.float64(0.0), 0), (26, 14, 4, np.float64(0.0), 0), (32, 17, 15, np.float64(0.0), 0), (38, 26, 26, np.float64(0.0), 0), (44, 17, 15, np.float64(0.001), 0)]
+    screen1003_spreadshe (crf, messages today, thrifty, dB lost, frames guessed) [(20, 2, 2, np.float64(0.0), 0), (26, 8, 2, np.float64(0.001), 0), (32, 27, 21, np.float64(0.021), 21), (38, 36, 13, np.float64(0.018), 13), (44, 36, 12, np.float64(0.027), 19)]
+    screen1004_slides (crf, messages today, thrifty, dB lost, frames guessed) [(20, 4, 4, np.float64(0.0), 0), (26, 4, 4, np.float64(0.0), 0), (32, 3, 3, np.float64(0.0), 0), (38, 5, 5, np.float64(0.004), 2), (44, 26, 6, np.float64(0.022), 24)]
+== screen_x264_lowdelay 20 points
+  today                     -2.08    -1.94  -2.24  -3.16  -0.98
+  free messages             -2.25    -2.38  -2.28  -3.20  -1.13
+  thrifty                   -2.11    -2.05  -2.24  -3.16  -0.99
+  64 on/off                 -2.01    -1.70  -2.26  -3.12  -0.96
+  64 levels                 -2.01    -1.71  -2.28  -3.09  -0.96
+  128 on/off                -2.07    -1.94  -2.26  -3.16  -0.94
+  128 levels                -2.04    -1.91  -2.29  -3.14  -0.81
+  256 on/off                -2.11    -2.04  -2.26  -3.16  -1.00
+  256 levels                -2.12    -2.02  -2.28  -3.17  -1.02
+  own last layer            -5.22    -7.15  -6.54  -4.54  -2.67
+  from the piece before     -2.87    -1.63  -5.44  -3.11  -1.30
+  best of two filters       -2.32    -2.34  -2.77  -3.16  -1.00
+    screen1001_typing (crf, messages today, thrifty, dB lost, frames guessed) [(20, 2, 2, np.float64(0.0), 0), (26, 4, 2, np.float64(0.002), 0), (32, 15, 5, np.float64(0.01), 1), (38, 4, 4, np.float64(0.007), 1), (44, 3, 3, np.float64(0.0), 0)]
+    screen1002_terminal (crf, messages today, thrifty, dB lost, frames guessed) [(20, 5, 5, np.float64(0.0), 0), (26, 15, 8, np.float64(0.0), 0), (32, 24, 17, np.float64(0.0), 0), (38, 18, 18, np.float64(0.0), 0), (44, 7, 7, np.float64(0.0), 0)]
+    screen1003_spreadshe (crf, messages today, thrifty, dB lost, frames guessed) [(20, 4, 2, np.float64(0.0), 0), (26, 2, 2, np.float64(0.0), 0), (32, 4, 4, np.float64(0.0), 0), (38, 7, 7, np.float64(0.0), 0), (44, 5, 5, np.float64(0.002), 1)]
+    screen1004_slides (crf, messages today, thrifty, dB lost, frames guessed) [(20, 4, 4, np.float64(0.0), 0), (26, 4, 4, np.float64(0.001), 0), (32, 3, 3, np.float64(0.0), 0), (38, 5, 4, np.float64(0.001), 1), (44, 4, 4, np.float64(0.004), 7)]
+== anim_x264_lowdelay 10 points
+  today                     -9.33    -8.02 -10.64
+  free messages             -9.41    -8.10 -10.72
+  thrifty                   -9.31    -8.00 -10.61
+  64 on/off                 -9.35    -8.03 -10.68
+  64 levels                 -9.39    -8.05 -10.72
+  128 on/off                -9.39    -8.03 -10.76
+  128 levels                -9.46    -8.05 -10.88
+  256 on/off                -9.37    -8.02 -10.72
+  256 levels                -9.46    -8.07 -10.86
+  own last layer           -11.04    -9.73 -12.35
+  from the piece before    -10.08    -9.29 -10.87
+  best of two filters      -10.61    -9.31 -11.91
+    cosmos_dev_04320 (crf, messages today, thrifty, dB lost, frames guessed) [(20, 3, 3, np.float64(0.0), 0), (26, 3, 3, np.float64(0.0), 0), (32, 9, 8, np.float64(0.002), 0), (38, 6, 3, np.float64(0.001), 0), (44, 5, 4, np.float64(0.005), 4)]
+    cosmos_dev_10080 (crf, messages today, thrifty, dB lost, frames guessed) [(20, 5, 5, np.float64(0.0), 0), (26, 5, 5, np.float64(0.0), 0), (32, 7, 6, np.float64(0.001), 0), (38, 6, 5, np.float64(0.002), 0), (44, 5, 5, np.float64(0.003), 2)]

@@ -1,0 +1,14 @@
+cosmos_dev_04320 20 bytes per correction [448, 344] = 0.01% of the stream; dB: filter +0.031, own +0.045, second half: filter +0.027, from before +0.030 12s
+cosmos_dev_04320 26 bytes per correction [421, 334] = 0.05% of the stream; dB: filter +0.126, own +0.149, second half: filter +0.118, from before +0.118 17s
+cosmos_dev_04320 32 bytes per correction [397, 457] = 0.17% of the stream; dB: filter +0.263, own +0.347, second half: filter +0.307, from before +0.329 26s
+cosmos_dev_04320 38 bytes per correction [290, 212] = 0.23% of the stream; dB: filter +0.591, own +0.675, second half: filter +0.850, from before +0.925 34s
+cosmos_dev_04320 44 bytes per correction [195, 155] = 0.30% of the stream; dB: filter +0.822, own +0.939, second half: filter +1.228, from before +1.234 41s
+cosmos_dev_10080 20 bytes per correction [388, 381] = 0.02% of the stream; dB: filter +0.050, own +0.077, second half: filter +0.039, from before +0.051 51s
+cosmos_dev_10080 26 bytes per correction [385, 328] = 0.05% of the stream; dB: filter +0.142, own +0.163, second half: filter +0.108, from before +0.109 58s
+cosmos_dev_10080 32 bytes per correction [359, 325] = 0.12% of the stream; dB: filter +0.296, own +0.356, second half: filter +0.220, from before +0.236 67s
+cosmos_dev_10080 38 bytes per correction [304, 233] = 0.20% of the stream; dB: filter +0.454, own +0.530, second half: filter +0.385, from before +0.419 81s
+cosmos_dev_10080 44 bytes per correction [238, 150] = 0.30% of the stream; dB: filter +0.660, own +0.739, second half: filter +0.659, from before +0.679 90s
+full_fix anim/x264_lowdelay filter     -10.20   [-11.53  -8.87]
+full_fix anim/x264_lowdelay own        -11.88   [-13.52 -10.24]
+full_fix anim/x264_lowdelay filter2    -11.03   [-15.01  -7.06]
+full_fix anim/x264_lowdelay before     -11.59   [-15.81  -7.38]

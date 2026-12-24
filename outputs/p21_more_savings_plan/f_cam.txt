@@ -1,0 +1,26 @@
+CityAlley 20 bytes per correction [443, 457] = 0.10% of the stream; dB: filter +0.045, own +0.086, second half: filter +0.050, from before +0.079; 8-bit: own +0.086, before +0.078 7s
+CityAlley 26 bytes per correction [525, 570] = 0.29% of the stream; dB: filter +0.167, own +0.240, second half: filter +0.178, from before +0.213; 8-bit: own +0.240, before +0.210 13s
+CityAlley 32 bytes per correction [512, 533] = 0.55% of the stream; dB: filter +0.285, own +0.386, second half: filter +0.275, from before +0.319; 8-bit: own +0.384, before +0.311 17s
+CityAlley 38 bytes per correction [456, 469] = 0.90% of the stream; dB: filter +0.324, own +0.480, second half: filter +0.303, from before +0.404; 8-bit: own +0.478, before +0.398 25s
+CityAlley 44 bytes per correction [327, 329] = 1.18% of the stream; dB: filter +0.385, own +0.568, second half: filter +0.274, from before +0.470; 8-bit: own +0.565, before +0.471 30s
+FlowerKids 20 bytes per correction [466, 493] = 0.03% of the stream; dB: filter +0.064, own +0.087, second half: filter +0.082, from before +0.104; 8-bit: own +0.087, before +0.104 37s
+FlowerKids 26 bytes per correction [593, 616] = 0.09% of the stream; dB: filter +0.176, own +0.244, second half: filter +0.203, from before +0.270; 8-bit: own +0.244, before +0.269 44s
+FlowerKids 32 bytes per correction [621, 618] = 0.19% of the stream; dB: filter +0.289, own +0.425, second half: filter +0.300, from before +0.388; 8-bit: own +0.422, before +0.381 52s
+FlowerKids 38 bytes per correction [625, 644] = 0.36% of the stream; dB: filter +0.370, own +0.496, second half: filter +0.395, from before +0.462; 8-bit: own +0.494, before +0.457 59s
+FlowerKids 44 bytes per correction [522, 528] = 0.51% of the stream; dB: filter +0.411, own +0.532, second half: filter +0.396, from before +0.478; 8-bit: own +0.532, before +0.475 66s
+RaceNight 20 bytes per correction [452, 479] = 0.03% of the stream; dB: filter +0.033, own +0.058, second half: filter +0.039, from before +0.060; 8-bit: own +0.057, before +0.060 74s
+RaceNight 26 bytes per correction [595, 600] = 0.09% of the stream; dB: filter +0.137, own +0.233, second half: filter +0.147, from before +0.227; 8-bit: own +0.233, before +0.226 80s
+RaceNight 32 bytes per correction [692, 552] = 0.20% of the stream; dB: filter +0.322, own +0.439, second half: filter +0.323, from before +0.408; 8-bit: own +0.428, before +0.388 86s
+RaceNight 38 bytes per correction [613, 613] = 0.38% of the stream; dB: filter +0.468, own +0.616, second half: filter +0.454, from before +0.576; 8-bit: own +0.612, before +0.569 91s
+RaceNight 44 bytes per correction [550, 553] = 0.59% of the stream; dB: filter +0.495, own +0.676, second half: filter +0.476, from before +0.619; 8-bit: own +0.675, before +0.613 98s
+SunBath 20 bytes per correction [486, 485] = 0.03% of the stream; dB: filter +0.332, own +0.421, second half: filter +0.332, from before +0.418; 8-bit: own +0.419, before +0.417 103s
+SunBath 26 bytes per correction [578, 597] = 0.06% of the stream; dB: filter +0.513, own +0.629, second half: filter +0.498, from before +0.610; 8-bit: own +0.626, before +0.610 110s
+SunBath 32 bytes per correction [683, 681] = 0.11% of the stream; dB: filter +0.614, own +0.838, second half: filter +0.588, from before +0.808; 8-bit: own +0.832, before +0.806 115s
+SunBath 38 bytes per correction [721, 751] = 0.22% of the stream; dB: filter +0.651, own +0.904, second half: filter +0.615, from before +0.865; 8-bit: own +0.900, before +0.861 123s
+SunBath 44 bytes per correction [666, 673] = 0.34% of the stream; dB: filter +0.610, own +0.879, second half: filter +0.595, from before +0.876; 8-bit: own +0.875, before +0.879 128s
+pilot_fix camera1080/x264_lowdelay filter      -7.02   [-5.82 -5.57 -7.22 -9.46]
+pilot_fix camera1080/x264_lowdelay own         -9.36   [ -7.81  -7.44  -9.82 -12.38]
+pilot_fix camera1080/x264_lowdelay own8        -9.31   [ -7.77  -7.41  -9.73 -12.31]
+pilot_fix camera1080/x264_lowdelay before8     -8.79   [ -6.69  -7.29  -9.18 -11.99]
+pilot_fix camera1080/x264_lowdelay filter2     -7.05   [-5.71 -6.09 -7.3  -9.11]
+pilot_fix camera1080/x264_lowdelay before      -8.89   [ -6.8   -7.37  -9.36 -12.01]

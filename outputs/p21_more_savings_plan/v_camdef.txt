@@ -1,0 +1,24 @@
+CityAlley 20 bytes per correction [515, 527] = 0.23% of the stream; dB: filter +0.013, own +0.064, second half: filter +0.021, from before +0.060 9s
+CityAlley 26 bytes per correction [340, 382] = 0.39% of the stream; dB: filter +0.139, own +0.228, second half: filter +0.151, from before +0.230 20s
+CityAlley 32 bytes per correction [301, 189] = 0.59% of the stream; dB: filter +0.279, own +0.412, second half: filter +0.292, from before +0.413 30s
+CityAlley 38 bytes per correction [254, 276] = 1.23% of the stream; dB: filter +0.348, own +0.514, second half: filter +0.354, from before +0.474 38s
+CityAlley 44 bytes per correction [193, 206] = 1.53% of the stream; dB: filter +0.325, own +0.522, second half: filter +0.308, from before +0.478 50s
+FlowerKids 20 bytes per correction [550, 541] = 0.05% of the stream; dB: filter +0.064, own +0.083, second half: filter +0.078, from before +0.090 58s
+FlowerKids 26 bytes per correction [580, 561] = 0.12% of the stream; dB: filter +0.144, own +0.198, second half: filter +0.176, from before +0.213 68s
+FlowerKids 32 bytes per correction [566, 556] = 0.24% of the stream; dB: filter +0.271, own +0.346, second half: filter +0.297, from before +0.355 79s
+FlowerKids 38 bytes per correction [497, 496] = 0.40% of the stream; dB: filter +0.339, own +0.434, second half: filter +0.360, from before +0.436 86s
+FlowerKids 44 bytes per correction [356, 371] = 0.53% of the stream; dB: filter +0.464, own +0.597, second half: filter +0.477, from before +0.593 98s
+RaceNight 20 bytes per correction [512, 521] = 0.05% of the stream; dB: filter +0.034, own +0.055, second half: filter +0.040, from before +0.054 110s
+RaceNight 26 bytes per correction [606, 607] = 0.11% of the stream; dB: filter +0.123, own +0.211, second half: filter +0.136, from before +0.205 117s
+RaceNight 32 bytes per correction [640, 549] = 0.22% of the stream; dB: filter +0.292, own +0.430, second half: filter +0.309, from before +0.414 128s
+RaceNight 38 bytes per correction [595, 610] = 0.45% of the stream; dB: filter +0.457, own +0.621, second half: filter +0.466, from before +0.603 138s
+RaceNight 44 bytes per correction [522, 527] = 0.74% of the stream; dB: filter +0.499, own +0.739, second half: filter +0.506, from before +0.679 145s
+SunBath 20 bytes per correction [516, 494] = 0.03% of the stream; dB: filter +0.311, own +0.401, second half: filter +0.320, from before +0.415 157s
+SunBath 26 bytes per correction [571, 580] = 0.06% of the stream; dB: filter +0.518, own +0.613, second half: filter +0.541, from before +0.639 167s
+SunBath 32 bytes per correction [645, 642] = 0.12% of the stream; dB: filter +0.608, own +0.811, second half: filter +0.615, from before +0.816 176s
+SunBath 38 bytes per correction [717, 744] = 0.24% of the stream; dB: filter +0.643, own +0.882, second half: filter +0.652, from before +0.872 188s
+SunBath 44 bytes per correction [667, 665] = 0.36% of the stream; dB: filter +0.635, own +0.942, second half: filter +0.634, from before +0.921 197s
+pilot_fix camera1080/x264_default filter      -6.65   [-5.47 -5.11 -6.99 -9.02]
+pilot_fix camera1080/x264_default own         -8.86   [ -7.68  -6.36  -9.78 -11.63]
+pilot_fix camera1080/x264_default filter2     -6.89   [-5.7  -5.63 -7.15 -9.09]
+pilot_fix camera1080/x264_default before      -8.68   [ -7.4   -6.53  -9.24 -11.57]

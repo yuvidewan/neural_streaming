@@ -1,0 +1,8 @@
+encoded 102 s
+plain      without filter   0.00  with filter  -7.07  per video [-5.83 -5.64 -7.03 -9.78]
+chroma+3   without filter   1.46  with filter  -5.82  per video [-3.65 -5.99 -5.12 -8.54]
+chroma+6   without filter   3.09  with filter  -4.27  per video [-1.27 -5.41 -2.94 -7.48]
+deblock-3  without filter   1.73  with filter  -6.40  per video [-6.31 -5.4  -6.08 -7.82]
+deblock+2  without filter   1.33  with filter  -5.51  per video [-2.37 -3.63 -6.12 -9.93]
+chroma-3   without filter  -0.22  with filter  -7.07  per video [ -6.86  -3.52  -7.08 -10.83]
+1627 s

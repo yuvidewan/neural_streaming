@@ -685,8 +685,11 @@ What it shows:
 - The loss is not camera-only. Camera misses on all four trained bases (by 1.1 to 3.9 points),
   screen misses on all four, and the light filter misses both parts of its bar. Animation passes
   on every base, but it is the smallest set (two clips).
-- All 62 per-video numbers are below zero. On no base, set or metric did the filter make a
-  development clip worse than its own base encoder. VMAF NEG passing (−4.52%) says the PSNR gain
+- All 62 per-video numbers in this table are below zero. (**Corrected 2026-12-24:** the table has the
+  light filter with x264 low-delay only. Its other scores, made the same day, hold two losses that were
+  not reported here: CityAlley with x264 default, +2.14% at 720p and +5.72% at 480p, caused by the bytes
+  of the side messages. See `docs/PLAN_more_savings.md`.) On no other base, set or metric did the filter
+  make a development clip worse than its own base encoder. VMAF NEG passing (−4.52%) says the PSNR gain
   is not blur that a perceptual metric punishes.
 - Screen gains are small everywhere (typing and slides clips −0.18% to −1.59%; the spreadsheet
   clip −2.4% to −4.1%).
@@ -853,7 +856,8 @@ user's decision.
 **Decision (the user, 2026-12-16, 23:30, after the learned-scales check): freeze the filters,
 start phase 3, and run gates H5 and H7 in the background.** Why: H4's camera bar on x264
 low-delay (−8%) is at the float pilot's own score (−8.28%), so no integer filter of this size is
-likely to reach it, while R1 (a win on every video) holds on all 62 development numbers. Gate H4
+likely to reach it, while R1 (a win on every video) holds on all 62 development numbers (corrected
+2026-12-24: not on the light filter's x264 default scores, which those 62 left out). Gate H4
 stays FAILED and no bar moves. Fixed before any run:
 
 - **Kept filters** (H4's failure action, the lower development mean per setting, all already
@@ -1950,7 +1954,8 @@ replace the filters kept on 2026-12-16, and no bar moves:
 
 - **Known cost, accepted with the decision:** the typing clip on x264 default loses 0.55% against
   plain x264 default, where full v2 gained 0.47%. So R1 (a win on every video) now holds on every
-  development number of the shipped filters except that one.
+  development number of the shipped filters except that one. (**Corrected 2026-12-24:** except three of 90:
+  the light filter also loses on CityAlley with x264 default, +2.14% at 720p and +5.72% at 480p.)
 - **What changed:** `web/hybrid/models.json` has versions 9 and 8 and keeps 6 and 1 for older
   streams (R22). `scripts/hybrid_live.py run` picks the shipped filter from `--content` (camera,
   screen, animation) and the height; `--model` still names any filter.
