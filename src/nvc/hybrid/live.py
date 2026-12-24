@@ -187,6 +187,7 @@ class CorrectingRule:
         self.gf, self.table, self.units = gpu_filter, table, np.asarray(units)
         self.rules = correction.SenderRules(version, self.units, fps)
         self.before, self.at, self.best = None, 0, 0         # `at`: where the correction in force is loaded
+        gpu_filter.finish_sums()                             # those of another stream's last frame, if any
 
     def _luma(self, flat: np.ndarray) -> np.ndarray:
         return flat[:self.gf.w * self.gf.h].reshape(self.gf.h, self.gf.w)[::4, ::4].astype(np.int16)

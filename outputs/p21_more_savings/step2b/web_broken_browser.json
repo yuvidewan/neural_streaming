@@ -1,0 +1,167 @@
+{
+ "cases": 1000,
+ "checked": 988,
+ "kinds": {
+  "packets_lost": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 326,
+   "wrong_filtered": 0,
+   "corrected": 1975,
+   "wrong_correction": 0,
+   "decoder_errors": 108
+  },
+  "bits": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 515,
+   "wrong_filtered": 35,
+   "corrected": 1997,
+   "wrong_correction": 0,
+   "decoder_errors": 101
+  },
+  "all_lost": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 166,
+   "wrong_filtered": 0,
+   "corrected": 1928,
+   "wrong_correction": 0,
+   "decoder_errors": 59
+  },
+  "repeated": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 362,
+   "wrong_filtered": 0,
+   "corrected": 2320,
+   "wrong_correction": 0,
+   "decoder_errors": 21
+  },
+  "overwritten": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 562,
+   "wrong_filtered": 0,
+   "corrected": 2171,
+   "wrong_correction": 0,
+   "decoder_errors": 51
+  },
+  "bytes_missing": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 482,
+   "wrong_filtered": 0,
+   "corrected": 2268,
+   "wrong_correction": 0,
+   "decoder_errors": 22
+  },
+  "one_packet_lost": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 540,
+   "wrong_filtered": 0,
+   "corrected": 2288,
+   "wrong_correction": 0,
+   "decoder_errors": 11
+  },
+  "junk": {
+   "cases": 63,
+   "failed": 0,
+   "wrong_shown": 471,
+   "wrong_filtered": 0,
+   "corrected": 2253,
+   "wrong_correction": 0,
+   "decoder_errors": 15
+  },
+  "joined": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "corrected": 1412,
+   "wrong_correction": 0,
+   "decoder_errors": 0
+  },
+  "swapped": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 353,
+   "wrong_filtered": 0,
+   "corrected": 2021,
+   "wrong_correction": 0,
+   "decoder_errors": 103
+  },
+  "times": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "corrected": 2262,
+   "wrong_correction": 0,
+   "decoder_errors": 0
+  },
+  "tables": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "corrected": 2542,
+   "wrong_correction": 0,
+   "decoder_errors": 0
+  },
+  "sound": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "corrected": 2542,
+   "wrong_correction": 0,
+   "decoder_errors": 0
+  },
+  "messages": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 121,
+   "wrong_filtered": 0,
+   "corrected": 2338,
+   "wrong_correction": 0,
+   "decoder_errors": 1
+  },
+  "jump": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 0,
+   "wrong_filtered": 0,
+   "corrected": 2457,
+   "wrong_correction": 0,
+   "decoder_errors": 0
+  },
+  "size": {
+   "cases": 62,
+   "failed": 0,
+   "wrong_shown": 124,
+   "wrong_filtered": 0,
+   "corrected": 2542,
+   "wrong_correction": 0,
+   "decoder_errors": 0
+  }
+ },
+ "failures": [],
+ "wrong_shown": 4022,
+ "wrong_filtered": 35,
+ "corrected": 35316,
+ "wrong_correction": 0,
+ "held": 57909,
+ "decoder_errors": 492,
+ "pictures": 69614,
+ "unfinished": 0,
+ "from": 7000000,
+ "decoder": "prefer-software",
+ "units": 75,
+ "sounds": 119,
+ "filtered": 66,
+ "errors": [],
+ "seconds": 23.9095,
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+}

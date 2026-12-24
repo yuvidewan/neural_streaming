@@ -187,7 +187,9 @@ def test_stream_with_corrections(setup):
     assert chk["decoded_frames"] == 90 and chk["crc_mismatches"] == 0 and chk["unknown_corrections"] == 0
     assert chk["levels"] == [r["level"] for r in recs] and chk["corrections"] == [r["correction"] for r in recs]
     assert sum(c is not None for c in chk["corrections"]) > 45 and len(rule.rules.sent_bytes) >= 2
-    assert gf.finish_sums() is not None                          # of the last frame, not yet used
+    assert gf.pending                                            # the last frame's sums, not yet used:
+    live.CorrectingRule(gf, rule.table, 2, units, 30.0)          # the next stream must not begin with them
+    assert not gf.pending
     # the reference filter with the correction read back from the stream gives the errors the sender saw
     aus = sei.AccessUnitSplitter()
     tracker, raw = sei.Tracker(), subprocess.run(
