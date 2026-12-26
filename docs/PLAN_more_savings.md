@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused during trial B. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, running. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -436,5 +436,8 @@ measure. The exported tables are exact on the three real frames. 107,055 steps; 
 
 As fixed above, B and C start from the better of A and pilot_fix, which is A, so their bar is +0.4339 dB.
 
-**Trial B: paused by the user on 2026-12-25 at 01:37**, saved at 0.75 of its 2 hours (best so far +0.4269 dB; not judged).
-It goes on from that save, with its settings unchanged.
+**Trial B (2026-12-26, 15:16): MISSED its bar.** Best held-out gain +0.4280 dB against the +0.4339 dB asked, 0.004 dB
+above its start. Running average and cosine cut do not steady the exported filter: its last check is +0.4231 dB, below
+the start. The exported tables are exact on the three real frames. 101,327 steps; checks: 0.4239 (start), 0.4251, 0.4251,
+0.4269, 0.4246, 0.4273, 0.4280, 0.4248, 0.4231. The user paused the trial on Dec 25 at 01:37 and it went on from its save
+at 0.75 h on Dec 26 at 14:00, settings unchanged.
