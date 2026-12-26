@@ -1,0 +1,31 @@
+{
+ "candidate": "s3_c",
+ "means": {
+  "x264_lowdelay": {
+   "candidate": -9.04123720484419,
+   "pilot_fix": -8.461007592893012
+  }
+ },
+ "points_better": {
+  "x264_lowdelay": 0.5802296119511787
+ },
+ "per_video": {
+  "x264_lowdelay": {
+   "candidate": {
+    "CityAlley": -8.221233400281136,
+    "FlowerKids": -7.004938437642005,
+    "RaceNight": -8.968491516661414,
+    "SunBath": -11.970285464792207
+   },
+   "pilot_fix": {
+    "CityAlley": -7.379056695362318,
+    "FlowerKids": -6.469458946387352,
+    "RaceNight": -8.69566616888754,
+    "SunBath": -11.299848560934834
+   }
+  }
+ },
+ "complete": false,
+ "can_replace": true,
+ "replaces": false
+}

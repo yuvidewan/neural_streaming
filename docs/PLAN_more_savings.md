@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26 and is being scored on the camera videos. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and is being scored on the other four bases. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -477,3 +477,18 @@ frames. 106,302 steps; checks: 0.4239 (start), 0.4410, 0.4482, 0.4520, 0.4539, 0
 unlike A and B. **What it does not show yet:** the held-out score is itself a mean over crops in dB, which is what this
 loss trains for, so part of the gain comes from training for the score. BD-rate also counts dB, so some of it should
 carry over; the camera videos decide (candidate `s3_c`, scoring since 17:17).
+
+**Trial C on the camera videos, x264 low-delay (2026-12-26, 19:08): REACHES the 0.3 points, by 0.58.** BD-rate against plain
+x264 low-delay, both filters with the sender as it ships now:
+
+| Video | pilot_fix | trial C | better by |
+|---|---|---|---|
+| CityAlley | −7.38% | −8.22% | 0.84 |
+| FlowerKids | −6.47% | −7.00% | 0.54 |
+| RaceNight | −8.70% | −8.97% | 0.27 |
+| SunBath | −11.30% | −11.97% | 0.67 |
+| **Mean** | **−8.46%** | **−9.04%** | **0.58** |
+
+Better on all four, so the held-out gain was not only training for the score. It does not replace pilot_fix yet: it
+must also be no worse on the mean of each of the other four bases, which are being measured. By the rule above, its loss goes into
+the light filter's last quarter.
