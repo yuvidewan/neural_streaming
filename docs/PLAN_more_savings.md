@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and is being scored on the other four bases. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 at 00:43: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on three of the other four bases; the last one (Intel QSV) is still to be measured. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -492,3 +492,20 @@ x264 low-delay, both filters with the sender as it ships now:
 Better on all four, so the held-out gain was not only training for the score. It does not replace pilot_fix yet: it
 must also be no worse on the mean of each of the other four bases, which are being measured. By the rule above, its loss goes into
 the light filter's last quarter.
+
+**Trial C on the other bases (2026-12-27, 00:34): better on the three measured so far, one to go.** Means over the four camera
+videos, each against the same plain base encoder:
+
+| Base encoder | pilot_fix | trial C | better by | videos better |
+|---|---|---|---|---|
+| x264 low-delay | −8.46% | −9.04% | 0.58 | 4 of 4 |
+| x264 default | −8.56% | −9.07% | 0.50 | 4 of 4 |
+| x264 veryfast low-delay | −8.15% | −8.57% | 0.42 | 4 of 4 |
+| NVENC low-latency | −6.84% | −7.65% | 0.81 | 4 of 4 |
+| QSV low-delay | not measured yet | not measured yet | | |
+
+The smallest gain of any video is 0.14 points (FlowerKids, x264 veryfast low-delay). The verdict stays open until QSV is
+measured: trial C must be no worse there too.
+
+**Paused by the user on 2026-12-27 at 00:43**, eight minutes into the QSV level map, which starts over when the queue goes on
+(about 1 h 50 min for map and scores). The light filter's run had not started.
