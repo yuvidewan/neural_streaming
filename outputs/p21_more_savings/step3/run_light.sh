@@ -1,9 +1,9 @@
 #!/bin/bash
 # The light filter once more (docs/PLAN_more_savings.md, step 3), after trials A, B and C: 8 h with full_fix's
 # recipe, then light_fix against light v2 at 720p and 480p: x264 low-delay first; the other four base encoders
-# only if it is at least 0.5 points better there. Waits for run_bc.sh to end and does not start if a trial
-# passed (its setting would belong in the run). One heavy job at a time; everything goes on where it stopped
-# when started again. Bars: scripts/hybrid_step3.py.
+# only if it is at least 0.5 points better there. Waits for run_bc.sh to end; light-start then says which loss
+# the run gets (trial C's, unless C was worse than pilot_fix on the camera videos). One heavy job at a time;
+# everything goes on where it stopped when started again. Bars: scripts/hybrid_step3.py.
 export PATH="/usr/bin:/bin:/mingw64/bin:$PATH"   # a shell started from Windows has no Unix PATH
 cd "$(dirname "$0")/../../.."
 PY=.venv/Scripts/python.exe
@@ -29,16 +29,17 @@ until tail -1 $O/step3.log | grep -q "STEP 3 QUEUE DONE"; do
   tail -1 $O/step3.log | grep -q "STOPPED" && { log "STOPPED: run_bc.sh stopped, the light filter was not started"; exit 1; }
   sleep 20
 done
-$S light-start >> $O/light_start.log 2>&1; code=$?
-[ $code = 3 ] && { log "LIGHT RUN NOT STARTED: a trial passed; put what passed into the recipe first"; exit 0; }
-[ $code = 0 ] || { log "STOPPED: light-start failed with $code"; exit 1; }
+[ -f $O/light_start.json ] || $S light-start >> $O/light_start.log 2>&1
+LOSS=$(sed -n 's/.*"loss": "\([a-z]*\)".*/\1/p' $O/light_start.json 2>/dev/null)
+[ -n "$LOSS" ] || { log "STOPPED: light-start failed"; exit 1; }
+log "loss: $LOSS"
 sleep 10
 guard & GUARD=$!
 trap 'kill $GUARD 2>/dev/null' EXIT
 for attempt in $(seq 1 20); do
   grep -q '"done": true' $D/state.json 2>/dev/null && break
   log "train light_fix (attempt $attempt)"
-  $PY -u scripts/hybrid_v2_train.py --model light_fix --out $D >> $O/light_train.log 2>&1 && break
+  $PY -u scripts/hybrid_v2_train.py --model light_fix --loss $LOSS --out $D >> $O/light_train.log 2>&1 && break
   log "train light_fix failed; resuming in 5 min"
   sleep 300
 done

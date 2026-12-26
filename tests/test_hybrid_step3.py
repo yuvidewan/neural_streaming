@@ -168,18 +168,71 @@ def test_when_the_light_filter_is_replaced(monkeypatch, tmp_path):
     assert s3.light_rates("light", s3.FIRST) is None
 
 
-def test_the_light_filter_starts_only_when_no_trial_passed(monkeypatch, tmp_path):
+def test_which_loss_the_light_filter_gets(monkeypatch, tmp_path):
+    """Trial C's loss if C passed its bar and is not worse than pilot_fix on the camera videos."""
     import hybrid_step3 as s3
     monkeypatch.setattr(s3, "OUT", tmp_path)
 
-    def start(*passed):
+    def loss(passed, points=None):
         for t, ok in zip("abc", passed):
             (tmp_path / f"gate_{t}.json").write_text(json.dumps({"trial": t, "best_db": 0.4, "passed": ok}), encoding="utf-8")
+        if points is not None:
+            (tmp_path / "verdict.json").write_text(json.dumps({"points_better": {s3.FIRST: points}}), encoding="utf-8")
         monkeypatch.setattr(sys, "argv", ["hybrid_step3.py", "light-start"])
-        return s3.main()
+        assert s3.main() == 0
+        return json.loads((tmp_path / "light_start.json").read_text(encoding="utf-8"))["loss"]
+    no, c = (False, False, False), (False, False, True)
     with pytest.raises(SystemExit):
-        start(False, False)                                                     # trial C not judged yet
-    assert start(False, False, False) == 0 and start(False, False, True) == s3.MISSED
+        loss((False, False))                                                    # trial C not judged yet
+    assert loss(no) == "mse"
+    with pytest.raises(SystemExit):
+        loss(c)                                                                 # passed, not yet on the camera videos
+    assert loss(c, 0.1) == loss(c, 0.0) == "db" and loss(c, -0.01) == "mse"
+    with pytest.raises(SystemExit):
+        loss((True, False, False))                                              # its setting is not built in
+
+
+class MixedCrops(Crops):
+    """Crops of all three groups; the screen ones are lossless already, as some real ones are."""
+    names, items, cumulative = ["davis_v2", "screen_v2", "anim_v2"], [(0, 0, {}), (1, 0, {}), (2, 0, {})], np.array([32, 48, 64])
+
+    def __init__(self):
+        super().__init__()
+        self.dec[32:48] = self.y[32:48]
+
+
+@pytest.mark.parametrize("loss", ["mse", "db"])
+def test_the_long_runs_trainer_with_both_losses(monkeypatch, tmp_path, capsys, loss):
+    import hybrid_v2_train as t
+    monkeypatch.setattr(t, "dataset", lambda _root, _holdout: MixedCrops())
+    monkeypatch.setattr(t, "qi_macs", lambda _base: 0.0)
+    monkeypatch.setitem(t.MODELS, "light_fix", {"channels": 8, "hours": 8.0, "kind": "filter"})
+    for name, value in (("BATCH", 8), ("VALIDATION_CROPS", 32), ("VALIDATE_MINUTES", 0.05), ("LR", 2e-3),
+                        ("GROUPS", t.GROUPS), ("KIND", t.KIND), ("SMOKE", False)):
+        monkeypatch.setattr(t, name, value)
+    monkeypatch.setenv("HYBRID_WORKERS", "0")
+
+    def train(hours, which=loss):
+        monkeypatch.setattr(sys, "argv", ["hybrid_v2_train.py", "--model", "light_fix", "--device", "cpu", "--pairs", str(tmp_path),
+                                          "--out", str(tmp_path), "--hours", str(hours), "--loss", which])
+        assert t.main() == 0
+        return json.loads((tmp_path / "state.json").read_text(encoding="utf-8"))
+    first = train(0.004)
+    checks = first["validation"]
+    assert first["loss"] == loss and first["done"] and len(checks) >= 4
+    assert checks[-1]["groups"]["camera"] > 1 and checks[-1]["last_point_dead"] == 0        # the lossless crops did not kill it
+    late = [v for v in checks if v["score"] == "crops"]
+    if loss == "db":                                                            # its own loss only in the last quarter
+        assert late == checks[-len(late):] and late[0]["step"] == first["loss_switched_at"] and len(late) >= 2
+        assert first["best"] == max(v["groups"]["crops"] for v in late) >= late[0]["groups"]["crops"] + 0.02
+        assert first["best_mse"] == max(v["groups"]["all"] for v in checks if v not in late) and (tmp_path / "mse_best.pt").is_file()
+    else:
+        assert not late and first["best"] == max(v["groups"]["all"] for v in checks)
+    kept = torch.load(tmp_path / "int_best.pt", weights_only=False)
+    assert kept["int_gain_db"] == first["best"] and hybrid.load_tables(tmp_path / "int_tables.npz")["layers"]
+    with pytest.raises(SystemExit):
+        train(0.005, "db" if loss == "mse" else "mse")                          # a run keeps its loss
+    assert train(0.0045)["step"] > first["step"] and "resumed at step" in capsys.readouterr().out
 
 
 def test_the_light_filter_is_trained_like_full_fix():

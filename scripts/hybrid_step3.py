@@ -10,7 +10,7 @@ candidate they may give. The settings and the bars were fixed in the plan before
 
 and the light filter once more, trained by hybrid_v2_train.py --model light_fix:
 
-    python scripts/hybrid_step3.py light-start      # exit 3: a trial passed, so its setting belongs in the run
+    python scripts/hybrid_step3.py light-start      # which loss it is trained with
     python scripts/hybrid_step3.py light-gate       # the run is complete and its tables are exact
     python scripts/hybrid_step3.py light-score BASE # light_fix and light v2, 720p and 480p, the shipped sender
     python scripts/hybrid_step3.py light-verdict    # exit 3: it cannot replace light v2
@@ -85,6 +85,22 @@ def decide(rates: dict[str, dict[str, dict[str, float]]], points: float = POINTS
     return {"means": means, "points_better": gain, "per_video": rates, "complete": complete, "can_replace": ok, "replaces": ok and complete}
 
 
+def light_loss(gates: list[dict | None], verdict: dict | None) -> dict:
+    """Trial C's loss belongs in the light filter's run (its last quarter) if C passed its bar, unless C
+    turned out worse than pilot_fix on the camera videos with x264 low-delay."""
+    if None in gates:
+        raise SystemExit("the three trials have not all been judged")
+    best = best_passed(gates)
+    if best is None:
+        return {"loss": "mse", "why": "no trial passed its bar"}
+    if best["trial"] != "c":
+        raise SystemExit(f"trial {best['trial']} passed: its setting is not built into the light filter's run")
+    if verdict is None:
+        raise SystemExit("trial C has not been scored on the camera videos")
+    points = verdict["points_better"][FIRST]
+    return {"loss": "db" if points >= 0 else "mse", "why": f"trial C passed its bar and is {points:+.2f} points better than pilot_fix on {FIRST}"}
+
+
 def score_file(filter_name: str, base: str, set_name: str = "camera1080") -> Path:
     return OUT / "scores" / f"{filter_name}_{base}_{set_name}.json.gz"
 
@@ -139,20 +155,19 @@ def main() -> int:
         write("verdict.json", {"candidate": name, **v})
         return 0 if v["can_replace"] else MISSED
     elif what == ["light-start"]:
-        gates = [read(OUT / f"gate_{t}.json") for t in "abc"]
-        if None in gates:
-            raise SystemExit("the three trials have not all been judged")
-        if best_passed(gates):
-            print("a trial passed: what passed belongs in the light filter's run (docs/PLAN_more_savings.md)", flush=True)
-            return MISSED
+        write("light_start.json", light_loss([read(OUT / f"gate_{t}.json") for t in "abc"], read(OUT / "verdict.json")))
     elif what == ["light-gate"]:
         import hybrid_v2_eval as e
         new, old = (read(e.models_dir(m) / "state.json") for m in ("light_fix", "light"))
         if not (finished(new) and new.get("done")):
             raise SystemExit("the light filter's run has not finished")
+        if new["loss"] != read(OUT / "light_start.json")["loss"]:
+            raise SystemExit("the light filter was not trained with the loss that was decided")
         differ = e.samples_differ_on_real_frames("light_fix")
-        write("light_gate.json", {"best_db": new["best"], "light_v2_db": old["best"], "samples_differ": differ, "steps": new["step"],
-                                  "checks_db": [round(v["int_gain_db"], 4) for v in new["validation"]]})
+        picked = next(v for v in reversed(new["validation"]) if v["int_gain_db"] == new["best"])
+        write("light_gate.json", {"loss": new["loss"], "picked_at_step": picked["step"], "best_db": picked["groups"]["all"], "best_crops_db": picked["groups"]["crops"], "light_v2_db": old["best"], "samples_differ": differ, "steps": new["step"],
+                                  "checks_db": [round(v["groups"]["all"], 4) for v in new["validation"]],
+                                  "checks_crops_db": [round(v["groups"]["crops"], 4) for v in new["validation"]]})
         if differ:
             raise SystemExit("the exported tables are not exact")
     elif what[:1] == ["light-score"] and what[1:] and what[1] in (FIRST, *OTHERS):

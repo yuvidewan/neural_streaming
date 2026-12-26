@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, running. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26 and is being scored on the camera videos. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -439,6 +439,22 @@ runs 2 hours, once, with no tuning. A trial passes only if its exported tables a
   other four bases are measured only if 0.5 is reached.
 - `outputs/p21_more_savings/step3/run_light.sh` waits for trial C's queue to end, then runs all this by itself.
 
+**Changed on 2026-12-26 at 17:25, after trial C passed its held-out bar and before its camera score was known:**
+
+- C's loss goes into this run, in its **last quarter** (2 h), where the learning rate falls to the 5e-5 that C used. The first
+  6 hours keep the squared error. Not from the start: in a small CPU test in which a quarter of the crops
+  were lossless after H.264 already, C's loss from the start killed the last stream point (all 8 channels dead); without
+  those crops, or with the squared error, it did not.
+  Of the held-out crops 1% are lossless, all of them screen. C itself went on from a trained filter and saw camera crops only.
+- If C turns out **worse** than pilot_fix on the camera videos with x264 low-delay, its loss is not used and the run is the
+  one described above.
+- The checkpoint is picked among the checks after the switch, by the mean over the crops of the gain in dB with the rounding
+  error added to both sides: what the loss trains for, and how C was judged. (Total error, the user's choice of 2026-12-10,
+  was chosen because lossless crops ruled the mean; the rounding error stops that.) Both scores are logged at every check. The
+  best filter before the switch is kept aside as `mse_best.pt` and is not a second candidate.
+- The switch moves weight from camera to screen: with today's light filter, camera crops hold 61% of the gradient's weight under
+  C's loss against 76% under the squared error (an estimate from the errors of 1,024 held-out crops).
+
 ### Results of step 3 (so far)
 
 **Trial A (2026-12-25, 00:41): MISSED its bar.** Best held-out gain +0.4239 dB against the +0.428 dB asked. The two
@@ -454,3 +470,10 @@ above its start. Running average and cosine cut do not steady the exported filte
 the start. The exported tables are exact on the three real frames. 101,327 steps; checks: 0.4239 (start), 0.4251, 0.4251,
 0.4269, 0.4246, 0.4273, 0.4280, 0.4248, 0.4231. The user paused the trial on Dec 25 at 01:37 and it went on from its save
 at 0.75 h on Dec 26 at 14:00, settings unchanged.
+
+**Trial C (2026-12-26, 17:17): PASSED its bar.** Best held-out gain +0.4539 dB against the +0.4339 dB asked, 0.030 dB above
+its start and 0.026 dB above B, which differs from it only in the loss. The exported tables are exact on the three real
+frames. 106,302 steps; checks: 0.4239 (start), 0.4410, 0.4482, 0.4520, 0.4539, 0.4530, 0.4533, 0.4539, 0.4539: steady,
+unlike A and B. **What it does not show yet:** the held-out score is itself a mean over crops in dB, which is what this
+loss trains for, so part of the gain comes from training for the score. BD-rate also counts dB, so some of it should
+carry over; the camera videos decide (candidate `s3_c`, scoring since 17:17).

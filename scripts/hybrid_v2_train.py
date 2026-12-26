@@ -24,6 +24,7 @@ import json
 import math
 import os
 import random
+import shutil
 import sys
 import time
 import traceback
@@ -34,7 +35,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 import hybrid_pilot as pilot  # noqa: E402
-from hybrid import save_tables, write_json  # noqa: E402
+from hybrid import ROUNDING, int_loss, save_tables, write_json  # noqa: E402
 from nvc.hybrid import intfilter as qi  # noqa: E402
 from nvc.hybrid import pairs as hp  # noqa: E402
 from nvc.hybrid.filter import PostFilter, UpFilter, bilinear2x_int  # noqa: E402
@@ -45,7 +46,8 @@ MODELS = {"full": {"channels": 48, "hours": 12.0, "kind": "filter"},
           # gate H5's baseline: full v2 trained again with the temporal run's recipe, the
           # calibration fix of 2026-12-19 included (user's decision of 2026-12-19)
           "full_fix": {"channels": 48, "hours": 12.0, "kind": "filter"},
-          # light v2 trained again with full_fix's recipe (docs/PLAN_more_savings.md, step 3)
+          # light v2 trained again with full_fix's recipe, its last quarter with trial C's loss
+          # (--loss db; docs/PLAN_more_savings.md, step 3)
           "light_fix": {"channels": 32, "hours": 8.0, "kind": "filter"},
           "up_full": {"channels": 48, "hours": 12.0, "kind": "up"},
           "up_light": {"channels": 32, "hours": 8.0, "kind": "up"}}
@@ -222,7 +224,8 @@ def shock_batches(root: Path, device, count: int = SHOCK_CROPS, seed: int = 11) 
 
 @torch.no_grad()
 def fixed_loss(qat, crops) -> float:
-    """Mean training loss of the fake-quantised model over fixed crops (eval mode)."""
+    """Mean squared error of the fake-quantised model over fixed crops (eval mode), whatever the
+    run's loss is, so that the calibration logs of all runs can be compared."""
     was_training = qat.training
     qat.eval()
     loss = sum(float(pilot.weighted_mse(qat(*dec, level, prev), src).mean())
@@ -269,7 +272,9 @@ def held_out_gain(run, val, device, batch: int = 64) -> dict[str, float]:
     Not the mean of per-crop dB, which the first two phase-2 runs used: some screen crops are
     lossless after H.264 (PSNR capped at 120 dB), a change of one level there costs 30-76 dB on
     that crop, and a few such crops pulled the mean below zero while total error fell in every
-    group (decided by the user, 2026-12-10)."""
+    group (decided by the user, 2026-12-10). "crops" is that mean with the rounding error added
+    to both sides, so a lossless crop no longer rules it; it picks the checkpoint only in the last
+    quarter of a `--loss db` run, which trains for it."""
     val, groups = val
     off_e, out_e = [], []
     for i in range(0, len(val[-1]), batch):
@@ -282,7 +287,8 @@ def held_out_gain(run, val, device, batch: int = 64) -> dict[str, float]:
         off_e.append(pilot.weighted_mse(off, src).double().cpu())
         out_e.append(pilot.weighted_mse(out, src).double().cpu())
     off_e, out_e = torch.cat(off_e), torch.cat(out_e)
-    result = {"all": float(10.0 * torch.log10(off_e.sum() / out_e.sum()))}
+    result = {"all": float(10.0 * torch.log10(off_e.sum() / out_e.sum())),
+              "crops": float(10.0 * torch.log10((off_e + ROUNDING) / (out_e + ROUNDING)).mean())}
     for g in GROUPS:
         m = torch.tensor([x == g for x in groups])
         if m.any():
@@ -297,6 +303,11 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--hours", type=float, help="override (smoke tests only)")
     ap.add_argument("--smoke", action="store_true", help="use whichever sets are complete")
+    ap.add_argument("--loss", choices=("mse", "db"), default="mse",
+                    help="db: from 75%% of the hours on, when the learning rate falls, every crop counts by "
+                         "its dB (trial C of docs/PLAN_more_savings.md, step 3). Not from the start: "
+                         "crops that are lossless already then kill the last stream point")
+    ap.add_argument("--device", default="cuda", help="cpu: tests only")
     args = ap.parse_args()
     global SMOKE, KIND, GROUPS
     SMOKE = args.smoke
@@ -305,7 +316,7 @@ def main() -> int:
     GROUPS = UP_GROUPS if KIND == "up" else FILTER_GROUPS
     args.pairs = args.pairs or DEFAULT_PAIRS[KIND]
     hours = args.hours or spec["hours"]
-    device = torch.device("cuda")
+    device = torch.device(args.device)
     torch.backends.cudnn.benchmark = True
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
@@ -324,7 +335,7 @@ def main() -> int:
     state = {"model": args.model, "channels": spec["channels"], "hours": hours, "seconds": 0.0,
              "step": 0, "validation": [], "best": -math.inf, "calibrations": [],
              "scheduled_calibrations": 0, "scales_frozen": False, "macs_per_pixel": None,
-             "calibration_schedule": CALIBRATION_SCHEDULE}
+             "calibration_schedule": CALIBRATION_SCHEDULE, "loss": args.loss}
     resume = out / "resume.pt"
     batches = calibration_batches(args.pairs, device)
     shock = shock_batches(args.pairs, device)
@@ -340,6 +351,8 @@ def main() -> int:
             # upscaler runs (2026-12-16 and 2026-12-17) broke under theirs
             raise SystemExit(f"{resume} was saved under the old calibration schedule; start the "
                              "run again from scratch")
+        if state.get("loss", "mse") != args.loss:
+            raise SystemExit(f"{resume} was saved with another loss than --loss {args.loss}")
         print(f"resumed at step {state['step']}, {state['seconds'] / 3600:.2f} h", flush=True)
     else:
         with torch.no_grad():
@@ -366,7 +379,7 @@ def main() -> int:
         return torch.utils.data.DataLoader(data, batch_size=BATCH, sampler=sampler,
                                            num_workers=workers,
                                            collate_fn=collate, drop_last=True,
-                                           persistent_workers=True, pin_memory=False)
+                                           persistent_workers=workers > 0, pin_memory=False)
 
     loader = make_loader()
     print(f"{args.model}: {spec['channels']} channels, {state['macs_per_pixel']:.0f} MAC/pixel, "
@@ -391,13 +404,14 @@ def main() -> int:
             print(f"  export failed ({err}); scales recalibrated, exporting again", flush=True)
             tables = qi.export_int(qat)
         gains = held_out_gain(integer_runner(tables, device), val, device)
-        gain = gains["all"]
+        by_crops = state.get("loss_switched_at") is not None
+        gain = gains["crops" if by_crops else "all"]
         dead = last_point_dead(qat, batches)
         scale = float(qat.s_h.median())
         qat.train()
         state["validation"].append({"step": state["step"], "hours": state["seconds"] / 3600,
                                     "int_gain_db": gain, "groups": gains,
-                                    "score": "total_error", "last_point_dead": dead,
+                                    "score": "crops" if by_crops else "total_error", "last_point_dead": dead,
                                     "stream_scale_median": scale})
         better = gain > state["best"]
         if better:
@@ -448,13 +462,25 @@ def main() -> int:
             batches_in = iter(loader)
             tick = time.time()
             continue
-        lr = LR * (0.1 if state["seconds"] >= DECAY_AT * budget else 1.0)
+        last_part = state["seconds"] >= DECAY_AT * budget
+        if last_part and args.loss == "db" and state.get("loss_switched_at") is None:
+            # trial C went on from a trained filter at the learning rate that starts here. The best
+            # filter so far is kept aside; the checkpoint is picked again, among the checks from here on
+            validate()
+            for name in ("int_best.pt", "int_tables.npz"):
+                shutil.copyfile(out / name, out / name.replace("int_", "mse_", 1))
+            state["best_mse"], state["best"], state["loss_switched_at"] = state["best"], -math.inf, state["step"]
+            print(f"  step {state['step']}: from here on every crop counts by its dB", flush=True)
+            validate()
+            last_val = state["seconds"]
+            tick = time.time()
+        lr = LR * (0.1 if last_part else 1.0)
         for group in optimizer.param_groups:
             group["lr"] = lr
         try:
             dec, prev, src, level = unpack(batch, device)
             optimizer.zero_grad(set_to_none=True)
-            loss = pilot.weighted_mse(qat(*dec, level, prev), src).mean()
+            loss = int_loss(qat(*dec, level, prev), src, args.loss if last_part else "mse")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             optimizer.step()
