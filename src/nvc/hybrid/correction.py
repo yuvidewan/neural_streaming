@@ -315,6 +315,14 @@ def decode(data: bytes, features: int) -> tuple[np.ndarray, int]:
 # --------------------------------------------------------------------------------------------
 
 
+def tail_tables(meta: dict, blob: bytes) -> dict[str, np.ndarray]:
+    """The last layer as `fold` takes it, from the player's files."""
+    L = meta["layers"][-1]
+    w = np.frombuffer(blob, np.int8, 4 * L["w_words"], L["w_offset"]).reshape(24, 9, -1)
+    qp = np.frombuffer(blob, np.int32, L["q_words"], L["q_offset"]).reshape(3, 24)
+    return {"w": w.transpose(0, 2, 1).reshape(24, -1, 3, 3), "M": qp[0], "k": qp[1], "C": qp[2]}
+
+
 def fold(tail: dict[str, Any], q: np.ndarray, step: int, units: np.ndarray) -> dict[str, Any]:
     """The last layer with the correction in its centre weights and biases, in the same format:
     w int8 [24, I, 3, 3], M below 2^14, k in 0..31, C. Where a corrected weight leaves the 8-bit

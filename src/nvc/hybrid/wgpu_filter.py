@@ -21,6 +21,8 @@ from pathlib import Path
 import numpy as np
 import wgpu
 
+from nvc.hybrid.correction import tail_tables
+
 FRAC = 8
 PX, CG48, TW, TH = 8, 8, 32, 8          # web/hybrid/filter.js defaults
 LEVEL_SLOTS = 3                         # the sender rule tries at most three levels
@@ -352,14 +354,6 @@ def read_sums(raw: np.ndarray, features: int, positions: int) -> tuple[np.ndarra
     g[F, F] = positions
     b[F] = v[pairs + 25 * F:pairs + 25 * F + 24] / 256
     return g, b, v[pairs + 25 * F + 24:pairs + 25 * F + 48] / 256, positions
-
-
-def tail_tables(meta: dict, blob: bytes) -> dict[str, np.ndarray]:
-    """The last layer as `correction.fold` takes it, from the player's files."""
-    L = meta["layers"][-1]
-    w = np.frombuffer(blob, np.int8, 4 * L["w_words"], L["w_offset"]).reshape(24, 9, -1)
-    qp = np.frombuffer(blob, np.int32, L["q_words"], L["q_offset"]).reshape(3, 24)
-    return {"w": w.transpose(0, 2, 1).reshape(24, -1, 3, 3), "M": qp[0], "k": qp[1], "C": qp[2]}
 
 
 def tail_buffers(layer: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:

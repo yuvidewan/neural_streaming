@@ -164,14 +164,13 @@ def test_damaged_messages_read_the_same():
 
 def test_corrections_are_read_and_applied_as_in_python(tmp_path):
     from nvc.hybrid import correction as co
-    from nvc.hybrid import wgpu_filter as wf
     rng = np.random.default_rng(6)
     cases, want = [], []
     for name, folder in (("pilot_fix", "model_pilot_fix"), ("full_fix", "model_full_fix"), ("light", "model_light")):
         units = np.array(json.loads((WEB.parents[1] / "configs" / f"hybrid_correction_{name}.json").read_text())["units"])
         meta = json.loads((WEB / folder / "filter.json").read_text())
         blob = (WEB / folder / "filter.bin").read_bytes()
-        tail, n = wf.tail_tables(meta, blob), len(units)
+        tail, n = co.tail_tables(meta, blob), len(units)
         for t in range(60):
             q = np.zeros((n, 24), np.int64)
             size = [1, 3, 12, 60, 127][t % 5]
