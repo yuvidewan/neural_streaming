@@ -8,7 +8,15 @@ candidate they may give. The settings and the bars were fixed in the plan before
     python scripts/hybrid_step3.py score BASE       # candidate and pilot_fix, camera, the shipped sender
     python scripts/hybrid_step3.py verdict          # exit 3: it cannot replace pilot_fix
 
-Trial A is trained by outputs/p21_more_savings/step3/run_a.sh, the rest is run by run_bc.sh there."""
+and the light filter once more, trained by hybrid_v2_train.py --model light_fix:
+
+    python scripts/hybrid_step3.py light-start      # exit 3: a trial passed, so its setting belongs in the run
+    python scripts/hybrid_step3.py light-gate       # the run is complete and its tables are exact
+    python scripts/hybrid_step3.py light-score BASE # light_fix and light v2, 720p and 480p, the shipped sender
+    python scripts/hybrid_step3.py light-verdict    # exit 3: it cannot replace light v2
+
+Trial A is trained by outputs/p21_more_savings/step3/run_a.sh, the rest is run by run_bc.sh there and the
+light filter by run_light.sh."""
 
 from __future__ import annotations
 
@@ -24,6 +32,7 @@ SCRATCH = Path("C:/hybrid_scratch")
 SHIPPED = SCRATCH / "h2_fix"
 BAR_A, BETTER = 0.428, 0.010                 # dB, held-out
 FIRST, POINTS, HOURS = "x264_lowdelay", 0.3, 2.0
+LIGHT_POINTS, LIGHT_SETS = 0.5, ("camera720", "camera480")
 OTHERS = ("x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency", "qsv_lowdelay")
 MISSED = 3                                   # exit code: a bar was missed, nothing went wrong
 
@@ -66,23 +75,35 @@ def best_passed(gates: list[dict | None]) -> dict | None:
     return max(passed, key=lambda g: g["best_db"]) if passed else None
 
 
-def decide(rates: dict[str, dict[str, dict[str, float]]]) -> dict:
-    """`rates`: base -> filter -> video -> BD-rate. At least 0.3 points better on x264 low-delay, and no
-    worse on the mean of any other base."""
+def decide(rates: dict[str, dict[str, dict[str, float]]], points: float = POINTS, shipped: str = "pilot_fix") -> dict:
+    """`rates`: base -> filter -> video -> BD-rate. At least 0.3 points (light filter: 0.5) better on x264
+    low-delay, and no worse on the mean of any other base."""
     means = {b: {m: sum(r.values()) / len(r) for m, r in x.items()} for b, x in rates.items()}
-    gain = {b: m["pilot_fix"] - m["candidate"] for b, m in means.items()}      # points, positive: better
-    ok = gain[FIRST] >= POINTS and all(g >= 0 for g in gain.values())
+    gain = {b: m[shipped] - m["candidate"] for b, m in means.items()}      # points, positive: better
+    ok = gain[FIRST] >= points and all(g >= 0 for g in gain.values())
     complete = set(gain) == {FIRST, *OTHERS}
     return {"means": means, "points_better": gain, "per_video": rates, "complete": complete, "can_replace": ok, "replaces": ok and complete}
 
 
-def score_file(filter_name: str, base: str) -> Path:
-    return OUT / "scores" / f"{filter_name}_{base}_camera1080.json.gz"
+def score_file(filter_name: str, base: str, set_name: str = "camera1080") -> Path:
+    return OUT / "scores" / f"{filter_name}_{base}_{set_name}.json.gz"
 
 
-def rates_of(filter_name: str, base: str) -> dict[str, float] | None:
+def score(filter_name: str, base: str, set_name: str = "camera1080") -> int:
+    (OUT / "scores").mkdir(exist_ok=True)
+    return subprocess.run([sys.executable, "-u", "scripts/hybrid_savings.py", "score", "--model", filter_name, "--set", set_name, "--base", base,
+                           "--out", str(score_file(filter_name, base, set_name))], cwd=ROOT).returncode
+
+
+def light_rates(filter_name: str, base: str) -> dict[str, float] | None:
+    """All eight results of a light filter on a base: four videos at 720p and the same four at 480p."""
+    both = {s: rates_of(filter_name, base, s) for s in LIGHT_SETS}
+    return None if None in both.values() else {f"{s[6:]}p/{v}": r for s, x in both.items() for v, r in x.items()}
+
+
+def rates_of(filter_name: str, base: str, set_name: str = "camera1080") -> dict[str, float] | None:
     import hybrid_savings as hs
-    data, plain = hs.e.read_json(score_file(filter_name, base)), hs.anchors("camera1080")
+    data, plain = hs.e.read_json(score_file(filter_name, base, set_name)), hs.anchors(set_name)
     if data is None or any(len(p) != len(hs.e.POINTS) for p in data["points"].values()) or len(data["points"]) != 4:
         return None
     return {v: hs.fair.compare(hs.fair.curve_of(plain[v][base]), hs.fair.curve_of([p["corrected"] for p in points]), band=None)["bd_rate"]
@@ -110,17 +131,36 @@ def main() -> int:
         write("candidate.json", {"filter": best and f"s3_{best['trial']}", "best_db": best and best["best_db"]})
         return 0 if best else MISSED
     elif what[:1] == ["score"] and what[1:] and what[1] in (FIRST, *OTHERS):
-        (OUT / "scores").mkdir(exist_ok=True)
-        for name in (read(OUT / "candidate.json")["filter"], "pilot_fix"):
-            r = subprocess.run([sys.executable, "-u", "scripts/hybrid_savings.py", "score", "--model", name, "--set", "camera1080", "--base", what[1],
-                                "--out", str(score_file(name, what[1]))], cwd=ROOT).returncode
-            if r:
-                return r
+        return next((r for name in (read(OUT / "candidate.json")["filter"], "pilot_fix") if (r := score(name, what[1]))), 0)
     elif what == ["verdict"]:
         name = read(OUT / "candidate.json")["filter"]
         rates = {b: {"candidate": rates_of(name, b), "pilot_fix": rates_of("pilot_fix", b)} for b in (FIRST, *OTHERS)}
         v = decide({b: r for b, r in rates.items() if None not in r.values()})
         write("verdict.json", {"candidate": name, **v})
+        return 0 if v["can_replace"] else MISSED
+    elif what == ["light-start"]:
+        gates = [read(OUT / f"gate_{t}.json") for t in "abc"]
+        if None in gates:
+            raise SystemExit("the three trials have not all been judged")
+        if best_passed(gates):
+            print("a trial passed: what passed belongs in the light filter's run (docs/PLAN_more_savings.md)", flush=True)
+            return MISSED
+    elif what == ["light-gate"]:
+        import hybrid_v2_eval as e
+        new, old = (read(e.models_dir(m) / "state.json") for m in ("light_fix", "light"))
+        if not (finished(new) and new.get("done")):
+            raise SystemExit("the light filter's run has not finished")
+        differ = e.samples_differ_on_real_frames("light_fix")
+        write("light_gate.json", {"best_db": new["best"], "light_v2_db": old["best"], "samples_differ": differ, "steps": new["step"],
+                                  "checks_db": [round(v["int_gain_db"], 4) for v in new["validation"]]})
+        if differ:
+            raise SystemExit("the exported tables are not exact")
+    elif what[:1] == ["light-score"] and what[1:] and what[1] in (FIRST, *OTHERS):
+        return next((r for name in ("light_fix", "light") for s in LIGHT_SETS if (r := score(name, what[1], s))), 0)
+    elif what == ["light-verdict"]:
+        rates = {b: {"candidate": light_rates("light_fix", b), "light": light_rates("light", b)} for b in (FIRST, *OTHERS)}
+        v = decide({b: r for b, r in rates.items() if None not in r.values()}, LIGHT_POINTS, "light")
+        write("light_verdict.json", {"candidate": "light_fix", **v})
         return 0 if v["can_replace"] else MISSED
     else:
         print(__doc__)

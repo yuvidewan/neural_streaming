@@ -45,6 +45,8 @@ MODELS = {"full": {"channels": 48, "hours": 12.0, "kind": "filter"},
           # gate H5's baseline: full v2 trained again with the temporal run's recipe, the
           # calibration fix of 2026-12-19 included (user's decision of 2026-12-19)
           "full_fix": {"channels": 48, "hours": 12.0, "kind": "filter"},
+          # light v2 trained again with full_fix's recipe (docs/PLAN_more_savings.md, step 3)
+          "light_fix": {"channels": 32, "hours": 8.0, "kind": "filter"},
           "up_full": {"channels": 48, "hours": 12.0, "kind": "up"},
           "up_light": {"channels": 32, "hours": 8.0, "kind": "up"}}
 FILTER_GROUPS = {"camera": (["davis_v2", "vimeo4_v2", "vimeo5_v2", "davis360_v2"], 0.70),

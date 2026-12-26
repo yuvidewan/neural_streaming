@@ -148,3 +148,43 @@ def test_when_a_candidate_replaces_the_shipped_filter():
     assert not s3.decide(rates(1.0, -0.01))["replaces"]
     only = s3.decide({s3.FIRST: rates(0.5, 0)[s3.FIRST]})
     assert only["can_replace"] and not only["replaces"]                         # the other bases are still to be measured
+
+
+def test_when_the_light_filter_is_replaced(monkeypatch, tmp_path):
+    import hybrid_step3 as s3
+
+    def rates(first, others):
+        return {b: {"light": {"x": -3.0, "y": -2.0}, "candidate": {"x": -3.0 - g, "y": -2.0 - g}}
+                for b, g in ((s3.FIRST, first), *((b, others) for b in s3.OTHERS))}
+
+    def replaced(*x):
+        return s3.decide(rates(*x), s3.LIGHT_POINTS, "light")["replaces"]
+    assert replaced(0.51, 0.0) and not replaced(0.49, 1.0) and not replaced(1.0, -0.01)
+
+    # the mean is over all eight results, and a missing set is no result
+    monkeypatch.setattr(s3, "rates_of", lambda _f, _b, s: {"A": -4.0, "B": -2.0} if s == "camera720" else {"A": -1.0, "B": -3.0})
+    assert s3.light_rates("light", s3.FIRST) == {"720p/A": -4.0, "720p/B": -2.0, "480p/A": -1.0, "480p/B": -3.0}
+    monkeypatch.setattr(s3, "rates_of", lambda _f, _b, s: {"A": -4.0} if s == "camera720" else None)
+    assert s3.light_rates("light", s3.FIRST) is None
+
+
+def test_the_light_filter_starts_only_when_no_trial_passed(monkeypatch, tmp_path):
+    import hybrid_step3 as s3
+    monkeypatch.setattr(s3, "OUT", tmp_path)
+
+    def start(*passed):
+        for t, ok in zip("abc", passed):
+            (tmp_path / f"gate_{t}.json").write_text(json.dumps({"trial": t, "best_db": 0.4, "passed": ok}), encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["hybrid_step3.py", "light-start"])
+        return s3.main()
+    with pytest.raises(SystemExit):
+        start(False, False)                                                     # trial C not judged yet
+    assert start(False, False, False) == 0 and start(False, False, True) == s3.MISSED
+
+
+def test_the_light_filter_is_trained_like_full_fix():
+    import hybrid_v2_eval as e
+    import hybrid_v2_train as t
+    assert t.MODELS["light_fix"] == t.MODELS["light"] == {**t.MODELS["full_fix"], "channels": 32, "hours": 8.0}
+    assert "positive part" in t.CALIBRATION_SCHEDULE and e.models_dir("light_fix") == Path("C:/hybrid_scratch/v2_light_fix")
+    assert list(e.MODELS.values()).count(e.MODELS["light_fix"]) == 1 and e.MODELS["light_fix"] < 16

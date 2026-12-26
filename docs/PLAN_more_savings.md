@@ -426,6 +426,19 @@ runs 2 hours, once, with no tuning. A trial passes only if its exported tables a
   `scripts/hybrid_step3.py` holds the bars). The candidate's x264 low-delay score comes first. If it is not 0.3 points
   better there, the other four base encoders are not measured, because they cannot change the decision.
 
+### The light filter's run, fixed before it starts (2026-12-26, 15:20, trial C still training)
+
+- **Recipe:** exactly full_fix's (the calibration fix, the dense calibration schedule, 70% camera, 15% screen, 15%
+  animation), with light v2's 32 channels and 8 hours, from the start. "What passed above" is nothing so far: A and B
+  missed their bars. If C passes, its loss belongs in this run and the run waits until it is built in.
+- **There is no held-out bar.** The checks every 15 minutes only pick the checkpoint. Light v2 reached +0.2543 dB on the same
+  crops. The exported tables must be exact on three real frames.
+- **Scoring:** the new filter and light v2, each with its own level map and feature sizes and the sender as it ships now, on
+  the four camera videos at 720p and at 480p. The mean is over those eight results. The rule is the one of "The steps":
+  at least 0.5 points better on x264 low-delay, no worse on the mean of any other base. x264 low-delay comes first; the
+  other four bases are measured only if 0.5 is reached.
+- `outputs/p21_more_savings/step3/run_light.sh` waits for trial C's queue to end, then runs all this by itself.
+
 ### Results of step 3 (so far)
 
 **Trial A (2026-12-25, 00:41): MISSED its bar.** Best held-out gain +0.4239 dB against the +0.428 dB asked. The two

@@ -61,7 +61,8 @@ MODELS = {"full": 1, "light": 2, "temporal": 3, "up_full": 4, "up_light": 5,  # 
           "pilot_lsq": 7,   # the pilot fine-tuned with learned scales (decision of 2026-12-16)
           "full_fix": 8,    # full v2 trained again with the calibration fix (H5 baseline, 2026-12-19)
           "pilot_fix": 9,   # the pilot's H2 fine-tune again, calibrated with the fix (2026-12-21)
-          "s3_a": 10, "s3_b": 10, "s3_c": 10}   # step 3 of docs/PLAN_more_savings.md: at most one can ship
+          "s3_a": 10, "s3_b": 10, "s3_c": 10,   # step 3 of docs/PLAN_more_savings.md: at most one can ship
+          "light_fix": 11}  # light v2 trained again with the calibration fix (the same step)
 SEI_UUID = bytes.fromhex("3280876646994a86a3477cb10812ce53")
 
 
