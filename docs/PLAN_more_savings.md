@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44 and is 1.18 points better than light v2 on x264 low-delay (2026-12-28, 00:56; the other four bases are running). Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44 and is 1.18 points better than light v2 on x264 low-delay and 1.10 on x264 default (2026-12-28; three bases to go, paused by the user at 02:40). Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -543,7 +543,11 @@ low-delay without a filter, the sender as it ships now:
   every kind of video at 720 lines or less. So before light_fix could ship, screen and animation at 720p have to be compared
   too, with a pass mark fixed before that run.
 - Recipe and loss changed together, so this does not say how much each of them gives.
-- The other four bases are running (light_fix must not be worse on the mean of any of them), about 1 h 15 min each.
+- The other four bases: light_fix must not be worse on the mean of any of them; about 1 h 15 min each.
+
+**x264 default (2026-12-28, 02:09): 1.10 points better.** Mean of the eight −3.38 → **−4.47%**, all eight better, by 0.40 to
+1.98 points. The user paused the queue at 02:40 during the level map of x264 veryfast low-delay, which starts again from its beginning
+(31 min lost). Left: x264 veryfast low-delay, NVENC and QSV (about 3 h 40 min), then trial C's checks (about 1 h 45 min).
 
 ## Trial C into the project: pass marks, fixed before any of its checks (2026-12-27, 16:36)
 
