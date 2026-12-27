@@ -50,7 +50,7 @@ def test_split_filter_equals_the_reference(device, seed):
 
 
 @pytest.mark.parametrize("device", DEVICES)
-@pytest.mark.parametrize("name", ["pilot_fix", "full_fix", "light"])
+@pytest.mark.parametrize("name", ["s3_c", "pilot_fix", "full_fix", "light"])
 def test_split_filter_equals_the_reference_on_the_shipped_filters(device, name):
     if not KEPT[name].is_file():
         pytest.skip("the shipped filter's tables are not on this machine")

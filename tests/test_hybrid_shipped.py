@@ -26,10 +26,14 @@ RELEASED = {
     "9": "8ca58b8d46a910e495c104ff0e239d4cefc40e78cf47562be7ee8190d68035f2",    # pilot_fix, 2026-12-23
     "8": "f042d3b09f24f651eaaf66449bcc0bf7bb8ac9dcbee1c97db719d67a51a274e7",    # full_fix, 2026-12-23
 }
+# built in, its checks not passed yet (scripts/hybrid_new_filter.py): no source gets it by default; it moves to
+# RELEASED when it ships
+WAITING = {"10": ("s3_c", "c88f29fe28f5c6ef3dab52d56cc2f39a4eaa92dd08280f50749022b39d124b7a")}    # trial C, 2026-12-27
 
 
 def test_every_released_version_stays_and_its_files_are_the_released_ones():
-    assert {v: m["sha256"] for v, m in TABLE.items()} == RELEASED
+    assert {v: m["sha256"] for v, m in TABLE.items()} == RELEASED | {v: sha for v, (_, sha) in WAITING.items()}
+    assert not set(RELEASED) & set(WAITING) and not {n for n, _ in WAITING.values()} & {*hl.SHIPPED.values(), "light"}
     for m in TABLE.values():
         meta = json.loads((WEB / m["folder"] / "filter.json").read_text(encoding="utf-8"))
         assert meta["sha256"] == m["sha256"]
@@ -65,7 +69,7 @@ def test_the_player_counts_corrections_as_the_sender_does():
     """docs/PLAN_more_savings.md, step 2b: the shipped filters take corrections, in the same units."""
     versions = json.loads((WEB / "models.json").read_text(encoding="utf-8"))["versions"]
     taking = {v["folder"]: v["units"] for v in versions.values() if "units" in v}
-    assert set(taking) == {"model_pilot_fix", "model_full_fix", "model_light"}
+    assert set(taking) == {"model_s3_c", "model_pilot_fix", "model_full_fix", "model_light"}
     for folder, units in taking.items():
         config = json.loads((ROOT / "configs" / f"hybrid_correction_{folder.removeprefix('model_')}.json").read_text(encoding="utf-8"))
         meta = json.loads((WEB / folder / "filter.json").read_text(encoding="utf-8"))

@@ -20,6 +20,7 @@ WEB = ROOT / "web" / "hybrid"
 sys.path.insert(0, str(ROOT / "scripts"))
 MODELS = {"model": Path("C:/hybrid_scratch/h2_int/int_tables.npz"),
           "model_full": Path("C:/hybrid_scratch/v2_full/int_tables.npz"),
+          "model_s3_c": Path("C:/hybrid_scratch/s3_c/int_tables.npz"),
           "model_pilot_fix": Path("C:/hybrid_scratch/h2_fix/int_tables.npz"),
           "model_full_fix": Path("C:/hybrid_scratch/v2_full_fix/int_tables.npz"),
           "model_light": Path("C:/hybrid_scratch/v2_light/int_tables.npz")}
@@ -123,7 +124,7 @@ def test_scores_are_the_squared_errors():
     assert p[-1].tolist() == [100.0, 100.0, 100.0] and np.all(p[:-1] < 100)
 
 
-UNITS = {"model_pilot_fix": "pilot_fix", "model_full_fix": "full_fix", "model_light": "light"}
+UNITS = {"model_s3_c": "s3_c", "model_pilot_fix": "pilot_fix", "model_full_fix": "full_fix", "model_light": "light"}
 
 
 def _before_the_tail(tables, planes, level):

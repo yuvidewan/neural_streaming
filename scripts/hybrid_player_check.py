@@ -34,12 +34,13 @@ from nvc.hybrid import correction, h264, intfilter, sei  # noqa: E402
 from nvc.hybrid.live import _read_exact, split_planes  # noqa: E402
 
 # every version in web/hybrid/models.json (R22: released models stay)
-VERSIONS = {9: "C:/hybrid_scratch/h2_fix/int_tables.npz", 8: "C:/hybrid_scratch/v2_full_fix/int_tables.npz",
+VERSIONS = {10: "C:/hybrid_scratch/s3_c/int_tables.npz",
+            9: "C:/hybrid_scratch/h2_fix/int_tables.npz", 8: "C:/hybrid_scratch/v2_full_fix/int_tables.npz",
             2: "C:/hybrid_scratch/v2_light/int_tables.npz", 6: "C:/hybrid_scratch/h2_int/int_tables.npz",
             1: "C:/hybrid_scratch/v2_full/int_tables.npz"}
 
 
-UNITS = {9: "pilot_fix", 8: "full_fix", 2: "light"}      # versions that take corrections -> their configuration
+UNITS = {10: "s3_c", 9: "pilot_fix", 8: "full_fix", 2: "light"}      # versions that take corrections -> their configuration
 
 
 class Reference:

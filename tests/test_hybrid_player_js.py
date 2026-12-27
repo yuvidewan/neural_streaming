@@ -166,7 +166,7 @@ def test_corrections_are_read_and_applied_as_in_python(tmp_path):
     from nvc.hybrid import correction as co
     rng = np.random.default_rng(6)
     cases, want = [], []
-    for name, folder in (("pilot_fix", "model_pilot_fix"), ("full_fix", "model_full_fix"), ("light", "model_light")):
+    for name, folder in (("s3_c", "model_s3_c"), ("pilot_fix", "model_pilot_fix"), ("full_fix", "model_full_fix"), ("light", "model_light")):
         units = np.array(json.loads((WEB.parents[1] / "configs" / f"hybrid_correction_{name}.json").read_text())["units"])
         meta = json.loads((WEB / folder / "filter.json").read_text())
         blob = (WEB / folder / "filter.bin").read_bytes()

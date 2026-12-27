@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (waits for the user's yes and the browser checks); the light filter's run started on 2026-12-27 at 14:44. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -521,3 +521,23 @@ bit-exactness and speed checks in the browser on both graphics chips, and its pl
 old streams).
 
 The light filter's run started at 14:44 with C's loss in its last quarter, as the rule says (`light_start.json`).
+
+## Trial C into the project: pass marks, fixed before any of its checks (2026-12-27, 16:36)
+
+The user said "Yes, use trial C" on 2026-12-27. It is built in as message version 10 (`web/hybrid/model_s3_c`, the player's list, the
+sender, the checker). The camera default stays pilot_fix until all four marks are met; then trial C becomes the default
+above 720 lines, and pilot_fix stays in the player for older streams.
+
+1. **Exact:** no frame differs from the 64-bit reference, on the RTX and on the Intel chip: the 52 development points at every level (4,992
+   frames), a stream from the live sender with version 10 and corrections, started in the middle, with at least half of its frames
+   corrected, and step 2b's camera stream with version 9.
+2. **Speed:** 60 s of 1080p60 with corrections in the player on the RTX, less than 1% of the frames late or unfiltered.
+   Intel is not timed at 1080p: weaker chips have to keep up at 720p30 (R7), where the light filter runs.
+3. **Live sender:** gate H6's test: 9,000 frames at 1080p30 beside the fixed load, each out in under 2 s.
+4. **VMAF NEG** on the four camera videos (x264 default with its visual tuning, the setting of H4 and of step 2a), pilot_fix scored again with
+   the sender as it ships: trial C's mean not more than 0.3 points worse, the limit of step 2a. If it is missed, the user
+   decides again with the numbers.
+
+A Chrome run with the page hidden (screen off or locked) or without a report is not a result and is run again; any other result
+counts. Code: `scripts/hybrid_new_filter.py`; queue: `outputs/p21_more_savings/trial_c/run_checks.sh`, behind the light
+filter's run, about 1 h 45 min (an estimate).

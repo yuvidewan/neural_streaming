@@ -1,6 +1,13 @@
 {
  "note": "docs/PLAN_hybrid.md R22: the SEI message's 4-bit model version -> the player's model files; every released model stays. units: what a correction of the last layer is counted in (configs/hybrid_correction_*.json, step 2b); a filter without them takes none",
  "versions": {
+  "10": {
+   "folder": "model_s3_c",
+   "name": "trial C (camera above 720 lines, in place of pilot_fix once its checks pass)",
+   "sha256": "c88f29fe28f5c6ef3dab52d56cc2f39a4eaa92dd08280f50749022b39d124b7a",
+   "channels": 48,
+   "units": [264, 187, 874, 201, 69, 298, 2541, 257, 217, 261, 327, 287, 260, 70, 253, 279, 68, 616, 203, 187, 182, 220, 282, 102, 189, 80, 93, 792, 297, 191, 256, 270, 348, 242, 113, 311, 193, 77, 127, 156, 254, 161, 264, 337, 74, 222, 332, 107, 1024]
+  },
   "9": {
    "folder": "model_pilot_fix",
    "name": "pilot_fix (camera above 720 lines)",

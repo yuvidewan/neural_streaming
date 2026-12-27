@@ -23,7 +23,8 @@ server (web/hybrid/serve.py --results outputs/p20_hybrid_phase3) must be running
 Candidates (not kept models) are checked the same way, with the same bar, before the user decides
 on them: pilot_fix, the pilot fine-tuned with the calibration fix (decision of 2026-12-21), and
 full_fix, full v2 trained again with it (decision of 2026-12-22). Both passed and are shipped
-since 2026-12-23 in place of the pilot and full v2; the kept models' verdict of 2026-12-17 and
+since 2026-12-23 in place of the pilot and full v2; s3_c, trial C of docs/PLAN_more_savings.md, is
+checked by scripts/hybrid_new_filter.py (decision of 2026-12-27); the kept models' verdict of 2026-12-17 and
 its names stay as they were.
 """
 
@@ -52,12 +53,14 @@ MODELS: dict[str, dict[str, Any]] = {
     "light": {"folder": "model_light", "tables": "C:/hybrid_scratch/v2_light/int_tables.npz",
               "list": "verify_all_720p.json", "streams": "dev_streams_720p", "size": (1280, 720)},
 }
-# not kept models; the same check, named with --model (decisions of 2026-12-21 and 2026-12-22)
+# not kept models; the same check, named with --model (decisions of 2026-12-21, 2026-12-22 and 2026-12-27)
 CANDIDATES: dict[str, dict[str, Any]] = {
     "pilot_fix": {"folder": "model_pilot_fix", "tables": "C:/hybrid_scratch/h2_fix/int_tables.npz",
                   "list": "verify_all.json", "streams": "dev_streams", "size": (1920, 1080)},
     "full_fix": {"folder": "model_full_fix", "tables": "C:/hybrid_scratch/v2_full_fix/int_tables.npz",
                  "list": "verify_all.json", "streams": "dev_streams", "size": (1920, 1080)},
+    "s3_c": {"folder": "model_s3_c", "tables": "C:/hybrid_scratch/s3_c/int_tables.npz",
+             "list": "verify_all.json", "streams": "dev_streams", "size": (1920, 1080)},
 }
 ALL = {**MODELS, **CANDIDATES}
 GPUS = {"intel": "intel", "rtx": "nvidia"}
