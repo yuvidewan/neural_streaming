@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 at 00:43: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on three of the other four bases; the last one (Intel QSV) is still to be measured. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (waits for the user's yes and the browser checks); the light filter's run started on 2026-12-27 at 14:44. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -493,7 +493,7 @@ Better on all four, so the held-out gain was not only training for the score. It
 must also be no worse on the mean of each of the other four bases, which are being measured. By the rule above, its loss goes into
 the light filter's last quarter.
 
-**Trial C on the other bases (2026-12-27, 00:34): better on the three measured so far, one to go.** Means over the four camera
+**Trial C on the other bases (2026-12-27, 00:34): better on the three measured so far, one to go (it followed at 14:44, below).** Means over the four camera
 videos, each against the same plain base encoder:
 
 | Base encoder | pilot_fix | trial C | better by | videos better |
@@ -509,3 +509,15 @@ measured: trial C must be no worse there too.
 
 **Paused by the user on 2026-12-27 at 00:43**, eight minutes into the QSV level map, which starts over when the queue goes on
 (about 1 h 50 min for map and scores). The light filter's run had not started.
+
+**Trial C, final verdict (2026-12-27, 14:44): BETTER ON ALL FIVE BASES, SO BY THE RULE IT REPLACES pilot_fix.** QSV low-delay, the last
+base: pilot_fix −7.58%, trial C −8.46%, 0.88 points better (CityAlley 0.90, FlowerKids 0.63, RaceNight 0.50, SunBath 1.49). Over the
+five bases the means are 0.42 to 0.88 points better, and all 20 results (four videos on five bases) are better, the
+smallest by 0.14 points.
+
+What this does not show yet: VMAF NEG of trial C is not measured; the four videos are development videos of a few seconds;
+gate S4 still has to measure all filters together against H4's numbers. Before it ships: the user's yes, the
+bit-exactness and speed checks in the browser on both graphics chips, and its place in the player and the sender (message version 10; pilot_fix stays for
+old streams).
+
+The light filter's run started at 14:44 with C's loss in its last quarter, as the rule says (`light_start.json`).

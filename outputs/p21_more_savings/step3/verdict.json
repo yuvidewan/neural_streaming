@@ -16,13 +16,18 @@
   "nvenc_lowlatency": {
    "candidate": -7.653765007232052,
    "pilot_fix": -6.839954325346461
+  },
+  "qsv_lowdelay": {
+   "candidate": -8.460197277765761,
+   "pilot_fix": -7.580977161398486
   }
  },
  "points_better": {
   "x264_lowdelay": 0.5802296119511787,
   "x264_default": 0.5023365767994683,
   "x264_veryfast_lowdelay": 0.4203933972498213,
-  "nvenc_lowlatency": 0.8138106818855908
+  "nvenc_lowlatency": 0.8138106818855908,
+  "qsv_lowdelay": 0.879220116367275
  },
  "per_video": {
   "x264_lowdelay": {
@@ -80,9 +85,23 @@
     "RaceNight": -6.577749998099902,
     "SunBath": -9.848206391962655
    }
+  },
+  "qsv_lowdelay": {
+   "candidate": {
+    "CityAlley": -6.846643006525454,
+    "FlowerKids": -6.885548737731206,
+    "RaceNight": -7.426133114102617,
+    "SunBath": -12.682464252703763
+   },
+   "pilot_fix": {
+    "CityAlley": -5.947415941681267,
+    "FlowerKids": -6.259745228561142,
+    "RaceNight": -6.927151686475597,
+    "SunBath": -11.18959578887594
+   }
   }
  },
- "complete": false,
+ "complete": true,
  "can_replace": true,
- "replaces": false
+ "replaces": true
 }
