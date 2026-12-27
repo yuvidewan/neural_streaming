@@ -1,0 +1,39 @@
+{
+ "candidate": "light_fix",
+ "means": {
+  "x264_lowdelay": {
+   "candidate": -4.299016799373162,
+   "light": -3.1199058942943845
+  }
+ },
+ "points_better": {
+  "x264_lowdelay": 1.1791109050787778
+ },
+ "per_video": {
+  "x264_lowdelay": {
+   "candidate": {
+    "720p/CityAlley": -3.5373601505081065,
+    "720p/FlowerKids": -3.10779608695676,
+    "720p/RaceNight": -5.328920312582975,
+    "720p/SunBath": -7.724524893057893,
+    "480p/CityAlley": -2.5681511525003975,
+    "480p/FlowerKids": -2.065311327813435,
+    "480p/RaceNight": -3.9029474903934824,
+    "480p/SunBath": -6.157122981172247
+   },
+   "light": {
+    "720p/CityAlley": -2.4677621297059638,
+    "720p/FlowerKids": -2.40839062769419,
+    "720p/RaceNight": -4.236326696279658,
+    "720p/SunBath": -5.484005679710946,
+    "480p/CityAlley": -1.7426619491511364,
+    "480p/FlowerKids": -1.6200237765831904,
+    "480p/RaceNight": -3.0091271953168297,
+    "480p/SunBath": -3.990949099913166
+   }
+  }
+ },
+ "complete": false,
+ "can_replace": true,
+ "replaces": false
+}

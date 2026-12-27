@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44. Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44 and is 1.18 points better than light v2 on x264 low-delay (2026-12-28, 00:56; the other four bases are running). Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -521,6 +521,29 @@ bit-exactness and speed checks in the browser on both graphics chips, and its pl
 old streams).
 
 The light filter's run started at 14:44 with C's loss in its last quarter, as the rule says (`light_start.json`).
+
+**The light filter's first result (2026-12-28, 00:56): 1.18 POINTS BETTER THAN LIGHT V2 ON x264 LOW-DELAY (bar 0.5).** Trained
+23:39 on Dec 27 (8.00 h, 980,933 steps), exported tables exact (0 samples differ on three real frames). BD-rate against x264
+low-delay without a filter, the sender as it ships now:
+
+| Video | 720p, light v2 | 720p, light_fix | 480p, light v2 | 480p, light_fix |
+|---|---|---|---|---|
+| CityAlley | −2.47% | −3.54% | −1.74% | −2.57% |
+| FlowerKids | −2.41% | −3.11% | −1.62% | −2.07% |
+| RaceNight | −4.24% | −5.33% | −3.01% | −3.90% |
+| SunBath | −5.48% | −7.72% | −3.99% | −6.16% |
+| **mean** | **−3.65%** | **−4.92%** | **−2.59%** | **−3.67%** |
+
+- Mean of the eight: −3.12 → **−4.30%**; all eight are better, by 0.45 to 2.24 points. H4's numbers for the light filter (mean −4%,
+  every video at most −1%) are reached for the first time here. H4 stays FAILED; gate S4 measures them again.
+- Light v2 had −3.25% in step 2a. The 0.13 points are the correction sent again at every key frame, which the shipped sender
+  does since step 2b. Both filters are measured the same way here.
+- **Weak spot: screen.** On the held-out crops light_fix is better on camera (+0.2480 → +0.2766 dB) and animation (+0.1560 →
+  +0.1841) and slightly worse on screen (+0.4281 → +0.4098). The rule scores camera videos only, but the light filter serves
+  every kind of video at 720 lines or less. So before light_fix could ship, screen and animation at 720p have to be compared
+  too, with a pass mark fixed before that run.
+- Recipe and loss changed together, so this does not say how much each of them gives.
+- The other four bases are running (light_fix must not be worse on the mean of any of them), about 1 h 15 min each.
 
 ## Trial C into the project: pass marks, fixed before any of its checks (2026-12-27, 16:36)
 
