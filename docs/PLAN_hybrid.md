@@ -2422,3 +2422,64 @@ three verdicts are due by Dec 22. That leaves about four weeks of slack before J
 
 **Not in this part:** Hu et al.'s own pre- and post-filter pair as a baseline arm, and any
 pre-filter at the sender. The baseline arm is fixed with the final test's arms in amendment 1c.
+
+## Amendment 1c, part 1 (2026-12-29): the real screen recordings and the game clips of the final test
+
+**Status: PROPOSED, waiting for the user's yes. Nothing is downloaded.** Only the listing pages, the licence texts, each file's first line
+(size, frame rate, pixel format) and one 6-byte read per large game file were fetched. No picture has been seen.
+
+**Source.** The test set that the Alliance for Open Media uses to develop AV1 and AV2 (`media.xiph.org/video/aomctc/test_set/`), and the ten game
+recordings by Twitch in Xiph's derf collection (`media.xiph.org/video/derf/twitch/y4m/`). It replaces the HEVC screen-content sequences as
+first candidate: the files are public and each has its own licence text.
+
+**Rules, so that nothing is picked by its result or its look:**
+1. Screen: every clip of the official class `b2_scc`, except those with 10 bits per sample (browsers and our filters use 8) and those whose
+   licence does not cover this project.
+2. Games: all ten Twitch recordings. Five have an official 130-frame excerpt in class `b1_syn`, which is used as it is. The other five exist only
+   as 11 GB files; frames 1781 to 1910 (counted from 0) are taken, the position that the official StarCraft excerpt names.
+3. All 130 frames of each clip, 8-bit 4:2:0 as delivered, original size and frame rate, no conversion.
+
+| Real screen clip | Size, frames/s | MB | Licence |
+|---|---|---|---|
+| Debugging | 1920×1080, 30 | 404 | CC BY 4.0 (Netflix) |
+| Spreadsheet | 1920×1080, 30 | 404 | CC BY 4.0 (Netflix) |
+| Wikipedia | 1920×1080, 30 | 404 | CC0 (Thomas Daede) |
+| SceneComposition_1 | 1920×1080, 15 | 404 | CC BY-SA 4.0 (Yu-Chen Sun) |
+| SceneComposition_2 | 1920×1080, 15 | 404 | CC BY-SA 4.0 (Yu-Chen Sun) |
+| MobileDeviceScreenSharing | 1078×2220, 15 | 467 | CC BY-SA 4.0 (Yu-Chen Sun) |
+| MissionControlClip3 | 1920×1080, 60 | 404 | academic research and standards work only (Apple; part of it Vidyo) |
+
+| Game clip (all 1920×1080, 60 frames/s, 404 MB) | From |
+|---|---|
+| DOTA2, EuroTruckSimulator2 (v2), MINECRAFT, STARCRAFT, WITCHER3 | official excerpt, whole file |
+| CSGO, Fallout4, GTAV, Hearthstone, RUST | bytes 5,539,633,131 to 5,943,985,910 of the large file |
+
+Licence of all ten: "placed in the public domain", with the note that a recording "may contain copyrighted work which can only be used in
+compliance with fair use".
+
+**Total: 17 clips, 6.9 GB.** 74 GB are free on the laptop.
+
+**Left out, and why:**
+- Slides1 and Slides2r (Tencent): "may only be used for the purpose of developing, testing and promulgating technology standards".
+- BigBuckBunnyStudio1 and MissionControlClip1: 10 bits per sample. The first also shows a film of our animation set.
+- Sniper (class `b1_syn`): its licence text does not say what it shows, so it cannot be called a game recording without looking.
+- LSCD (714 screen clips, [arXiv 2308.09332](https://arxiv.org/abs/2308.09332)): about 1 TB.
+- [GamingVideoSET](https://sites.google.com/view/ku-wmn/datasets/gamingvideoset) (24 games clips, non-commercial use): not needed beside the ten.
+
+**How they are used:**
+- After the download: MD5 against the published list where it has the file, our own SHA-256 for every file, header, frame count and frame
+  markers, and the hash check against the training frames. A clip that matches the training data is dropped and listed.
+- Programs may check the files. Nobody looks at the pictures, and nothing is encoded or scored, before the one final run.
+- The unusual size (1078×2220) and 15 frames/s are first tried on a generated clip, never on the test clip.
+- All 17 clips are above 720 lines, so they get full_fix, the filter for screen, window and game capture.
+- Real screen recordings are reported as their own group and are the screen result; the four generated clips stand beside them. Games are their
+  own group. Each group gets its mean, worst clip and count of wins, in the arms of the final test.
+- The clips are not passed on with our release. Pictures of MissionControlClip3 and of the games are not published without a separate check.
+
+**Known limits, stated before the run:**
+- Seven screen clips from four owners is a small set, and the two SceneComposition clips seem to come from one recording. Each clip lasts 2 to 9 s.
+- No filter was trained or tuned on games. The result there is open and may be small or a loss.
+- MissionControlClip3 shows camera video inside a screen.
+
+**Still open for amendment 1c:** the final list of arms with Hu et al.'s baseline. The original files of the camera and animation sets, which
+earlier plans fixed, get their own download list with sizes.
