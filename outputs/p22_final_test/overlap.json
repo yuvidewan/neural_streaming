@@ -1,0 +1,146 @@
+{
+ "rule": "docstring of scripts/fetch_final_clips.py",
+ "test_frames": 2210,
+ "frames_here": 9152,
+ "vimeo_frames": 641907,
+ "drop": [],
+ "for_the_user": [],
+ "clips": {
+  "Debugging": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "Spreadsheet": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "Wikipedia": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "SceneComposition_1": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "SceneComposition_2": {
+   "nearest_bits": 8,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "MobileDeviceScreenSharing": {
+   "nearest_bits": 8,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "MissionControlClip3": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "DOTA2": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "EuroTruckSimulator2": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "MINECRAFT": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "STARCRAFT": {
+   "nearest_bits": 10,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "WITCHER3": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "CSGO": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "Fallout4": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "GTAV": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "Hearthstone": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "RUST": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  }
+ }
+}

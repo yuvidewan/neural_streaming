@@ -2425,8 +2425,8 @@ pre-filter at the sender. The baseline arm is fixed with the final test's arms i
 
 ## Amendment 1c, part 1 (2026-12-29): the real screen recordings and the game clips of the final test
 
-**Status: approved by the user on 2026-12-29 ("Yes, download them"); the download runs with `scripts/fetch_final_clips.py`, whose docstring fixes the
-overlap rule.** When this list was made, only the listing pages, the licence texts, each file's first line
+**Status: approved by the user on 2026-12-29 ("Yes, download them"), downloaded and checked the same night (result below) with
+`scripts/fetch_final_clips.py`, whose docstring fixed the overlap rule before the download.** When this list was made, only the listing pages, the licence texts, each file's first line
 (size, frame rate, pixel format) and one 6-byte read per large game file had been fetched. No picture has been seen.
 
 **Source.** The test set that the Alliance for Open Media uses to develop AV1 and AV2 (`media.xiph.org/video/aomctc/test_set/`), and the ten game
@@ -2484,3 +2484,27 @@ compliance with fair use".
 
 **Still open for amendment 1c:** the final list of arms with Hu et al.'s baseline. The original files of the camera and animation sets, which
 earlier plans fixed, get their own download list with sizes.
+
+### Result of the download (2026-12-29, 03:22): all 17 clips are as listed, none overlaps with the training data
+
+- **Files:** `C:/hybrid_scratch/final_test` (6.9 GB). Every clip has its listed size, frame rate, 8-bit 4:2:0 format and 130 whole frames. The 12
+  clips with a published MD5 match it; the five cut from the long game files have none, so our own SHA-256 is their only fingerprint. All
+  17 SHA-256 are in `outputs/p22_final_test/clips.json`, the licence texts in `licences/`.
+- **Overlap:** 2,210 frames against 641,907 Vimeo hashes, all 6,208 DAVIS frames and 2,944 generated screen frames. No pair is within
+  6 bits; the nearest is 8. Control on pictures we already had: 20 of 20 enlarged copies found, 0 of 380 other pairs. Not compared: the Cosmos Laundromat training
+  frames, which are no longer stored as pictures (none of the 17 clips is from that film).
+- No picture was shown or saved, and nothing was encoded.
+
+### The original camera and animation files (sizes read on 2026-12-29, nothing downloaded)
+
+| Set | What is needed | Download | Source |
+|---|---|---|---|
+| UVG test, 7 videos | the 4:2:0 archives | 5.3 GB | ultravideo.fi |
+| MCL-JCV, 30 videos | the first 96 frames | about 9 GB | Hugging Face, by byte range |
+| Fresh Xiph set, 22 videos | the first 96 frames | 7.3 GB | media.xiph.org, by byte range |
+| Four animated films | 96 frames after the first 240 | about 1 GB (estimate) | media.xiph.org; three are packed (xz), so only their start is read and unpacked |
+
+**Found while reading the headers:** 7 of the 22 fresh videos are stored as 4:2:2, not 4:2:0 (aspen, controlled_burn, red_kayak, snow_mnt,
+speed_bag, touchdown_pass, west_wind_easy). H.264 as browsers play it is 4:2:0, so they need one conversion, with a rule that is fixed before any run.
+**Before these downloads:** that rule, a licence check of the four sets, and the user's yes.
+

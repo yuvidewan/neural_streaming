@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # docs/PLAN_hybrid.md, amendment 1c part 1: download the 17 clips, check them, look for overlap with the training data.
 # Started through WMI. Run again, it goes on where it stopped.
+export PATH="/usr/bin:/bin:/mingw64/bin:$PATH"   # a shell started from Windows has no Unix PATH
 cd "/c/Users/Aditya/Desktop/Github/Real-Time Neural Video Compression" || exit 1
 export PYTHONIOENCODING=utf-8
 P=.venv/Scripts/python.exe; O=outputs/p22_final_test; L=$O/fetch.log

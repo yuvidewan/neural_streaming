@@ -108,7 +108,8 @@ def cmd_fetch() -> int:
     def one(job: dict) -> None:
         for wait in (5, 20, 60, 180, 0):
             try:
-                print(time.strftime("[%m-%d %H:%M] "), fetch(job), flush=True)
+                done = fetch(job)
+                print(time.strftime("[%m-%d %H:%M] "), done, flush=True)
                 return
             except OSError as e:                 # a dropped connection: go on from the bytes that are here
                 print(time.strftime("[%m-%d %H:%M] "), f"{job['name']}: {e!r}", flush=True)
