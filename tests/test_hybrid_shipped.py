@@ -29,12 +29,12 @@ RELEASED = {
 }
 # built in, its checks not passed yet (scripts/hybrid_new_filter.py): no source gets it by default; it moves to
 # RELEASED when it ships
-WAITING: dict[str, tuple[str, str]] = {}    # version -> (filter, sha256)
+WAITING = {"11": ("light_fix", "9bf925d64c5c9e2a25c5efed9a0db690598793a3c2c17aa2024204275da758b6")}    # 2026-12-28
 
 
 def test_every_released_version_stays_and_its_files_are_the_released_ones():
     assert {v: m["sha256"] for v, m in TABLE.items()} == RELEASED | {v: sha for v, (_, sha) in WAITING.items()}
-    assert not set(RELEASED) & set(WAITING) and not {n for n, _ in WAITING.values()} & {*hl.SHIPPED.values(), "light"}
+    assert not set(RELEASED) & set(WAITING) and not {n for n, _ in WAITING.values()} & {*hl.SHIPPED.values(), hl.SMALL}
     for m in TABLE.values():
         meta = json.loads((WEB / m["folder"] / "filter.json").read_text(encoding="utf-8"))
         assert meta["sha256"] == m["sha256"]
@@ -61,7 +61,7 @@ def test_the_shipped_filter_for_each_source(content, height, want):
 
 
 def test_every_shipped_filter_has_its_level_map_for_the_live_encoder():
-    for name in {*hl.SHIPPED.values(), "light"}:
+    for name in {*hl.SHIPPED.values(), hl.SMALL}:
         path = ROOT / "configs" / f"hybrid_v2_map_{name}_{hl.MAP_BASE['nvenc_cbr']}.json"
         assert len(hl.sender.load_map(path)) > 0, path
 
@@ -70,7 +70,7 @@ def test_the_player_counts_corrections_as_the_sender_does():
     """docs/PLAN_more_savings.md, step 2b: the shipped filters take corrections, in the same units."""
     versions = json.loads((WEB / "models.json").read_text(encoding="utf-8"))["versions"]
     taking = {v["folder"]: v["units"] for v in versions.values() if "units" in v}
-    assert set(taking) == {"model_s3_c", "model_pilot_fix", "model_full_fix", "model_light"}
+    assert set(taking) == {"model_s3_c", "model_pilot_fix", "model_full_fix", "model_light_fix", "model_light"}
     for folder, units in taking.items():
         config = json.loads((ROOT / "configs" / f"hybrid_correction_{folder.removeprefix('model_')}.json").read_text(encoding="utf-8"))
         meta = json.loads((WEB / folder / "filter.json").read_text(encoding="utf-8"))

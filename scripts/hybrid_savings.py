@@ -287,9 +287,7 @@ def cmd_score(args) -> int:
     part, parts = args.part
     for set_name, base in ([(args.set, args.base)] if args.set else jobs()[part::parts]):
         model = args.model or SHIPPED[set_name]
-        path, table = score_file(set_name, base), map_for(model, base)
-        if args.out:
-            path = args.out
+        path, table = args.out or score_file(set_name, base), map_for(model, base)
         data = e.read_json(path, {"model": model, "base": base, "set": set_name, "points": {}})
         units = np.array(e.read_json(units_path(model))["units"])
         sf = SplitFilter(load_tables(e.models_dir(model) / "int_tables.npz"), dev)
@@ -402,7 +400,7 @@ def main() -> int:
     s.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("score")
     s.add_argument("--model", choices=list(e.MODELS), help="this filter instead of the shipped one (needs --set and --out)")
-    s.add_argument("--set", choices=sorted(SHIPPED))
+    s.add_argument("--set", choices=sorted(e.SETS))
     s.add_argument("--base", choices=[*BASES, VISUAL], default="x264_lowdelay")
     s.add_argument("--video")
     s.add_argument("--values")

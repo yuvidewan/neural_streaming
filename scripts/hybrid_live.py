@@ -56,22 +56,25 @@ SOURCES = [Path(f"C:/pilot_scratch/dev/{v}_1920x1080_50fps_96f.yuv")
 MODELS = {"s3_c": ("C:/hybrid_scratch/s3_c/int_tables.npz", 10),         # trial C of docs/PLAN_more_savings.md, step 3
           "pilot_fix": ("C:/hybrid_scratch/h2_fix/int_tables.npz", 9),    # shipped until 2026-12-28
           "full_fix": ("C:/hybrid_scratch/v2_full_fix/int_tables.npz", 8),
+          "light_fix": ("C:/hybrid_scratch/v2_light_fix/int_tables.npz", 11),    # not shipped yet: docs/PLAN_more_savings.md, last section
           "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2),
           "pilot": ("C:/hybrid_scratch/h2_int/int_tables.npz", 6),        # shipped until 2026-12-23
           "full": ("C:/hybrid_scratch/v2_full/int_tables.npz", 1)}        # shipped until 2026-12-23
-WEB_MODELS = {"s3_c": "model_s3_c", "pilot_fix": "model_pilot_fix", "full_fix": "model_full_fix", "light": "model_light",
+WEB_MODELS = {"s3_c": "model_s3_c", "pilot_fix": "model_pilot_fix", "full_fix": "model_full_fix",
+              "light_fix": "model_light_fix", "light": "model_light",
               "pilot": "model", "full": "model_full"}                     # the player's files
 # the filters shipped above 720 lines, by the source type the streaming app knows (decisions of
 # 2026-12-23: full_fix for full v2, and of 2026-12-27: trial C for pilot_fix, once its four checks
-# had passed, 2026-12-28); 720 lines or less: light v2
+# had passed, 2026-12-28)
 SHIPPED = {"camera": "s3_c", "screen": "full_fix", "animation": "full_fix"}
+SMALL = "light"                                                           # every source of 720 lines or less
 MAP_BASE = {"nvenc_cbr": "nvenc_lowlatency", "nvenc_lowlatency": "nvenc_lowlatency"}
 LATENCY_BAR_S = 2.0
 FPS = 30.0
 
 
 def shipped_model(content: str, height: int) -> str:
-    return "light" if height <= 720 else SHIPPED[content]
+    return SMALL if height <= 720 else SHIPPED[content]
 
 
 def gpu_utilisation() -> float | None:

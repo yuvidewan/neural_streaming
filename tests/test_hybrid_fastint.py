@@ -21,6 +21,7 @@ KEPT = {"s3_c": Path("C:/hybrid_scratch/s3_c/int_tables.npz"),
         "full_fix": Path("C:/hybrid_scratch/v2_full_fix/int_tables.npz"),
         "pilot": Path("C:/hybrid_scratch/h2_int/int_tables.npz"),
         "full": Path("C:/hybrid_scratch/v2_full/int_tables.npz"),
+        "light_fix": Path("C:/hybrid_scratch/v2_light_fix/int_tables.npz"),
         "light": Path("C:/hybrid_scratch/v2_light/int_tables.npz")}
 
 

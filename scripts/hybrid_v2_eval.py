@@ -3,7 +3,8 @@ H4 (the v2 filters on every base setting), H5 (temporal against spatial v2 train
 calibration fix, `full_fix`) and the maps they need.
 
 Commands, in the order they run:
-  devsets   the camera development videos at 1280x720 and 854x480 (the ladder's downscale)
+  devsets   the development videos at 720 lines or less (the ladder's downscale): camera at 1280x720 and
+            854x480, screen at 1280x720, animation at 1280x536
   anchors   plain streams of a base setting on a development set, 13 rate points (CRF or QP
             20..44), kept on disk and scored (PSNR, and VMAF NEG for the visual-tuning base)
   fit-map   a QP-to-level map for (model, base) on the 13 map-fitting clips, as in amendment 1a
@@ -47,9 +48,13 @@ SCRATCH = Path("C:/hybrid_scratch/dev_v2")
 SETS = {"camera1080": Path("C:/pilot_scratch/dev/manifest.json"),
         "camera720": SCRATCH / "camera720" / "manifest.json",
         "camera480": SCRATCH / "camera480" / "manifest.json",
+        "screen720": SCRATCH / "screen720" / "manifest.json",
+        "anim720": SCRATCH / "anim720" / "manifest.json",
         "screen": Path("C:/hybrid_scratch/screen/dev/manifest.json"),
         "anim": Path("C:/hybrid_scratch/anim_dev/manifest.json")}
-RUNGS = {"camera720": (1280, 720), "camera480": (854, 480)}
+# set of 720 lines or less -> (the set it is made from, width, height); screen and animation: docs/PLAN_more_savings.md, step 3
+RUNGS = {"camera720": ("camera1080", 1280, 720), "camera480": ("camera1080", 854, 480),
+         "screen720": ("screen", 1280, 720), "anim720": ("anim", 1280, 536)}
 LADDER = "lanczos+accurate_rnd+full_chroma_int"
 POINTS = tuple(range(20, 45, 2))                 # CRF or QP, 13 points
 MAP_POINTS = tuple(range(18, 47, 2))             # amendment 1a's map-fitting range
@@ -154,12 +159,12 @@ def videos(set_name: str) -> list[fair.YuvVideo]:
 
 
 def cmd_devsets(args) -> int:
-    src = videos("camera1080")
-    for rung, (w, h) in RUNGS.items():
+    for rung in args.set or RUNGS:
+        source, w, h = RUNGS[rung]
         folder = SCRATCH / rung
         folder.mkdir(parents=True, exist_ok=True)
         items = []
-        for v in src:
+        for v in videos(source):
             path = f"{v.name}_{w}x{h}_{v.fps:g}fps_{v.frames}f.yuv"
             out = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "rawvideo",
                                   "-pix_fmt", "yuv420p", "-s", f"{v.width}x{v.height}", "-i", str(v.path),
@@ -170,7 +175,7 @@ def cmd_devsets(args) -> int:
                           "frames": v.frames, "sha256": hashlib.sha256(out).hexdigest()})
         write_json(folder / "manifest.json", {
             "set": rung, "plan": "docs/PLAN_hybrid.md amendment 1b (light filter development)",
-            "preparation": f"the 1080p development videos with 'scale={w}:{h}:flags={LADDER}'",
+            "preparation": f"the development videos of '{source}' with 'scale={w}:{h}:flags={LADDER}'",
             "videos": items})
         print(f"{rung}: {len(items)} videos", flush=True)
     return 0
@@ -966,7 +971,9 @@ def cmd_verdict_h7(args) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("devsets").set_defaults(func=cmd_devsets)
+    p = sub.add_parser("devsets")
+    p.add_argument("--set", nargs="*", choices=list(RUNGS), help="only these")
+    p.set_defaults(func=cmd_devsets)
     p = sub.add_parser("anchors")
     p.add_argument("--set", choices=list(SETS), required=True)
     p.add_argument("--bases", default=",".join(BASES))

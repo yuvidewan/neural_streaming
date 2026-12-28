@@ -85,12 +85,12 @@ def test_a_candidate_is_judged_alone_and_does_not_touch_the_kept_verdict():
     assert bx.text(bx.judge(*full_set(), SHA)).startswith("BIT-EXACTNESS OF THE KEPT FILTERS")
 
 
-def test_the_candidates_use_the_kept_1080p_streams_and_their_own_tables():
-    assert list(bx.CANDIDATES) == ["pilot_fix", "full_fix", "s3_c"] and not set(bx.CANDIDATES) & set(bx.MODELS)
+def test_the_candidates_use_the_kept_filters_streams_and_their_own_tables():
+    assert list(bx.CANDIDATES) == ["pilot_fix", "full_fix", "s3_c", "light_fix"] and not set(bx.CANDIDATES) & set(bx.MODELS)
     for model in bx.CANDIDATES:
         m = bx.ALL[model]
         assert {k: m[k] for k in ("list", "streams", "size")} == \
-            {k: bx.MODELS["full"][k] for k in ("list", "streams", "size")}
+            {k: bx.MODELS["light" if model.startswith("light") else "full"][k] for k in ("list", "streams", "size")}
         assert m["folder"] == f"model_{model}" and bx.verdict_stem([model]) == f"bitexact_verdict_{model}"
     assert len({m["tables"] for m in bx.ALL.values()}) == len(bx.ALL)
     assert bx.page("full_fix", "intel").endswith("name=bx_full_fix_intel")
