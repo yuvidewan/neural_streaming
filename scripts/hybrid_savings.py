@@ -39,6 +39,8 @@ fair = e.fair
 OUT = e.REPO / "outputs" / "p21_more_savings"
 CUT = Path("C:/hybrid_scratch/dev_v2/cut")
 e.SETS["cut"] = CUT / "manifest.json"
+# the filters shipped on 2026-12-24, which steps 1 and 2a measured: they stay, so that `score` and `verdict`
+# give those results again. What ships now: SHIPPED in hybrid_live.py; score it with --model and --out
 SHIPPED = {"camera1080": "pilot_fix", "cut": "pilot_fix", "screen": "full_fix", "anim": "full_fix",
            "camera720": "light", "camera480": "light"}
 BASES = ("x264_lowdelay", "x264_default", "x264_veryfast_lowdelay", "nvenc_lowlatency", "qsv_lowdelay")

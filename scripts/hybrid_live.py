@@ -8,7 +8,7 @@ choice and SEI insertion, for 5 minutes, while a fixed load uses about half of t
 
 `run` sends the four 1080p camera development videos, played back to back in a loop at
 30 frames/s, through `nvc.hybrid.live` with the filter shipped for that content (`--content`,
-decision of 2026-12-23: SHIPPED below; 720 lines or less use light v2) or the one named with
+SHIPPED below; 720 lines or less use light v2) or the one named with
 `--model`, and its NVENC QP-to-level map, writes the stream to C:/hybrid_scratch/h6 and a
 report (every frame's timing, level and size, and what a player sees: decoded frames, SEI
 messages, CRC checks) to outputs/p20_hybrid_phase3/<name>.json (h6, h6_unpaced; the load's
@@ -23,7 +23,7 @@ Gate H6 was run with the shipped pilot of that day: to repeat it, add `--model p
 
 The shipped filters send corrections of their last layer (docs/PLAN_more_savings.md, step 2b;
 `--levels-only`: the messages of before). That step's sender test is H6's with the shipped camera
-filter: `run --name s2b`, then `verdict --name s2b --model pilot_fix`.
+filter of that day: `run --name s2b --model pilot_fix`, then `verdict --name s2b --model pilot_fix`.
 
 `run --live URL --audio beeps|FILE` streams sound with the picture (phase 3, live sound): handed
 over in 10 ms blocks on the frames' clock, as a microphone would, and encoded as AAC by the live
@@ -53,17 +53,18 @@ STREAMS = Path("C:/hybrid_scratch/h6")
 SOURCES = [Path(f"C:/pilot_scratch/dev/{v}_1920x1080_50fps_96f.yuv")
            for v in ("CityAlley", "FlowerKids", "RaceNight", "SunBath")]
 # filter -> (its integer tables, its version in the side message: web/hybrid/models.json)
-MODELS = {"s3_c": ("C:/hybrid_scratch/s3_c/int_tables.npz", 10),         # trial C, not shipped yet: docs/PLAN_more_savings.md, step 3
-          "pilot_fix": ("C:/hybrid_scratch/h2_fix/int_tables.npz", 9),
+MODELS = {"s3_c": ("C:/hybrid_scratch/s3_c/int_tables.npz", 10),         # trial C of docs/PLAN_more_savings.md, step 3
+          "pilot_fix": ("C:/hybrid_scratch/h2_fix/int_tables.npz", 9),    # shipped until 2026-12-28
           "full_fix": ("C:/hybrid_scratch/v2_full_fix/int_tables.npz", 8),
           "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2),
           "pilot": ("C:/hybrid_scratch/h2_int/int_tables.npz", 6),        # shipped until 2026-12-23
           "full": ("C:/hybrid_scratch/v2_full/int_tables.npz", 1)}        # shipped until 2026-12-23
 WEB_MODELS = {"s3_c": "model_s3_c", "pilot_fix": "model_pilot_fix", "full_fix": "model_full_fix", "light": "model_light",
               "pilot": "model", "full": "model_full"}                     # the player's files
-# the filters shipped above 720 lines, by the source type the streaming app knows (decision of
-# 2026-12-23: pilot_fix for the pilot, full_fix for full v2); 720 lines or less: light v2
-SHIPPED = {"camera": "pilot_fix", "screen": "full_fix", "animation": "full_fix"}
+# the filters shipped above 720 lines, by the source type the streaming app knows (decisions of
+# 2026-12-23: full_fix for full v2, and of 2026-12-27: trial C for pilot_fix, once its four checks
+# had passed, 2026-12-28); 720 lines or less: light v2
+SHIPPED = {"camera": "s3_c", "screen": "full_fix", "animation": "full_fix"}
 MAP_BASE = {"nvenc_cbr": "nvenc_lowlatency", "nvenc_lowlatency": "nvenc_lowlatency"}
 LATENCY_BAR_S = 2.0
 FPS = 30.0

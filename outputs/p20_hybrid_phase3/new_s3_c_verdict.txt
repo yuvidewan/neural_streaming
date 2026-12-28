@@ -1,0 +1,5 @@
+STEP 2b, THE LIVE SENDER, run new_s3_c: PASSED
+  9000 frames; latency median 0.166 s, p99 0.210 s, max 0.526 s (bar < 2.0 s); min 10 s window 29.5 frames/s
+  level rule 14.1 ms median, 54.3 ms p99; 6007 kbit/s, 1212 SEI messages (207933 B)
+  fixed load: 48.785714285714285% GPU use alone (40-60% required), 64.51906158357771% during the run; unpaced throughput None
+  player check: {'access_units': 9000, 'decoded_frames': 9000, 'messages': 1212, 'crc_mismatches': 0, 'unknown_corrections': 0, 'levels_match': True}

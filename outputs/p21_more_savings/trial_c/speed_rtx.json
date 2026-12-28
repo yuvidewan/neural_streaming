@@ -1,0 +1,21 @@
+{
+ "stream": "new_s3_c_speed_1080p60.ts",
+ "size": [
+  1920,
+  1080
+ ],
+ "fps": 60,
+ "gpu": {
+  "vendor": "nvidia",
+  "architecture": "blackwell"
+ },
+ "frames": 3650,
+ "late": 0,
+ "shown_without_filter": 0,
+ "corrected": 2754,
+ "crc_mismatches": 0,
+ "hidden": false,
+ "errors": [],
+ "share": 0.0,
+ "passed": true
+}

@@ -23,8 +23,8 @@ server (web/hybrid/serve.py --results outputs/p20_hybrid_phase3) must be running
 Candidates (not kept models) are checked the same way, with the same bar, before the user decides
 on them: pilot_fix, the pilot fine-tuned with the calibration fix (decision of 2026-12-21), and
 full_fix, full v2 trained again with it (decision of 2026-12-22). Both passed and are shipped
-since 2026-12-23 in place of the pilot and full v2; s3_c, trial C of docs/PLAN_more_savings.md, is
-checked by scripts/hybrid_new_filter.py (decision of 2026-12-27); the kept models' verdict of 2026-12-17 and
+since 2026-12-23 in place of the pilot and full v2; s3_c, trial C of docs/PLAN_more_savings.md, was
+checked by scripts/hybrid_new_filter.py and ships since 2026-12-28 in place of pilot_fix; the kept models' verdict of 2026-12-17 and
 its names stay as they were.
 """
 

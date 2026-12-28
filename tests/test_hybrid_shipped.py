@@ -1,5 +1,5 @@
-"""The shipped filters are the same ones in the player, the sender and the checker (decision of
-2026-12-23), and every released version stays in the player's list (R22)."""
+"""The shipped filters are the same ones in the player, the sender and the checker (decisions of
+2026-12-23 and 2026-12-27), and every released version stays in the player's list (R22)."""
 
 from __future__ import annotations
 
@@ -25,10 +25,11 @@ RELEASED = {
     "2": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",    # light v2, 2026-12-18
     "9": "8ca58b8d46a910e495c104ff0e239d4cefc40e78cf47562be7ee8190d68035f2",    # pilot_fix, 2026-12-23
     "8": "f042d3b09f24f651eaaf66449bcc0bf7bb8ac9dcbee1c97db719d67a51a274e7",    # full_fix, 2026-12-23
+    "10": "c88f29fe28f5c6ef3dab52d56cc2f39a4eaa92dd08280f50749022b39d124b7a",    # trial C, 2026-12-28
 }
 # built in, its checks not passed yet (scripts/hybrid_new_filter.py): no source gets it by default; it moves to
 # RELEASED when it ships
-WAITING = {"10": ("s3_c", "c88f29fe28f5c6ef3dab52d56cc2f39a4eaa92dd08280f50749022b39d124b7a")}    # trial C, 2026-12-27
+WAITING: dict[str, tuple[str, str]] = {}    # version -> (filter, sha256)
 
 
 def test_every_released_version_stays_and_its_files_are_the_released_ones():
@@ -53,8 +54,8 @@ def test_the_sender_the_checker_and_the_scorer_use_the_players_versions():
 
 
 @pytest.mark.parametrize("content, height, want", [
-    ("camera", 1080, "pilot_fix"), ("screen", 1080, "full_fix"), ("animation", 858, "full_fix"),
-    ("camera", 720, "light"), ("screen", 720, "light"), ("camera", 721, "pilot_fix")])
+    ("camera", 1080, "s3_c"), ("screen", 1080, "full_fix"), ("animation", 858, "full_fix"),
+    ("camera", 720, "light"), ("screen", 720, "light"), ("camera", 721, "s3_c")])
 def test_the_shipped_filter_for_each_source(content, height, want):
     assert hl.shipped_model(content, height) == want
 

@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (waits for the user's yes and its own checks). Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (waits for the user's yes and its own checks). Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -584,3 +584,22 @@ above 720 lines, and pilot_fix stays in the player for older streams.
 A Chrome run with the page hidden (screen off or locked) or without a report is not a result and is run again; any other result
 counts. Code: `scripts/hybrid_new_filter.py`; queue: `outputs/p21_more_savings/trial_c/run_checks.sh`, behind the light
 filter's run, about 1 h 45 min (an estimate).
+
+### Result (2026-12-28, 15:57): ALL FOUR MARKS PASSED, TRIAL C SHIPS AS THE CAMERA FILTER
+
+| Mark | Result |
+|---|---|
+| 1 exact | **Passed.** 0 of 4,992 frames differ on the RTX and 0 on the Intel chip, and the two chips agree on every frame. In the player, on both chips: the version-10 stream started in the middle and step 2b's version-9 stream, 120 frames each, 116 corrected, 0 differ. |
+| 2 speed | **Passed.** 1080p60 on the RTX: 3,650 frames, 0 late, 0 unfiltered, 2,754 corrected. |
+| 3 live sender | **Passed.** 9,000 frames at 1080p30 beside the fixed load: median 0.17 s, longest 0.53 s (bar 2 s). |
+| 4 VMAF NEG | **Passed.** Mean of the four camera videos −5.36% (pilot_fix) → −5.37% (trial C); the limit was 0.3 points worse. |
+
+VMAF NEG per video, pilot_fix → trial C: CityAlley −7.59 → −7.50%, FlowerKids −2.42 → −2.50%, RaceNight −4.39 → −4.40%, SunBath −7.02 →
+−7.09%. **So trial C's gain is in PSNR only:** 0.42 to 0.88 points there, and nothing measurable by this measure of visible
+quality. Any claim about it has to say which measure it means.
+
+Changed with it: the live sender's camera default above 720 lines (`SHIPPED` in `scripts/hybrid_live.py`), the player's list
+(version 9 stays for older streams) and the list of released files in `tests/test_hybrid_shipped.py`. `SHIPPED` in
+`scripts/hybrid_savings.py` stays at the filters steps 1 and 2a measured, so that their results can be made again; gate S4
+has to name trial C. All 225 hybrid tests pass on this machine, the graphics card's included, and a live run without a named
+filter sends version 10 for camera and version 8 for screen, 0 checksum mismatches.

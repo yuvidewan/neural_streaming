@@ -3,14 +3,14 @@
  "versions": {
   "10": {
    "folder": "model_s3_c",
-   "name": "trial C (camera above 720 lines, in place of pilot_fix once its checks pass)",
+   "name": "trial C (camera above 720 lines)",
    "sha256": "c88f29fe28f5c6ef3dab52d56cc2f39a4eaa92dd08280f50749022b39d124b7a",
    "channels": 48,
    "units": [264, 187, 874, 201, 69, 298, 2541, 257, 217, 261, 327, 287, 260, 70, 253, 279, 68, 616, 203, 187, 182, 220, 282, 102, 189, 80, 93, 792, 297, 191, 256, 270, 348, 242, 113, 311, 193, 77, 127, 156, 254, 161, 264, 337, 74, 222, 332, 107, 1024]
   },
   "9": {
    "folder": "model_pilot_fix",
-   "name": "pilot_fix (camera above 720 lines)",
+   "name": "pilot_fix (camera above 720 lines until 2026-12-28)",
    "sha256": "8ca58b8d46a910e495c104ff0e239d4cefc40e78cf47562be7ee8190d68035f2",
    "channels": 48,
    "units": [272, 219, 1352, 311, 78, 359, 3401, 292, 254, 301, 574, 266, 285, 89, 245, 333, 80, 741, 273, 288, 342, 319, 329, 143, 215, 104, 134, 872, 219, 243, 259, 353, 481, 418, 109, 391, 235, 92, 248, 312, 305, 266, 234, 531, 89, 233, 275, 148, 1024]

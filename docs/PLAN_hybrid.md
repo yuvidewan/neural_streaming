@@ -1952,6 +1952,8 @@ replace the filters kept on 2026-12-16, and no bar moves:
 | screen, window, game capture, animation, above 720 lines | **full_fix** (8) | full v2 (1) |
 | anything of 720 lines or less | light v2 (2) | light v2 (2) |
 
+(**Since 2026-12-28** camera above 720 lines is trial C, version 10: `docs/PLAN_more_savings.md`, last section.)
+
 - **Known cost, accepted with the decision:** the typing clip on x264 default loses 0.55% against
   plain x264 default, where full v2 gained 0.47%. So R1 (a win on every video) now holds on every
   development number of the shipped filters except that one. (**Corrected 2026-12-24:** except three of 90:

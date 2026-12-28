@@ -1,0 +1,114 @@
+{
+ "filter": "s3_c",
+ "replaces": "pilot_fix",
+ "passed": true,
+ "marks": {
+  "1 exact": {
+   "passed": true,
+   "in the player": {
+    "new_rtx": {
+     "frames_reference": 120,
+     "corrected": 116,
+     "filtered": 120,
+     "exact": true
+    },
+    "new_intel": {
+     "frames_reference": 120,
+     "corrected": 116,
+     "filtered": 120,
+     "exact": true
+    },
+    "old_rtx": {
+     "frames_reference": 120,
+     "corrected": 116,
+     "filtered": 120,
+     "exact": true
+    },
+    "old_intel": {
+     "frames_reference": 120,
+     "corrected": 116,
+     "filtered": 120,
+     "exact": true
+    }
+   },
+   "every level": {
+    "problems": [],
+    "intel": {
+     "frames": 4992,
+     "decode_mismatch": 0,
+     "filter_mismatch": 0,
+     "bit_exact": true,
+     "gpu": {
+      "vendor": "intel",
+      "architecture": "gen-12lp",
+      "device": "",
+      "description": ""
+     }
+    },
+    "rtx": {
+     "frames": 4992,
+     "decode_mismatch": 0,
+     "filter_mismatch": 0,
+     "bit_exact": true,
+     "gpu": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     }
+    },
+    "intel_vs_rtx_frames_differ": 0,
+    "complete": true,
+    "passed": true
+   }
+  },
+  "2 speed": {
+   "stream": "new_s3_c_speed_1080p60.ts",
+   "size": [
+    1920,
+    1080
+   ],
+   "fps": 60,
+   "gpu": {
+    "vendor": "nvidia",
+    "architecture": "blackwell"
+   },
+   "frames": 3650,
+   "late": 0,
+   "shown_without_filter": 0,
+   "corrected": 2754,
+   "crc_mismatches": 0,
+   "hidden": false,
+   "errors": [],
+   "share": 0.0,
+   "passed": true
+  },
+  "3 sender": {
+   "passed": true,
+   "frames": 9000,
+   "latency_max_s": 0.5262688999646343,
+   "latency_median_s": 0.16589964999002405
+  },
+  "4 VMAF NEG": {
+   "passed": true,
+   "complete": true,
+   "new": {
+    "CityAlley": -7.5023284998381286,
+    "FlowerKids": -2.49906014471567,
+    "RaceNight": -4.404635426647663,
+    "SunBath": -7.085098002773216
+   },
+   "old": {
+    "CityAlley": -7.588292621253889,
+    "FlowerKids": -2.423750902837052,
+    "RaceNight": -4.389748038430863,
+    "SunBath": -7.024835257940265
+   },
+   "mean": {
+    "new": -5.372780518493669,
+    "old": -5.356656705115517
+   },
+   "points_better": 0.01612381337815183
+  }
+ }
+}
