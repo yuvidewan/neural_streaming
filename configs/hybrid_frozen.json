@@ -1,0 +1,37 @@
+{
+ "_comment": "docs/PLAN_more_savings.md, step 4: the filters and the sender's rules for the final test. A change needs the user's yes and gate S4 again.",
+ "filters": {
+  "camera above 720 lines": "s3_c",
+  "screen and animation above 720 lines": "full_fix",
+  "720 lines or less": "light_fix"
+ },
+ "sha256": {
+  "web/hybrid/model_full_fix/filter.bin": "f042d3b09f24f651eaaf66449bcc0bf7bb8ac9dcbee1c97db719d67a51a274e7",
+  "web/hybrid/model_full_fix/filter.json": "c9f0d9372424cbac4a348e939e983919cabe89496746726778c27f156f57824a",
+  "web/hybrid/model_light_fix/filter.bin": "9bf925d64c5c9e2a25c5efed9a0db690598793a3c2c17aa2024204275da758b6",
+  "web/hybrid/model_light_fix/filter.json": "1151c2c23ee46c919c6cf98699570f4b5b548d6a4f4f66441bf74654edd28b5b",
+  "web/hybrid/model_s3_c/filter.bin": "c88f29fe28f5c6ef3dab52d56cc2f39a4eaa92dd08280f50749022b39d124b7a",
+  "web/hybrid/model_s3_c/filter.json": "55ad640157b3c8ca762d17cf2b247dd9ccda68360afeaf1e5841a29337298288",
+  "configs/hybrid_v2_map_full_fix_nvenc_lowlatency.json": "405d0d307d077cde87f7846b48a99a81356f6127392bfb885aa6254fc505c30e",
+  "configs/hybrid_v2_map_full_fix_qsv_lowdelay.json": "0decaec0ede8899e19b89a4db029639d128b9f2d58db67d89a1b77aee149b7fa",
+  "configs/hybrid_v2_map_full_fix_x264_default.json": "a98e80bd16ed3c4257ce7d1ff6cdd7a419e209f30ef2834dda027accf7b69248",
+  "configs/hybrid_v2_map_full_fix_x264_default_visual.json": "f2773b3818767358b4d26e0e8896a976ea3aa59ad30626feb100aa3704092b6b",
+  "configs/hybrid_v2_map_full_fix_x264_lowdelay.json": "4d1fb2d55d39dccf6336ec5a056de323a7046bddecde06da66f0d59430d41f3b",
+  "configs/hybrid_v2_map_full_fix_x264_veryfast_lowdelay.json": "a1939c1daf7b5cb5c7a6951a5578717300267b5fc71da410c8daa21af09e421c",
+  "configs/hybrid_v2_map_light_fix_nvenc_lowlatency.json": "c41a15b2ebab2cdd648f3e4cbee1f9283a1f151118548b6f83c6b06f11c2aa11",
+  "configs/hybrid_v2_map_light_fix_qsv_lowdelay.json": "5596681465d148b72869038b76600f4b4e1a7d232874de9abd49961752bd8f96",
+  "configs/hybrid_v2_map_light_fix_x264_default.json": "8e21f930fbd2ef094d8b9f4266930b95b73883ba0305b3e1624ad85031a511ba",
+  "configs/hybrid_v2_map_light_fix_x264_lowdelay.json": "12587929795748b1f379f11f21816457b609b471d669da589df25f08f673d22a",
+  "configs/hybrid_v2_map_light_fix_x264_veryfast_lowdelay.json": "91d20adb5bfd383b7fd69c94dbfb6bc2f71d332acd474c767c8cf7e6d32e2974",
+  "configs/hybrid_v2_map_s3_c_nvenc_lowlatency.json": "96d6bb9fa187b6ff65b9a6774ed02b54ce957be3a6f17c9e388c6eca5d2c70bd",
+  "configs/hybrid_v2_map_s3_c_qsv_lowdelay.json": "50e439fcebe925674f01a0720762c63e3a3151caae1f76eec3472f79921b2544",
+  "configs/hybrid_v2_map_s3_c_x264_default.json": "515079144bc0007b19566e1ad1f1e29940c9809622969399a3f96c2a03315d55",
+  "configs/hybrid_v2_map_s3_c_x264_lowdelay.json": "2ef2c4f98d66b7024b0ebcd1aae62cab35c86056bfb0d5cfc6340ba81806ba5f",
+  "configs/hybrid_v2_map_s3_c_x264_veryfast_lowdelay.json": "bc0e93745719b5f55f2b06375f59105ea3d9cc217d14391f0766edca7b535f88",
+  "configs/hybrid_correction_full_fix.json": "8e11871d677ebed6d461687908416fc38a273349a8eb91c6ee1652431d5753aa",
+  "configs/hybrid_correction_light_fix.json": "d5eb8bdd3c43359dbeefb78b80029d75dff572ce4d9bc8e0ca4a654e451cbcbf",
+  "configs/hybrid_correction_s3_c.json": "86097544fc4c58029c11e261097e81f385d859068cb5cdee175735fea7fd8969",
+  "src/nvc/hybrid/sender.py": "2a24380ffae6399d5b7e1b0bdb20d39ddb53f20bd18082e82f0b48a258f9dde7",
+  "src/nvc/hybrid/correction.py": "f23881946979ec19417f51f47c4635d028b8893d6e82f87b06e2a6486e2e1281"
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "passed": true,
+ "value": 32,
+ "points": {
+  "camera1080/x264_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera1080/x264_default": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera1080/x264_veryfast_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera1080/nvenc_lowlatency": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera1080/qsv_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera720/x264_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera720/x264_default": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera720/x264_veryfast_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera720/nvenc_lowlatency": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera720/qsv_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera480/x264_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera480/x264_default": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera480/x264_veryfast_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera480/nvenc_lowlatency": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera480/qsv_lowdelay": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "screen720/x264_lowdelay": {
+   "clip": "screen1004_slides",
+   "same": true
+  },
+  "screen720/x264_default": {
+   "clip": "screen1004_slides",
+   "same": true
+  },
+  "screen720/x264_veryfast_lowdelay": {
+   "clip": "screen1004_slides",
+   "same": true
+  },
+  "screen720/nvenc_lowlatency": {
+   "clip": "screen1004_slides",
+   "same": true
+  },
+  "screen720/qsv_lowdelay": {
+   "clip": "screen1004_slides",
+   "same": true
+  },
+  "anim720/x264_lowdelay": {
+   "clip": "cosmos_dev_10080",
+   "same": true
+  },
+  "anim720/x264_default": {
+   "clip": "cosmos_dev_10080",
+   "same": true
+  },
+  "anim720/x264_veryfast_lowdelay": {
+   "clip": "cosmos_dev_10080",
+   "same": true
+  },
+  "anim720/nvenc_lowlatency": {
+   "clip": "cosmos_dev_10080",
+   "same": true
+  },
+  "anim720/qsv_lowdelay": {
+   "clip": "cosmos_dev_10080",
+   "same": true
+  },
+  "camera1080/x264_default_visual": {
+   "clip": "SunBath",
+   "same": true
+  },
+  "camera720/x264_default_visual": {
+   "clip": "SunBath",
+   "same": true
+  }
+ }
+}

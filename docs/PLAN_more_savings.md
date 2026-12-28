@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; four of its five checks before shipping passed, VMAF NEG missed its limit by 0.016 points; the user decided on 2026-12-29 to use it for everything of 720 lines or less, and it ships since then: last section). Step 3 is finished. Step 4: approved on 2026-12-29 ("Yes, start step 4"), rules in the last section.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; four of its five checks before shipping passed, VMAF NEG missed its limit by 0.016 points; the user decided on 2026-12-29 to use it for everything of 720 lines or less, and it ships since then: last section). Step 3 is finished. Step 4: approved on 2026-12-29 ("Yes, start step 4"); gate S4 PASSED the same night, and the filters and the sender's rules are frozen for the final test (last section). This plan is finished.**
 
 ## Why
 
@@ -703,3 +703,48 @@ The user said "Yes, start step 4" on 2026-12-29. Code: `scripts/hybrid_s4.py`, t
 - **If a bar is missed:** it is reported as missed, nothing is frozen, no new training starts, and the user decides.
 - H4 stays FAILED in either case. These are development clips of 2 to 4 seconds which many choices were made on; the final test on videos never
   seen has the last word.
+
+### Result (2026-12-29, 02:46): GATE S4 PASSED, THE FILTERS AND THE SENDER ARE FROZEN
+
+The run took 1 h 29 min. All 27 repeated points came out the same. Every bar is met, and none of the 130 results (each clip on each
+setting) loses. Files: `outputs/p21_more_savings/s4/verdict.txt`, `verdict.json`, `repeat.json`. All message bytes are counted.
+
+| Content | Base | Gate H4 (Dec 14) | Without corrections | **Gate S4** | Worst clip | Bar |
+|---|---|---|---|---|---|---|
+| camera 1080p | x264 low-delay | −4.14% | −7.80% | **−9.04%** | −7.00% | −8% |
+| camera 1080p | x264 default | −3.38% | −7.51% | **−9.07%** | −7.12% | −5% |
+| camera 1080p | x264 veryfast low-delay | −3.88% | −6.52% | **−8.57%** | −7.22% | −5% |
+| camera 1080p | NVENC | −2.94% | −6.26% | **−7.65%** | −5.65% | −5% |
+| camera 1080p | Quick Sync | −3.75% | −7.08% | **−8.46%** | −6.85% | −3% |
+| screen | x264 low-delay | −1.55% | −2.29% | **−4.42%** | −2.18% | −3%, no clip above 0% |
+| screen | x264 default | −1.40% | −2.59% | **−5.79%** | −1.61% | the same |
+| screen | x264 veryfast low-delay | −1.80% | −2.70% | **−5.54%** | −3.01% | the same |
+| screen | NVENC | −1.56% | −2.45% | **−4.03%** | −2.88% | the same |
+| screen | Quick Sync | −1.85% | −2.60% | **−7.69%** | −4.50% | reported |
+| animation | x264 low-delay | −6.08% | −9.87% | **−10.91%** | −9.35% | −3%, no clip above 0% |
+| animation | x264 default | −6.60% | −10.74% | **−12.30%** | −11.21% | the same |
+| animation | x264 veryfast low-delay | −6.33% | −9.88% | **−10.91%** | −9.94% | the same |
+| animation | NVENC | −3.86% | −6.44% | **−7.92%** | −6.58% | the same |
+| animation | Quick Sync | −5.42% | −8.44% | **−10.06%** | −8.31% | reported |
+| camera 720p and 480p | x264 low-delay | −2.39% | −3.89% | **−4.30%** | −2.07% | −4%, every video −1% |
+| camera 1080p, VMAF NEG | x264 default, visual tuning | −4.52% | −5.48% | **−5.37%** | −2.50% | 0% |
+
+Reported without a bar: light_fix gains on all its other settings (camera 720p −3.97 to −5.47%, camera 480p −3.04 to −4.28%, screen 720p
+−2.09 to −4.46%, animation 720p −6.45 to −8.42%); the clip with a scene cut −8.32% (x264 low-delay) and −7.90% (x264 default); VMAF NEG at
+720p −3.38%.
+
+**What to keep in mind, and to say wherever these numbers are used:**
+- **Screen passes only because of the corrections.** Without them all four screen means miss the −3% bar (−2.29 to −2.70%). The screen clips
+  are generated and repeat themselves, so real screen recordings may gain less.
+- **The small-video bar is met by 0.30 points only.** 720p has −4.92% and 480p −3.67%; the bar is on both together, as in gate H4.
+- Repeating the corrections at key frames costs full_fix 0.01 to 0.32 points against the scores of Dec 24.
+- The corrections make VMAF NEG slightly worse on camera 1080p (−5.48% to −5.37%). light_fix's missed VMAF NEG mark at 720p stays missed.
+- The sets are small (4 camera videos, 4 screen clips, 2 animation clips, 2 to 4 seconds each), and many choices were made on them.
+  Expect the final test to come out lower.
+- Gate H4 stays FAILED. The bars are the same, the filters and the sender are newer.
+- These savings are against the same encoder without our filter. How we stand against x264's default settings when the base is a faster or
+  low-delay encoder, and against x265, is a separate comparison (R1), measured in the final test.
+
+**Frozen:** 27 files by SHA-256 in `configs/hybrid_frozen.json`: the three filters, their level maps, their correction units, and
+`src/nvc/hybrid/sender.py` and `correction.py`. `tests/test_hybrid_s4.py` fails if one of them changes. trial C and light_fix have no
+map of their own for x264's visual tuning and use their x264 default map there, the rule fixed on 2026-12-24. All 241 hybrid tests pass.

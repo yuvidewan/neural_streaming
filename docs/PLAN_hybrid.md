@@ -170,6 +170,10 @@ the GPU trains.
 | 4 | Feb 15–Mar 7 | amendment 2, then the final test, run once; the integrated-GPU check on a second PC |
 | 5 | Mar 8–31 | release (code, weights, player, README, the requirements table) and the paper, about a week of it buffer |
 
+**Note (2026-12-29):** gate S4 measured the shipped filters and sender against gate H4's bars and passed all of them
+(`docs/PLAN_more_savings.md`, last section). H4 stays failed. The filters and the sender's rules are frozen since then
+(`configs/hybrid_frozen.json`), about seven weeks before phase 4's date.
+
 If any gate shows the plan cannot meet its requirements, work stops at that point and the plan is
 changed together with the user (the stop rule in `docs/REQUIREMENTS.md`).
 

@@ -1,0 +1,49 @@
+GATE S4: PASSED
+  camera1080/x264_lowdelay               mean   -9.04%  worst  -7.00%  without corrections   -7.80%  bar -8%  PASS
+  camera1080/x264_default                mean   -9.07%  worst  -7.12%  without corrections   -7.51%  bar -5%  PASS
+  camera1080/x264_veryfast_lowdelay      mean   -8.57%  worst  -7.22%  without corrections   -6.52%  bar -5%  PASS
+  camera1080/nvenc_lowlatency            mean   -7.65%  worst  -5.65%  without corrections   -6.26%  bar -5%  PASS
+  camera1080/qsv_lowdelay                mean   -8.46%  worst  -6.85%  without corrections   -7.08%  bar -3%  PASS
+  screen/x264_lowdelay                   mean   -4.42%  worst  -2.18%  without corrections   -2.29%  bar -3%, clips +0%  PASS
+  screen/x264_default                    mean   -5.79%  worst  -1.61%  without corrections   -2.59%  bar -3%, clips +0%  PASS
+  screen/x264_veryfast_lowdelay          mean   -5.54%  worst  -3.01%  without corrections   -2.70%  bar -3%, clips +0%  PASS
+  screen/nvenc_lowlatency                mean   -4.03%  worst  -2.88%  without corrections   -2.45%  bar -3%, clips +0%  PASS
+  screen/qsv_lowdelay                    mean   -7.69%  worst  -4.50%  without corrections   -2.60%  reported
+  anim/x264_lowdelay                     mean  -10.91%  worst  -9.35%  without corrections   -9.87%  bar -3%, clips +0%  PASS
+  anim/x264_default                      mean  -12.30%  worst -11.21%  without corrections  -10.74%  bar -3%, clips +0%  PASS
+  anim/x264_veryfast_lowdelay            mean  -10.91%  worst  -9.94%  without corrections   -9.88%  bar -3%, clips +0%  PASS
+  anim/nvenc_lowlatency                  mean   -7.92%  worst  -6.58%  without corrections   -6.44%  bar -3%, clips +0%  PASS
+  anim/qsv_lowdelay                      mean  -10.06%  worst  -8.31%  without corrections   -8.44%  reported
+  camera720/x264_lowdelay                mean   -4.92%  worst  -3.11%  without corrections   -4.41%  reported
+  camera720/x264_default                 mean   -5.06%  worst  -3.34%  without corrections   -4.33%  reported
+  camera720/x264_veryfast_lowdelay       mean   -5.47%  worst  -3.90%  without corrections   -4.50%  reported
+  camera720/nvenc_lowlatency             mean   -3.97%  worst  -2.07%  without corrections   -3.39%  reported
+  camera720/qsv_lowdelay                 mean   -4.54%  worst  -2.85%  without corrections   -4.04%  reported
+  camera480/x264_lowdelay                mean   -3.67%  worst  -2.07%  without corrections   -3.37%  reported
+  camera480/x264_default                 mean   -3.89%  worst  -2.17%  without corrections   -3.39%  reported
+  camera480/x264_veryfast_lowdelay       mean   -4.28%  worst  -2.95%  without corrections   -3.59%  reported
+  camera480/nvenc_lowlatency             mean   -3.04%  worst  -1.44%  without corrections   -2.56%  reported
+  camera480/qsv_lowdelay                 mean   -3.35%  worst  -2.06%  without corrections   -3.00%  reported
+  screen720/x264_lowdelay                mean   -3.03%  worst  -0.90%  without corrections   -1.05%  reported
+  screen720/x264_default                 mean   -3.36%  worst  -0.78%  without corrections   -0.57%  reported
+  screen720/x264_veryfast_lowdelay       mean   -2.89%  worst  -1.09%  without corrections   -0.95%  reported
+  screen720/nvenc_lowlatency             mean   -2.09%  worst  -0.80%  without corrections   -0.63%  reported
+  screen720/qsv_lowdelay                 mean   -4.46%  worst  -2.03%  without corrections   -1.04%  reported
+  anim720/x264_lowdelay                  mean   -7.75%  worst  -6.46%  without corrections   -7.41%  reported
+  anim720/x264_default                   mean   -8.42%  worst  -7.88%  without corrections   -7.86%  reported
+  anim720/x264_veryfast_lowdelay         mean   -7.86%  worst  -7.03%  without corrections   -7.30%  reported
+  anim720/nvenc_lowlatency               mean   -6.45%  worst  -5.52%  without corrections   -5.88%  reported
+  anim720/qsv_lowdelay                   mean   -8.01%  worst  -6.57%  without corrections   -7.36%  reported
+  camera1080/x264_default_visual         mean   -5.37%  worst  -2.50%  without corrections   -5.48%  bar +0%  PASS
+  camera720/x264_default_visual          mean   -3.38%  worst  -1.28%  without corrections   -3.08%  reported
+  cut/x264_lowdelay                      mean   -8.32%  worst  -8.32%  without corrections   -7.00%  reported
+  cut/x264_default                       mean   -7.90%  worst  -7.90%  without corrections   -6.54%  reported
+  light                                  mean   -4.30%  worst  -2.07%                                bar -4%, clips -1%  PASS
+  s3_c: exact: yes
+  s3_c: speed: yes
+  s3_c: sender: yes
+  light_fix: exact: yes
+  light_fix: speed: yes
+  light_fix: sender: yes
+  repeated scores are the same: yes
+  clips that lose: 0 of 130 results 
