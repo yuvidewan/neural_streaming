@@ -1,0 +1,21 @@
+{
+ "stream": "new_light_fix_speed_720p30.ts",
+ "size": [
+  1280,
+  720
+ ],
+ "fps": 30,
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp"
+ },
+ "frames": 1820,
+ "late": 0,
+ "shown_without_filter": 0,
+ "corrected": 1455,
+ "crc_mismatches": 0,
+ "hidden": false,
+ "errors": [],
+ "share": 0.0,
+ "passed": true
+}

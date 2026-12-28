@@ -1,0 +1,326 @@
+{
+ "gpu": {
+  "vendor": "nvidia",
+  "architecture": "blackwell",
+  "device": "",
+  "description": ""
+ },
+ "streams": {
+  "CityAlley_crf20": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf22": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf24": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf26": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf28": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf30": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf32": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf34": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf36": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf38": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf40": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf42": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "CityAlley_crf44": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf20": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf22": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf24": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf26": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf28": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf30": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf32": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf34": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf36": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf38": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf40": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf42": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "FlowerKids_crf44": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf20": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf22": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf24": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf26": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf28": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf30": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf32": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf34": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf36": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf38": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf40": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf42": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "RaceNight_crf44": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf20": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf22": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf24": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf26": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf28": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf30": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf32": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf34": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf36": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf38": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf40": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf42": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  },
+  "SunBath_crf44": {
+   "frames": 96,
+   "expected": 96,
+   "decode_mismatch": 0,
+   "filter_mismatch": 0
+  }
+ },
+ "frames": 4992,
+ "decode_mismatch": 0,
+ "filter_mismatch": 0,
+ "bit_exact": true
+}

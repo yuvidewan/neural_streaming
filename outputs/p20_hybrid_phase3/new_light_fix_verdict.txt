@@ -1,0 +1,5 @@
+STEP 2b, THE LIVE SENDER, run new_light_fix: PASSED
+  9000 frames; latency median 0.150 s, p99 0.176 s, max 0.210 s (bar < 2.0 s); min 10 s window 29.6 frames/s
+  level rule 6.7 ms median, 31.4 ms p99; 3005 kbit/s, 1062 SEI messages (110612 B)
+  fixed load: 48.642857142857146% GPU use alone (40-60% required), 54.2246835443038% during the run; unpaced throughput None
+  player check: {'access_units': 9000, 'decoded_frames': 9000, 'messages': 1062, 'crc_mismatches': 0, 'unknown_corrections': 0, 'levels_match': True}

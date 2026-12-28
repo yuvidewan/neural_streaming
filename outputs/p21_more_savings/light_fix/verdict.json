@@ -1,0 +1,328 @@
+{
+ "filter": "light_fix",
+ "replaces": "light",
+ "passed": false,
+ "marks": {
+  "exact": {
+   "passed": true,
+   "in the player": {
+    "new_rtx": {
+     "frames_reference": 120,
+     "corrected": 118,
+     "filtered": 120,
+     "exact": true
+    },
+    "new_intel": {
+     "frames_reference": 120,
+     "corrected": 118,
+     "filtered": 120,
+     "exact": true
+    },
+    "old_rtx": {
+     "frames_reference": 120,
+     "corrected": 96,
+     "filtered": 101,
+     "exact": true
+    },
+    "old_intel": {
+     "frames_reference": 120,
+     "corrected": 96,
+     "filtered": 101,
+     "exact": true
+    }
+   },
+   "every level": {
+    "problems": [],
+    "intel": {
+     "frames": 4992,
+     "decode_mismatch": 0,
+     "filter_mismatch": 0,
+     "bit_exact": true,
+     "gpu": {
+      "vendor": "intel",
+      "architecture": "gen-12lp",
+      "device": "",
+      "description": ""
+     }
+    },
+    "rtx": {
+     "frames": 4992,
+     "decode_mismatch": 0,
+     "filter_mismatch": 0,
+     "bit_exact": true,
+     "gpu": {
+      "vendor": "nvidia",
+      "architecture": "blackwell",
+      "device": "",
+      "description": ""
+     }
+    },
+    "intel_vs_rtx_frames_differ": 0,
+    "complete": true,
+    "passed": true
+   }
+  },
+  "speed": {
+   "stream": "new_light_fix_speed_720p30.ts",
+   "size": [
+    1280,
+    720
+   ],
+   "fps": 30,
+   "gpu": {
+    "vendor": "intel",
+    "architecture": "gen-12lp"
+   },
+   "frames": 1820,
+   "late": 0,
+   "shown_without_filter": 0,
+   "corrected": 1455,
+   "crc_mismatches": 0,
+   "hidden": false,
+   "errors": [],
+   "share": 0.0,
+   "passed": true
+  },
+  "sender": {
+   "passed": true,
+   "frames": 9000,
+   "latency_max_s": 0.20951953332405537,
+   "latency_median_s": 0.1501648333214689
+  },
+  "VMAF NEG": {
+   "passed": false,
+   "complete": true,
+   "new": {
+    "CityAlley": -4.515826396562872,
+    "FlowerKids": -1.283483590526524,
+    "RaceNight": -2.4329531552620742,
+    "SunBath": -5.289385432407534
+   },
+   "old": {
+    "CityAlley": -4.251449602777413,
+    "FlowerKids": -1.359327588781245,
+    "RaceNight": -2.7338344441149354,
+    "SunBath": -6.4408603554220845
+   },
+   "mean": {
+    "new": -3.3804121436897514,
+    "old": -3.696367997773919
+   },
+   "points_better": -0.3159558540841676,
+   "lost": []
+  },
+  "screen and animation": {
+   "passed": true,
+   "kinds": {
+    "screen720": true,
+    "anim720": true
+   },
+   "results": {
+    "screen720": {
+     "x264_lowdelay": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "screen1001_typing": -6.664054995087653,
+       "screen1002_terminal": -2.0265401401827643,
+       "screen1003_spreadsheet": -0.895612103871668,
+       "screen1004_slides": -2.521825160385538
+      },
+      "old": {
+       "screen1001_typing": -6.303253060460701,
+       "screen1002_terminal": -2.4605023040663365,
+       "screen1003_spreadsheet": -0.6138647783618167,
+       "screen1004_slides": -2.0594093135434255
+      },
+      "mean": {
+       "new": -3.027008099881906,
+       "old": -2.8592573641080703
+      },
+      "points_better": 0.16775073577383548,
+      "lost": []
+     },
+     "x264_default": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "screen1001_typing": -7.929693109473968,
+       "screen1002_terminal": -2.9957029925869794,
+       "screen1003_spreadsheet": -0.7759536365472219,
+       "screen1004_slides": -1.726310503548345
+      },
+      "old": {
+       "screen1001_typing": -7.2662676547699645,
+       "screen1002_terminal": -3.366159463413354,
+       "screen1003_spreadsheet": -0.5682263858493575,
+       "screen1004_slides": -1.4111114630931842
+      },
+      "mean": {
+       "new": -3.3569150605391282,
+       "old": -3.1529412417814653
+      },
+      "points_better": 0.20397381875766296,
+      "lost": []
+     },
+     "x264_veryfast_lowdelay": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "screen1001_typing": -5.9098294031898035,
+       "screen1002_terminal": -1.8658018706909196,
+       "screen1003_spreadsheet": -1.0883211009916294,
+       "screen1004_slides": -2.693208949617776
+      },
+      "old": {
+       "screen1001_typing": -4.884249838826149,
+       "screen1002_terminal": -2.4139504760278263,
+       "screen1003_spreadsheet": -0.6116439449745714,
+       "screen1004_slides": -1.9936872423641394
+      },
+      "mean": {
+       "new": -2.889290331122532,
+       "old": -2.4758828755481717
+      },
+      "points_better": 0.4134074555743603,
+      "lost": []
+     },
+     "nvenc_lowlatency": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "screen1001_typing": -4.012506202658805,
+       "screen1002_terminal": -0.7971746024634685,
+       "screen1003_spreadsheet": -1.308754334753337,
+       "screen1004_slides": -2.233484160883359
+      },
+      "old": {
+       "screen1001_typing": -2.8493841962078714,
+       "screen1002_terminal": -1.011880110305785,
+       "screen1003_spreadsheet": -0.8266137528192941,
+       "screen1004_slides": -1.9299082527164946
+      },
+      "mean": {
+       "new": -2.0879798251897426,
+       "old": -1.6544465780123612
+      },
+      "points_better": 0.4335332471773814,
+      "lost": []
+     },
+     "qsv_lowdelay": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "screen1001_typing": -7.044530090959034,
+       "screen1002_terminal": -2.0262832211976,
+       "screen1003_spreadsheet": -2.9821197716748515,
+       "screen1004_slides": -5.800386812304947
+      },
+      "old": {
+       "screen1001_typing": -5.874960479159297,
+       "screen1002_terminal": -2.1916371163023363,
+       "screen1003_spreadsheet": -2.282403312776504,
+       "screen1004_slides": -5.6242308602788
+      },
+      "mean": {
+       "new": -4.463329974034108,
+       "old": -3.9933079421292343
+      },
+      "points_better": 0.470022031904874,
+      "lost": []
+     }
+    },
+    "anim720": {
+     "x264_lowdelay": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "cosmos_dev_04320": -9.034889051102457,
+       "cosmos_dev_10080": -6.45798252501959
+      },
+      "old": {
+       "cosmos_dev_04320": -6.1586454930556584,
+       "cosmos_dev_10080": -4.913817932610387
+      },
+      "mean": {
+       "new": -7.7464357880610235,
+       "old": -5.536231712833023
+      },
+      "points_better": 2.2102040752280008,
+      "lost": []
+     },
+     "x264_default": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "cosmos_dev_04320": -8.971456405796674,
+       "cosmos_dev_10080": -7.8755369599949105
+      },
+      "old": {
+       "cosmos_dev_04320": -6.128387965376136,
+       "cosmos_dev_10080": -6.412478293744128
+      },
+      "mean": {
+       "new": -8.423496682895792,
+       "old": -6.270433129560132
+      },
+      "points_better": 2.1530635533356595,
+      "lost": []
+     },
+     "x264_veryfast_lowdelay": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "cosmos_dev_04320": -8.693903635446265,
+       "cosmos_dev_10080": -7.027268369490402
+      },
+      "old": {
+       "cosmos_dev_04320": -6.169865091207027,
+       "cosmos_dev_10080": -6.058502073067428
+      },
+      "mean": {
+       "new": -7.860586002468334,
+       "old": -6.114183582137228
+      },
+      "points_better": 1.7464024203311057,
+      "lost": []
+     },
+     "nvenc_lowlatency": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "cosmos_dev_04320": -7.381121157104797,
+       "cosmos_dev_10080": -5.517338439861453
+      },
+      "old": {
+       "cosmos_dev_04320": -4.606289149257625,
+       "cosmos_dev_10080": -3.7038850966366166
+      },
+      "mean": {
+       "new": -6.449229798483125,
+       "old": -4.155087122947121
+      },
+      "points_better": 2.294142675536004,
+      "lost": []
+     },
+     "qsv_lowdelay": {
+      "passed": true,
+      "complete": true,
+      "new": {
+       "cosmos_dev_04320": -9.455222100147854,
+       "cosmos_dev_10080": -6.5734346617432715
+      },
+      "old": {
+       "cosmos_dev_04320": -6.2009904136056,
+       "cosmos_dev_10080": -4.407994415497329
+      },
+      "mean": {
+       "new": -8.014328380945562,
+       "old": -5.304492414551465
+      },
+      "points_better": 2.709835966394097,
+      "lost": []
+     }
+    }
+   }
+  }
+ }
+}

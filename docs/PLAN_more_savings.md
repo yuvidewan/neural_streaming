@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; its checks before shipping: last section). Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; four of its five checks before shipping passed, VMAF NEG missed its limit by 0.016 points, so light v2 stays the default until the user decides: last section). Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -624,3 +624,37 @@ If mark 1 is missed for one kind of content only, light_fix can still ship for t
 knows the source type): then the user decides with the numbers. The same if only mark 2 is missed. A Chrome run with the page
 hidden or without a report is not a result and is run again; any other result counts. 480p is not measured for screen and
 animation. Code: `scripts/hybrid_new_filter.py --filter light_fix`; results in `outputs/p21_more_savings/light_fix`.
+
+### Result (2026-12-28, 18:26): FOUR OF FIVE MARKS PASSED, VMAF NEG MISSED
+
+| Mark | Result |
+|---|---|
+| 1 screen and animation | **Passed**, both kinds, all five bases (table below); no clip loses. |
+| 2 VMAF NEG | **MISSED.** Mean of the four camera videos at 720p −3.70% (light v2) → −3.38% (light_fix): 0.316 points worse, the limit was 0.3. |
+| 3 exact | **Passed.** 0 of 4,992 frames differ on the RTX and 0 on the Intel chip, and the two chips agree on every frame. In the player, on both chips: the version-11 stream started in the middle (120 frames, 118 corrected) and step 2b's version-2 stream (120 frames, 96 corrected), 0 differ. |
+| 4 speed | **Passed.** 720p30 on the Intel chip: 1,820 frames, 0 late, 0 unfiltered, 1,455 corrected. |
+| 5 live sender | **Passed.** 9,000 frames at 720p30 beside the fixed load: median 0.15 s, longest 0.21 s (bar 2 s). |
+
+Mark 1, mean BD-rate (PSNR), light v2 → light_fix:
+
+| Base | Screen, 4 clips | Animation, 2 clips |
+|---|---|---|
+| x264 low-delay | −2.86 → −3.03% | −5.54 → −7.75% |
+| x264 default | −3.15 → −3.36% | −6.27 → −8.42% |
+| x264 veryfast low-delay | −2.48 → −2.89% | −6.11 → −7.86% |
+| NVENC low-latency | −1.65 → −2.09% | −4.16 → −6.45% |
+| QSV low-delay | −3.99 → −4.46% | −5.30 → −8.01% |
+
+25 of the 30 results are better. The other five are the terminal clip, worse on every base by 0.17 to 0.55 points, but still a gain
+over the plain encoder. The weak spot of the held-out crops (screen) does not show in the means.
+
+VMAF NEG per video, light v2 → light_fix: CityAlley −4.25 → −4.52%, FlowerKids −1.36 → −1.28%, RaceNight −2.73 → −2.43%, SunBath −6.44 →
+−5.29%. PSNR on the same streams: −3.34 → −3.98%.
+
+**Where the miss comes from (looked at after the result, so it explains and does not change it).** Over the seven better quality settings
+(CRF 20 to 32) light_fix is also ahead on VMAF NEG, −2.10 → −2.64%, and higher at 23 of 28 points. Over the seven worst
+(CRF 32 to 44; the plain encoder scores 70 to 80 at CRF 32 and 21 to 39 at CRF 44) it is behind, −4.45 → −3.74%, and higher at only 7 of the 24 points above
+CRF 32. SunBath gives most of the miss.
+
+By the rule fixed before the run the user decides, because only mark 2 is missed. Until then light v2 stays the default for 720 lines or
+less. The mark stays missed whatever is decided. All 235 hybrid tests pass on this machine, the graphics card's included.

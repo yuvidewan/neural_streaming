@@ -1,0 +1,29 @@
+{
+ "stream": "C:\\hybrid_scratch\\web\\s2b_light.ts",
+ "gpu": {
+  "vendor": "intel",
+  "architecture": "gen-12lp"
+ },
+ "decoder": {
+  "rule": "fixed",
+  "hw": "prefer-software"
+ },
+ "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "frames_browser": 120,
+ "frames_reference": 120,
+ "mismatches": {
+  "in": 0,
+  "shown": 0,
+  "out": 0,
+  "version": 0,
+  "level": 0,
+  "correction": 0,
+  "message": 0,
+  "crc_ok": 0
+ },
+ "filtered": 101,
+ "corrected": 96,
+ "plain": 19,
+ "crc_mismatch_frames": 0,
+ "exact": true
+}
