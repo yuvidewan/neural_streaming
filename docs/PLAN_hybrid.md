@@ -2425,8 +2425,9 @@ pre-filter at the sender. The baseline arm is fixed with the final test's arms i
 
 ## Amendment 1c, part 1 (2026-12-29): the real screen recordings and the game clips of the final test
 
-**Status: PROPOSED, waiting for the user's yes. Nothing is downloaded.** Only the listing pages, the licence texts, each file's first line
-(size, frame rate, pixel format) and one 6-byte read per large game file were fetched. No picture has been seen.
+**Status: approved by the user on 2026-12-29 ("Yes, download them"); the download runs with `scripts/fetch_final_clips.py`, whose docstring fixes the
+overlap rule.** When this list was made, only the listing pages, the licence texts, each file's first line
+(size, frame rate, pixel format) and one 6-byte read per large game file had been fetched. No picture has been seen.
 
 **Source.** The test set that the Alliance for Open Media uses to develop AV1 and AV2 (`media.xiph.org/video/aomctc/test_set/`), and the ten game
 recordings by Twitch in Xiph's derf collection (`media.xiph.org/video/derf/twitch/y4m/`). It replaces the HEVC screen-content sequences as
