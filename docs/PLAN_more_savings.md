@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (waits for the user's yes and its own checks). Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; its checks before shipping: last section). Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -603,3 +603,24 @@ Changed with it: the live sender's camera default above 720 lines (`SHIPPED` in 
 `scripts/hybrid_savings.py` stays at the filters steps 1 and 2a measured, so that their results can be made again; gate S4
 has to name trial C. All 225 hybrid tests pass on this machine, the graphics card's included, and a live run without a named
 filter sends version 10 for camera and version 8 for screen, 0 checksum mismatches.
+
+## The new light filter into the project: pass marks, fixed before any of its checks (2026-12-28, 16:56)
+
+The user said "Yes, build it in" on 2026-12-28. light_fix is built in as message version 11 (`web/hybrid/model_light_fix`). The
+default for 720 lines or less stays light v2 until all five marks are met; light v2 stays in the player for older streams in any case.
+
+1. **Screen and animation.** The four screen development clips at 1280×720 and the two animation clips at 1280×536, scaled from the
+   development clips with the ladder's downscale; all five bases, 13 points each; both filters with the sender as it ships; BD-rate
+   against the same encoder without a filter. On every base and for each of the two kinds of content, light_fix's mean may be at
+   most 0.3 points worse than light v2's (the limit of step 2a), and no clip that gains with light v2 may lose with light_fix.
+2. **VMAF NEG** on the four camera videos at 720p (x264 default with its visual tuning): light_fix's mean at most 0.3 points worse.
+3. **Exact:** no frame differs from the 64-bit reference, on the RTX and on the Intel chip: the 52 development points at 720p at
+   every level (4,992 frames), a stream from the live sender with version 11 and corrections, started in the middle, with at
+   least half of its frames corrected, and step 2b's light stream with version 2.
+4. **Speed:** 60 s of 720p30 with corrections in the player on the Intel chip (R7), less than 1% of the frames late or unfiltered.
+5. **Live sender:** gate H6's test at 720p30: 9,000 frames beside the fixed load, each out in under 2 s.
+
+If mark 1 is missed for one kind of content only, light_fix can still ship for the others and light v2 stay for that one (the sender
+knows the source type): then the user decides with the numbers. The same if only mark 2 is missed. A Chrome run with the page
+hidden or without a report is not a result and is run again; any other result counts. 480p is not measured for screen and
+animation. Code: `scripts/hybrid_new_filter.py --filter light_fix`; results in `outputs/p21_more_savings/light_fix`.
