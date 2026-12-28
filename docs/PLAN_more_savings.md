@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44 and is 1.18 points better than light v2 on x264 low-delay and 1.10 on x264 default (2026-12-28; three bases to go, paused by the user at 02:40). Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; its checks before shipping are queued, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (waits for the user's yes and its own checks). Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -548,6 +548,22 @@ low-delay without a filter, the sender as it ships now:
 **x264 default (2026-12-28, 02:09): 1.10 points better.** Mean of the eight −3.38 → **−4.47%**, all eight better, by 0.40 to
 1.98 points. The user paused the queue at 02:40 during the level map of x264 veryfast low-delay, which starts again from its beginning
 (31 min lost). Left: x264 veryfast low-delay, NVENC and QSV (about 3 h 40 min), then trial C's checks (about 1 h 45 min).
+
+**The light filter, final verdict (2026-12-28, 14:45): BETTER ON ALL FIVE BASES, SO BY THE RULE IT REPLACES light v2.** Mean of the
+eight results (four camera videos at 720p and 480p), restarted at 11:22 on Dec 28:
+
+| Base | light v2 | light_fix | Points better | Per video | Its weakest video |
+|---|---|---|---|---|---|
+| x264 low-delay | −3.12% | −4.30% | 1.18 | 0.45 to 2.24 | −2.07% |
+| x264 default | −3.38% | −4.47% | 1.10 | 0.40 to 1.98 | −2.17% |
+| x264 veryfast low-delay | −3.71% | −4.88% | 1.16 | 0.46 to 1.86 | −2.95% |
+| NVENC low-latency | −2.15% | −3.50% | 1.35 | 0.46 to 3.39 | −1.44% |
+| QSV low-delay | −2.39% | −3.94% | 1.55 | 0.63 to 3.83 | −2.06% |
+
+All 40 results are better, the smallest by 0.40 points. This does not show how it does on screen and animation at 720 lines
+or less (weak spot above), nor VMAF NEG; the four videos are development videos of a few seconds. Before it ships: the user's yes,
+pass marks fixed first for screen and animation at 720p, exactness on both chips and 720p30 on the Intel chip, then its place
+in the player and the sender (message version 11; light v2 stays for old streams).
 
 ## Trial C into the project: pass marks, fixed before any of its checks (2026-12-27, 16:36)
 

@@ -4,10 +4,30 @@
   "x264_lowdelay": {
    "candidate": -4.299016799373162,
    "light": -3.1199058942943845
+  },
+  "x264_default": {
+   "candidate": -4.47427821962867,
+   "light": -3.3770278899742863
+  },
+  "x264_veryfast_lowdelay": {
+   "candidate": -4.875623471181486,
+   "light": -3.712856464952259
+  },
+  "nvenc_lowlatency": {
+   "candidate": -3.503798973016588,
+   "light": -2.149014476029197
+  },
+  "qsv_lowdelay": {
+   "candidate": -3.944405941507155,
+   "light": -2.3944405750350866
   }
  },
  "points_better": {
-  "x264_lowdelay": 1.1791109050787778
+  "x264_lowdelay": 1.1791109050787778,
+  "x264_default": 1.0972503296543836,
+  "x264_veryfast_lowdelay": 1.162767006229227,
+  "nvenc_lowlatency": 1.3547844969873908,
+  "qsv_lowdelay": 1.5499653664720685
  },
  "per_video": {
   "x264_lowdelay": {
@@ -31,9 +51,97 @@
     "480p/RaceNight": -3.0091271953168297,
     "480p/SunBath": -3.990949099913166
    }
+  },
+  "x264_default": {
+   "candidate": {
+    "720p/CityAlley": -3.4627947564406014,
+    "720p/FlowerKids": -3.337914280051979,
+    "720p/RaceNight": -5.7244389041572585,
+    "720p/SunBath": -7.727068514243484,
+    "480p/CityAlley": -2.218659173865456,
+    "480p/FlowerKids": -2.1742842241862292,
+    "480p/RaceNight": -4.419740679695439,
+    "480p/SunBath": -6.729325224388916
+   },
+   "light": {
+    "720p/CityAlley": -2.244252935696578,
+    "720p/FlowerKids": -2.6848461773645305,
+    "720p/RaceNight": -4.727546916166059,
+    "720p/SunBath": -5.798822323664565,
+    "480p/CityAlley": -1.3703822090409545,
+    "480p/FlowerKids": -1.7730578643496808,
+    "480p/RaceNight": -3.6681491235088792,
+    "480p/SunBath": -4.749165570003044
+   }
+  },
+  "x264_veryfast_lowdelay": {
+   "candidate": {
+    "720p/CityAlley": -4.106721457157136,
+    "720p/FlowerKids": -3.904195382871678,
+    "720p/RaceNight": -7.027755997831808,
+    "720p/SunBath": -6.83644572329265,
+    "480p/CityAlley": -3.0314721077690066,
+    "480p/FlowerKids": -2.9450550019915256,
+    "480p/RaceNight": -5.27397174115003,
+    "480p/SunBath": -5.8793703573880585
+   },
+   "light": {
+    "720p/CityAlley": -2.8260531501114627,
+    "720p/FlowerKids": -3.150485486650245,
+    "720p/RaceNight": -5.830453715811556,
+    "720p/SunBath": -5.0412378302905125,
+    "480p/CityAlley": -1.9619842816453792,
+    "480p/FlowerKids": -2.4884080774096318,
+    "480p/RaceNight": -4.38291087103353,
+    "480p/SunBath": -4.021318306665755
+   }
+  },
+  "nvenc_lowlatency": {
+   "candidate": {
+    "720p/CityAlley": -3.145813500322381,
+    "720p/FlowerKids": -2.0670861003304286,
+    "720p/RaceNight": -3.6878713107456607,
+    "720p/SunBath": -6.979750503722704,
+    "480p/CityAlley": -2.71096127487942,
+    "480p/FlowerKids": -1.4447823709547558,
+    "480p/RaceNight": -2.693015875754934,
+    "480p/SunBath": -5.301110847422419
+   },
+   "light": {
+    "720p/CityAlley": -2.0685106315657897,
+    "720p/FlowerKids": -1.3760485372205422,
+    "720p/RaceNight": -2.779235027752114,
+    "720p/SunBath": -3.5848162994036703,
+    "480p/CityAlley": -1.7921244969431038,
+    "480p/FlowerKids": -0.9862472909712094,
+    "480p/RaceNight": -1.9987124521676503,
+    "480p/SunBath": -2.606421072209497
+   }
+  },
+  "qsv_lowdelay": {
+   "candidate": {
+    "720p/CityAlley": -3.2249465437107827,
+    "720p/FlowerKids": -2.8501881653869576,
+    "720p/RaceNight": -3.7886712201650963,
+    "720p/SunBath": -8.283465107567567,
+    "480p/CityAlley": -2.6680959059817377,
+    "480p/FlowerKids": -2.0581014831964617,
+    "480p/RaceNight": -2.4758211371736283,
+    "480p/SunBath": -6.205957968875008
+   },
+   "light": {
+    "720p/CityAlley": -2.029827209552648,
+    "720p/FlowerKids": -1.9146914003024151,
+    "720p/RaceNight": -2.738282967302663,
+    "720p/SunBath": -4.453389382065698,
+    "480p/CityAlley": -1.7132576347181905,
+    "480p/FlowerKids": -1.4320905363910619,
+    "480p/RaceNight": -1.750951780148291,
+    "480p/SunBath": -3.1230336897997257
+   }
   }
  },
- "complete": false,
+ "complete": true,
  "can_replace": true,
- "replaces": false
+ "replaces": true
 }
