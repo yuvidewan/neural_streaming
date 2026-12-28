@@ -2,7 +2,7 @@
 
 **Status: the user approved steps 1 and 2a on 2026-12-24 ("Yes, start"). Both PASSED the same day (last
 section but one). Step 2b: approved by the user the same evening ("Yes, start 2b"); PASSED the same night, all five marks. Step 3: approved
-("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; four of its five checks before shipping passed, VMAF NEG missed its limit by 0.016 points, so light v2 stays the default until the user decides: last section). Step 4 has not started and waits for the user's approval.**
+("Start step 3"), started at 22:40 the same evening, paused by the user on 2026-12-27 from 00:43 to 12:56, running: trials A and B missed their bars, C passed its held-out bar on 2026-12-26, is 0.58 points better than pilot_fix on camera with x264 low-delay and better on the other four bases too, so by the rule it can replace pilot_fix (user's yes on 2026-12-27; all four checks passed, and it ships as the camera filter since 2026-12-28, last section); the light filter's run started on 2026-12-27 at 14:44 and ended on 2026-12-28 at 14:45: light_fix is better than light v2 on all five bases (1.10 to 1.55 points, 40 of 40 results), so by the rule it can replace light v2 (user's yes on 2026-12-28; four of its five checks before shipping passed, VMAF NEG missed its limit by 0.016 points; the user decided on 2026-12-29 to use it for everything of 720 lines or less, and it ships since then: last section). Step 3 is finished. Step 4 has not started and waits for the user's approval.**
 
 ## Why
 
@@ -658,3 +658,15 @@ CRF 32. SunBath gives most of the miss.
 
 By the rule fixed before the run the user decides, because only mark 2 is missed. Until then light v2 stays the default for 720 lines or
 less. The mark stays missed whatever is decided. All 235 hybrid tests pass on this machine, the graphics card's included.
+
+### Decision (2026-12-29): light_fix SHIPS FOR EVERY SOURCE OF 720 LINES OR LESS
+
+Asked with the numbers above whether light_fix should serve all videos of 720 lines or less or only screen and animation, the user chose
+"All of them". Mark 2 stays missed: a text about light_fix has to say that on camera at 720p it saves 3.38% by VMAF NEG where light
+v2 saved 3.70%, next to its better PSNR numbers.
+
+Changed with it: `SMALL` in `scripts/hybrid_live.py`, the player's list (version 2 stays for older streams) and the list of released
+files in `tests/test_hybrid_shipped.py`; `scripts/hybrid_s2b.py` names light v2, which its streams were made with. `SHIPPED` in
+`scripts/hybrid_savings.py` stays at the filters steps 1 and 2a measured; gate S4 has to name trial C and light_fix. All 236 hybrid
+tests pass, the graphics card's included. Live runs without a named filter send version 11 for camera and screen at 720 lines and for animation at 536,
+and version 10 for camera at 1080 lines, 0 checksum mismatches in 120 frames each.

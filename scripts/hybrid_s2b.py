@@ -46,9 +46,9 @@ def run(*args) -> None:
 def cmd_streams(_args) -> int:
     import hybrid_plain_runs as runs
     from nvc.hybrid import sei  # noqa: F401
-    small = ["--width", 1280, "--height", 720, "--sources", *runs.CAMERA]
+    small = ["--width", 1280, "--height", 720, "--model", "light", "--sources", *runs.CAMERA]    # the shipped filters of that day
     live = ["scripts/hybrid_live.py", "run", "--name", "s2b_stream", "--unpaced", "--report", WEB / "s2b_stream.json"]
-    camera = ["--model", "pilot_fix"]                            # the shipped camera filter of that day
+    camera = ["--model", "pilot_fix"]
     run("scripts/hybrid_savings.py", "stream", "--set", "screen", "--base", "x264_default", "--video", "slides", "--value", 38, "--out", WEB / "s2b_screen.264")
     run(*live, "--seconds", 6, "--value", 3000, "--stream", WEB / "s2b_camera.264", *camera)
     run(*live, "--seconds", 4, "--value", 1500, "--stream", WEB / "s2b_light.264", *small)

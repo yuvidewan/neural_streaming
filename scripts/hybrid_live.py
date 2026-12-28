@@ -8,7 +8,7 @@ choice and SEI insertion, for 5 minutes, while a fixed load uses about half of t
 
 `run` sends the four 1080p camera development videos, played back to back in a loop at
 30 frames/s, through `nvc.hybrid.live` with the filter shipped for that content (`--content`,
-SHIPPED below; 720 lines or less use light v2) or the one named with
+SHIPPED below; 720 lines or less use SMALL) or the one named with
 `--model`, and its NVENC QP-to-level map, writes the stream to C:/hybrid_scratch/h6 and a
 report (every frame's timing, level and size, and what a player sees: decoded frames, SEI
 messages, CRC checks) to outputs/p20_hybrid_phase3/<name>.json (h6, h6_unpaced; the load's
@@ -56,8 +56,8 @@ SOURCES = [Path(f"C:/pilot_scratch/dev/{v}_1920x1080_50fps_96f.yuv")
 MODELS = {"s3_c": ("C:/hybrid_scratch/s3_c/int_tables.npz", 10),         # trial C of docs/PLAN_more_savings.md, step 3
           "pilot_fix": ("C:/hybrid_scratch/h2_fix/int_tables.npz", 9),    # shipped until 2026-12-28
           "full_fix": ("C:/hybrid_scratch/v2_full_fix/int_tables.npz", 8),
-          "light_fix": ("C:/hybrid_scratch/v2_light_fix/int_tables.npz", 11),    # not shipped yet: docs/PLAN_more_savings.md, last section
-          "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2),
+          "light_fix": ("C:/hybrid_scratch/v2_light_fix/int_tables.npz", 11),
+          "light": ("C:/hybrid_scratch/v2_light/int_tables.npz", 2),      # light v2, shipped until 2026-12-29
           "pilot": ("C:/hybrid_scratch/h2_int/int_tables.npz", 6),        # shipped until 2026-12-23
           "full": ("C:/hybrid_scratch/v2_full/int_tables.npz", 1)}        # shipped until 2026-12-23
 WEB_MODELS = {"s3_c": "model_s3_c", "pilot_fix": "model_pilot_fix", "full_fix": "model_full_fix",
@@ -67,7 +67,9 @@ WEB_MODELS = {"s3_c": "model_s3_c", "pilot_fix": "model_pilot_fix", "full_fix": 
 # 2026-12-23: full_fix for full v2, and of 2026-12-27: trial C for pilot_fix, once its four checks
 # had passed, 2026-12-28)
 SHIPPED = {"camera": "s3_c", "screen": "full_fix", "animation": "full_fix"}
-SMALL = "light"                                                           # every source of 720 lines or less
+# every source of 720 lines or less: light_fix for light v2, decision of 2026-12-29, with four of its five checks
+# passed and VMAF NEG missed by 0.016 points (docs/PLAN_more_savings.md, last section)
+SMALL = "light_fix"
 MAP_BASE = {"nvenc_cbr": "nvenc_lowlatency", "nvenc_lowlatency": "nvenc_lowlatency"}
 LATENCY_BAR_S = 2.0
 FPS = 30.0

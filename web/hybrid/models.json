@@ -3,7 +3,7 @@
  "versions": {
   "11": {
    "folder": "model_light_fix",
-   "name": "light_fix (720 lines or less, in place of light v2 once its checks pass)",
+   "name": "light_fix (720 lines or less)",
    "sha256": "9bf925d64c5c9e2a25c5efed9a0db690598793a3c2c17aa2024204275da758b6",
    "channels": 32,
    "units": [156, 91, 1594, 157, 5662, 1129, 94, 75, 159, 166, 429, 176, 4064, 1505, 706, 1886, 130, 904, 1676, 8192, 88, 502, 478, 2516, 83, 616, 113, 105, 757, 112, 134, 142, 1024]
@@ -31,7 +31,7 @@
   },
   "2": {
    "folder": "model_light",
-   "name": "light v2 (720 lines or less)",
+   "name": "light v2 (720 lines or less until 2026-12-29)",
    "sha256": "f2c5249cbf8d617ce1eff9cb5b1fc71b3a83d5614da5bf32bc4d877c103b4e5e",
    "channels": 32,
    "units": [909, 582, 8192, 7787, 4995, 5025, 1536, 929, 629, 665, 4353, 8192, 1286, 559, 5182, 8192, 8192, 717, 4618, 2020, 552, 8192, 6252, 8192, 6087, 785, 4622, 497, 697, 610, 719, 3006, 1024]

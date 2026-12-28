@@ -25,7 +25,7 @@ on them: pilot_fix, the pilot fine-tuned with the calibration fix (decision of 2
 full_fix, full v2 trained again with it (decision of 2026-12-22). Both passed and are shipped
 since 2026-12-23 in place of the pilot and full v2; s3_c, trial C of docs/PLAN_more_savings.md, was
 checked by scripts/hybrid_new_filter.py and ships since 2026-12-28 in place of pilot_fix; light_fix, light v2
-trained again, is checked there too (decision of 2026-12-28); the kept models' verdict of 2026-12-17 and
+trained again, was checked there too and ships since 2026-12-29 in place of light v2; the kept models' verdict of 2026-12-17 and
 its names stay as they were.
 """
 
