@@ -129,15 +129,11 @@ def cmd_cut(args) -> int:
 # --------------------------------------------------------------------------------------------
 
 
-class Point:
-    """One plain stream, read, parsed and decoded (in a second thread, while the GPU scores)."""
+class Coded:
+    """One plain stream and its decoded frames, with all that the sender's rules need to know about them."""
 
-    def __init__(self, set_name, v, base, anchor) -> None:
-        path = e.stream_path(set_name, v.name, base, anchor["value"])
-        self.value, self.stream = anchor["value"], path.read_bytes()
-        decoded = fair.decode_stream(path)
-        if hashlib.sha256(decoded.tobytes()).hexdigest() != anchor["decoded_sha256"]:
-            raise RuntimeError(f"{path} does not decode to the anchor's frames")
+    def __init__(self, value, stream: bytes, decoded: np.ndarray, v) -> None:
+        self.value, self.stream = value, stream
         self.dec = fair.split_planes(decoded, v.width, v.height)
         self.pics = h264.parse_stream(self.stream)
         flat = decoded.reshape(v.frames, -1)
@@ -145,7 +141,7 @@ class Point:
         splitter = sei.AccessUnitSplitter()
         self.sizes = [len(au) for au in [*splitter.feed(self.stream), *splitter.flush()]]
         if not len(self.sizes) == len(self.pics) == v.frames:
-            raise RuntimeError(f"{path}: {len(self.sizes)} access units, {len(self.pics)} pictures")
+            raise RuntimeError(f"{v.name} {value}: {len(self.sizes)} access units, {len(self.pics)} pictures, {v.frames} frames")
         self.order = sorted(range(v.frames), key=lambda f: self.pics[f].decode_index)
         seen, self.idr = set(), set()
         for f in self.order:
@@ -153,6 +149,17 @@ class Point:
             if p.slice_type == "I" and p.idr_period not in seen:
                 self.idr.add(f)
             seen.add(p.idr_period)
+
+
+class Point(Coded):
+    """One of the development sets' streams, read and decoded (in a second thread, while the GPU scores)."""
+
+    def __init__(self, set_name, v, base, anchor) -> None:
+        path = e.stream_path(set_name, v.name, base, anchor["value"])
+        decoded = fair.decode_stream(path)
+        if hashlib.sha256(decoded.tobytes()).hexdigest() != anchor["decoded_sha256"]:
+            raise RuntimeError(f"{path} does not decode to the anchor's frames")
+        super().__init__(anchor["value"], path.read_bytes(), decoded, v)
 
 
 def psnr_rows(planes, src) -> torch.Tensor:
@@ -165,20 +172,24 @@ def psnr_rows(planes, src) -> torch.Tensor:
 
 
 @torch.no_grad()
-def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, keep: bool, repeat: bool = True):
-    dev, size = sf.device, (v.height, v.width)
+def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Coded, keep: bool, repeat: bool = True, measure=None, only_corrected: bool = False):
+    """`keep`: VMAF NEG of the last two arms. `measure`: a function of the corrected arm's pictures (one flat 4:2:0
+    row per frame) that returns more results for it. `only_corrected`: leave the other two arms out (the final test);
+    the corrected arm's numbers do not depend on them."""
+    dev, size, arms = sf.device, (v.height, v.width), ARMS[2:] if only_corrected else ARMS
     sticky, rules, layer, messages = sender.StickyLevel(), co.SenderRules(version, units, v.fps, repeat), None, []
-    side = dict.fromkeys(ARMS, 0)
-    psnr = {a: np.zeros((v.frames, 3)) for a in (*ARMS, "off")}
-    state = {a: [0] * v.frames for a in ARMS}
-    sent, last, before, outs = [], None, None, {a: [None] * v.frames for a in ARMS[1:]} if keep else None
+    side = dict.fromkeys(arms, 0)
+    psnr = {a: np.zeros((v.frames, 3)) for a in (*arms, "off")}
+    state = {a: [0] * v.frames for a in arms}
+    sent, last, before = [], None, None
+    outs = {a: np.empty((v.frames, v.frame_bytes), np.uint8) for a in arms if a == "corrected" and measure or a != "today" and keep}
     for f in pt.order:
         s8, d8 = e.plane_tensors(src, f, dev), e.plane_tensors(pt.dec, f, dev)
         s, d = [x.float() for x in s8], [x.float() for x in d8]
         free, crc, nbytes = f in pt.idr, pt.crc[f], pt.sizes[pt.pics[f].decode_index]
         tried = sender.candidates(sender.predicted_level(table, pt.pics[f].qp))
         mine = rules.levels(tried)
-        both = sorted({*sticky.levels(tried), *mine})
+        both = mine if only_corrected else sorted({*sticky.levels(tried), *mine})
         h, planes = sf.body(*d8, both)
         out, exact = sf.tail(h, planes)
         pic = sf.shuffled(out, *size)
@@ -187,17 +198,18 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
         points = {lv: sender.weighted(r) for lv, r in base.items()}
         psnr["off"][f] = rows[-1]
 
-        level = sender.pick({lv: points[lv] for lv in (*tried, OFF)})
-        if free or level != last:
-            side["today"] += len(sei.sei_nal(version, level, crc))
-        last = level
-        psnr["today"][f], state["today"][f] = base[level], level
+        if not only_corrected:
+            level = sender.pick({lv: points[lv] for lv in (*tried, OFF)})
+            if free or level != last:
+                side["today"] += len(sei.sei_nal(version, level, crc))
+            last = level
+            psnr["today"][f], state["today"][f] = base[level], level
 
-        old = sticky.last
-        level = sticky.choose({lv: points[lv] for lv in (*sticky.levels(tried), OFF)}, free, nbytes)
-        if free or level != old:
-            side["sticky"] += len(sei.sei_nal(version, level, crc))
-        psnr["sticky"][f], state["sticky"][f] = base[level], level
+            old = sticky.last
+            level = sticky.choose({lv: points[lv] for lv in (*sticky.levels(tried), OFF)}, free, nbytes)
+            if free or level != old:
+                side["sticky"] += len(sei.sei_nal(version, level, crc))
+            psnr["sticky"][f], state["sticky"][f] = base[level], level
 
         # the corrected arm: may a correction from past frames go out with this one?
         y = d[0][..., ::4, ::4]
@@ -230,10 +242,11 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
         messages.append(message)
         used = level != OFF and bool(level & co.CORRECTED)
         psnr["corrected"][f], state["corrected"][f] = (extra if used else base)[level], level
-        if keep:
-            def picture(planes_, i):
-                return np.concatenate([p[i, 0].byte().cpu().numpy().ravel() for p in planes_])
+        def picture(planes_, i):
+            return np.concatenate([p[i, 0].byte().cpu().numpy().ravel() for p in planes_])
+        if "sticky" in outs:
             outs["sticky"][f] = picture(d, 0) if state["sticky"][f] == OFF else picture(pic, both.index(state["sticky"][f]))
+        if "corrected" in outs:
             outs["corrected"][f] = (picture(d, 0) if level == OFF else
                                     picture(pics, mine.index(level & 15)) if used else picture(pic, both.index(level)))
 
@@ -244,13 +257,18 @@ def score_point(sf: SplitFilter, version: int, table, units, v, src, pt: Point, 
                   r.square().sum(1, dtype=torch.float64).cpu().numpy(), a.shape[1])
 
     pixels, result = v.width * v.height * v.frames, {"value": pt.value, "bytes": len(pt.stream), "sent": sent, "messages": messages}
-    for a in ARMS:
+    for a in arms:
         y, u, w = psnr[a].mean(0)
         result[a] = {"side_bytes": side[a], "bpp": (len(pt.stream) + side[a]) * 8 / pixels, "psnr_y": y, "psnr_u": u,
                      "psnr_v": w, "psnr_yuv": fair.psnr_yuv(y, u, w), "state": state[a],
                      "frame_psnr": [round(float(x), 4) for x in psnr[a] @ np.array([6, 1, 1]) / 8]}
         if keep and a != "today":
-            result[a]["vmaf_neg"] = e.vmaf_neg(v.path, np.concatenate(outs[a]), v)
+            result[a]["vmaf_neg"] = e.vmaf_neg(v.path, outs[a], v)
+    y, u, w = psnr["off"].mean(0)
+    result["off"] = {"bpp": len(pt.stream) * 8 / pixels, "psnr_y": y, "psnr_u": u, "psnr_v": w, "psnr_yuv": fair.psnr_yuv(y, u, w),
+                     "frame_psnr": [round(float(x), 4) for x in psnr["off"] @ np.array([6, 1, 1]) / 8]}
+    if measure:
+        result["corrected"] |= measure(outs["corrected"])
     return result
 
 

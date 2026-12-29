@@ -22,6 +22,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from nvc.hybrid.h264 import start_codes
+
 UUID = bytes.fromhex("3280876646994a86a3477cb10812ce53")
 OFF = 15
 START = b"\x00\x00\x00\x01"
@@ -177,13 +179,7 @@ def nal_type(nal: bytes) -> int:
 
 def split_nals(au: bytes) -> list[bytes]:
     """NAL units of an Annex B byte string (start codes and trailing zeros removed; none is empty)."""
-    starts, i, n = [], 0, len(au)
-    while i < n - 2:
-        if au[i] == 0 and au[i + 1] == 0 and au[i + 2] == 1:
-            starts.append(i + 3)
-            i += 3
-        else:
-            i += 1
+    starts, n = start_codes(au), len(au)
     out = []
     for k, s in enumerate(starts):
         end = starts[k + 1] - 3 if k + 1 < len(starts) else n
@@ -279,17 +275,14 @@ class AccessUnitSplitter:
         self.buf += data
         out = []
         b = self.buf
-        i = max(self.scan, 0)
-        while i + 2 < len(b):
-            if b[i] == 0 and b[i + 1] == 0 and b[i + 2] == 1:
-                if self.nal_start is not None:
-                    au = self._nal(bytes(b[self.nal_start:i]))
-                    if au is not None:
-                        out.append(au)
-                self.nal_start = i + 3
-                i += 3
-            else:
-                i += 1
+        i = b.find(b"\0\0\1", max(self.scan, 0))
+        while i >= 0:
+            if self.nal_start is not None:
+                au = self._nal(bytes(b[self.nal_start:i]))
+                if au is not None:
+                    out.append(au)
+            self.nal_start = i + 3
+            i = b.find(b"\0\0\1", i + 3)
         self.scan = max(len(b) - 2, 0)
         # drop what is no longer needed
         keep = self.nal_start if self.nal_start is not None else self.scan

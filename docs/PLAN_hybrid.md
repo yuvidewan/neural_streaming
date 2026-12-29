@@ -2660,3 +2660,30 @@ The user approved the plan above, the download and the training. While building 
 - **A limit found on the way:** by their brightness, about 45 of the 96 Sintel frames are a small title on black, or black. The rule "96 frames after the first 240"
   was fixed in the fair plan and stays; the animation group's mean is also given without this clip.
 - 45 GB of disk space are left.
+
+### The final test's program (2026-12-29, written before any video of the test was coded)
+
+`scripts/final_test.py` runs the approved arms, `scripts/final_report.py` makes the tables. 902 jobs, 16,940 points, about 43 hours by the measured speeds. It scores with the same code as gate
+S4 (`hybrid_savings.score_point`); the two older sender rules are left out because the shipped one does not depend on them. Reading
+large streams is faster now, with the same result on 7 real streams and 4,000 random ones. It opens the test's videos only when
+`configs/final_test.json` (amendment 2) exists and every weight, program, setting and clip still has the fingerprint written there. The log shows
+progress only, and the report refuses to open while a job is missing.
+
+**Details that the plan left open, fixed now:**
+
+- **Encoder threads:** x264 and x265 always get 4 threads, because their streams depend on the number. All development streams were made that way.
+- **Added points go down to CRF 2, not 0:** x264 at CRF 0 writes a lossless format that browsers do not play. Added points count for the streaming band
+  only, never for the whole range.
+- **1/2 size of the phone clip (1078×2220):** half of 1078 is odd, so the picture is first continued to 1080 columns by repeating the last one, and cut back
+  after enlarging. The other sizes are rounded to even sides.
+- **The filter for a smaller size follows the frozen rule by height:** light_fix at 720 lines or less. The phone clip still has 1480 and 1110 lines at 2/3
+  and 1/2, so it keeps full_fix there. The sentence "light_fix on the smaller sizes" above is right for all other clips.
+- **MS-SSIM** is measured on luma by FFmpeg's libvmaf, averaged over the frames and turned into dB as −10·log10(1 − mean).
+- **Constant bitrate:** the four targets are scaled with the frame rate, not with the picture size. The bitrate error counts the messages.
+- **The report lists by name** every clip that loses, every clip whose streaming band is narrower than 1 dB, and every clip where the two BD-rate methods differ by more
+  than 3 points.
+- **A job that fails** is written to the log and the run goes on; the test then counts as not complete until it is repaired and finished.
+
+**Tried so far:** 16 tests and one rehearsal of all kinds of jobs, on small generated clips on the processor. **Not tried yet:** the graphics card. That waits for
+the training and then starts by itself (`outputs/p22_final_test/run_trial.sh`): development videos must give gate S4's stored numbers again, then the other kinds of
+jobs, then full-size generated clips with 1078×2220, 15, 23.976 and 29.97 frames/s. The browser check of the odd-sized stream follows.

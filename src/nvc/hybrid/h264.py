@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SLICE_TYPES = {0: "P", 1: "B", 2: "I", 3: "SP", 4: "SI"}
+HEADER_BYTES = 4096            # far more than a slice header can take; the rest of a slice is not read
 HIGH_PROFILES = {100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135}
 
 
@@ -43,17 +44,20 @@ class BitReader:
         return (k + 1) // 2 if k & 1 else -(k // 2)
 
 
+def start_codes(stream: bytes) -> list[int]:
+    """Where the NAL units begin: the positions right after each 00 00 01."""
+    starts, i = [], stream.find(b"\0\0\1")
+    while i >= 0:
+        starts.append(i + 3)
+        i = stream.find(b"\0\0\1", i + 3)
+    return starts
+
+
 def nal_units(stream: bytes) -> list[bytes]:
     """Split an Annex B byte stream into NAL units (start codes removed, emulation prevention
     bytes still in)."""
-    units, i, n = [], 0, len(stream)
-    starts = []
-    while i < n - 2:
-        if stream[i] == 0 and stream[i + 1] == 0 and stream[i + 2] == 1:
-            starts.append(i + 3)
-            i += 3
-        else:
-            i += 1
+    units, n = [], len(stream)
+    starts = start_codes(stream)
     for k, s in enumerate(starts):
         end = starts[k + 1] - 3 if k + 1 < len(starts) else n
         while end > s and stream[end - 1] == 0:            # trailing zeros / 4-byte start codes
@@ -225,7 +229,7 @@ def parse_stream(stream: bytes) -> list[Picture]:
             continue
         if kind not in (1, 5):
             continue
-        r = BitReader(rbsp(nal[1:]))
+        r = BitReader(rbsp(nal[1:1 + HEADER_BYTES]))
         first_mb = r.ue()
         slice_type = r.ue() % 5
         pps = ppss[r.ue()]
