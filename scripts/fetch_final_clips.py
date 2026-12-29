@@ -202,7 +202,7 @@ def correlation(a, b) -> float:
     return float(a @ b) / d if d else 0.0
 
 
-def cmd_overlap() -> int:
+def cmd_overlap(listed: str = "clips.json", result_file: str = "overlap.json") -> int:
     import re
 
     import numpy as np
@@ -211,7 +211,7 @@ def cmd_overlap() -> int:
     sys.path.insert(0, str(ROOT / "outputs" / "p12_audit2"))
     from c1_leakage import phash
 
-    info = json.loads((OUT / "clips.json").read_text(encoding="utf-8"))["clips"]
+    info = json.loads((OUT / listed).read_text(encoding="utf-8"))["clips"]
     test = []                                                   # (clip, frame, how to read it)
     for name, c in info.items():
         path = CLIPS / c["group"] / c["file"]
@@ -254,7 +254,7 @@ def cmd_overlap() -> int:
         result[n]["vimeo_frames_of_clip"] = int(hit[names == n].sum())
     drop = [n for n, r in result.items() if r["matches"]]
     ask = [n for n, r in result.items() if r["candidates_vimeo"] and n not in drop]
-    (OUT / "overlap.json").write_text(json.dumps({"rule": "docstring of scripts/fetch_final_clips.py", "test_frames": len(t), "frames_here": len(k), "vimeo_frames": sum(map(len, vimeo)),
+    (OUT / result_file).write_text(json.dumps({"rule": "docstring of scripts/fetch_final_clips.py", "test_frames": len(t), "frames_here": len(k), "vimeo_frames": sum(map(len, vimeo)),
                                                   "drop": drop, "for_the_user": ask, "clips": result}, indent=1) + "\n", encoding="utf-8", newline="\n")
     for n, r in result.items():
         print(f"{n:26} on this laptop: nearest {r['nearest_bits']:2} bits, {r['candidates_here']} candidates, {len(r['matches'])} matches   "

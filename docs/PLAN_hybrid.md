@@ -2629,3 +2629,20 @@ frames in November (`outputs/p12_audit2`: 21 candidates, all different scenes).
 the project. The hybrid filters were never trained, tuned or scored on them. The 17 Xiph videos, the real screen clips and the games are new to both.
 
 **Then:** the runner, the rebuild's training, amendment 2 (SHA-256 of all weights, the exact clips and commands), and the one final run.
+
+### Addendum (2026-12-29, after the user's "Yes, and train too" and before any training or test run)
+
+The user approved the plan above, the download and the training. While building the network (`src/nvc/hybrid/rebuilt.py`,
+`scripts/hybrid_rebuilt.py`) these details were fixed:
+
+- **Enlargement for B2:** the paper enlarges bilinearly before its network, so B2 does too (the integer 2x enlargement our upscaler was measured
+  against). B1 and B3 keep Lanczos, the stronger plain choice in the paper's Table 1.
+- **B2 may leave its network out:** its curve is the best of its own points and B1's points at the same two sizes. This can only help the baseline.
+- **Cost:** 506 multiply-adds per pixel by the counting of the paper's tool, which counts an enlarging layer at its output size. Counted the way
+  our own filters are counted it is 403, against 9,072 for our camera filter (1/22). The text above says 1/18, which mixes the two ways.
+- **Training data:** the full-size network sees camera video only, the same pairs as our camera filter; the half-size network sees our upscaler's pairs
+  with their shares (70% camera, 15% screen, 15% animation). The full-size pairs with screen and animation frames were deleted earlier. On screen and animation
+  the full-size baseline is therefore a network for camera video, as the paper's own is (photographs), and this is said wherever B2 is shown there.
+- **The 4 extra hours,** if the last hour still added more than 0.005 dB on held-out crops: the same learning-rate shape once more (5e-4, a tenth of it in the last
+  hour). At most 8 hours per network. The best held-out checkpoint counts, scored every 15 minutes on total squared error with 8-bit output.
+- **Our own guesses,** because the paper does not say: ReLU after each 1x1 layer except the last, and a start at "no change".
