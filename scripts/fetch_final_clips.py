@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.request
@@ -54,6 +55,21 @@ WHOLE = {
     "WITCHER3": ("games", SYN + "WITCHER3_1920x1080_60_8bit_420.y4m", 404_352_840, 1920, 1080, 60, "cb150ab509b93a9a44080c416e00c9d7"),
 }
 PARTS = ("CSGO", "Fallout4", "GTAV", "Hearthstone", "RUST")
+
+
+# seven camera videos are stored as 4:2:2; this is their one conversion (amendment 1c, part 2), fixed before any run
+TO_420 = "scale=flags=lanczos+accurate_rnd+full_chroma_int"
+
+
+def to_420(raw: bytes, w: int, h: int) -> bytes:
+    """8-bit planar 4:2:2 frames -> 8-bit planar 4:2:0. Luma stays as it is; colour is halved in height only."""
+    if len(raw) % (2 * w * h):
+        raise ValueError(f"{len(raw)} bytes are not whole 4:2:2 frames of {w}x{h}")
+    out = subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "yuv422p", "-s", f"{w}x{h}", "-i", "-", "-vf", TO_420,
+                          "-f", "rawvideo", "-pix_fmt", "yuv420p", "-"], input=raw, capture_output=True, check=True).stdout
+    if len(out) * 4 != len(raw) * 3:
+        raise RuntimeError(f"the conversion gave {len(out)} bytes for {len(raw)}")
+    return out
 
 
 def frame_bytes(w: int, h: int) -> int:

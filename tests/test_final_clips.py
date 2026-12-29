@@ -9,6 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,3 +114,18 @@ def test_correlation_tells_the_same_picture_from_another():
 
     a = np.random.default_rng(1).normal(size=14400)
     assert fc.correlation(a, 0.5 * a + 3) > 0.999 and abs(fc.correlation(a, np.roll(a, 7))) < 0.1 and fc.correlation(a, a * 0) == 0.0
+
+
+def test_422_to_420_keeps_luma_and_puts_colour_between_the_two_rows():
+    w, h, n = 64, 96, 3
+    y = np.random.default_rng(1).integers(0, 256, (n, h, w), dtype=np.uint8)
+    down = np.broadcast_to((20 + 2 * np.arange(h))[:, None], (h, w // 2)).astype(np.uint8)       # changes from row to row
+    across = np.broadcast_to(40 + 5 * np.arange(w // 2), (h, w // 2)).astype(np.uint8)            # changes from column to column
+    out = np.frombuffer(fc.to_420(b"".join(f.tobytes() + down.tobytes() + across.tobytes() for f in y), w, h), np.uint8).reshape(n, -1)
+    for f in range(n):
+        assert (out[f, :w * h].reshape(h, w) == y[f]).all()
+        u, v = out[f, w * h:].reshape(2, h // 2, w // 2)
+        assert (u[6:-6] == (21 + 4 * np.arange(h // 2))[6:-6, None]).all()                      # the middle of rows 2k and 2k+1
+        assert (v == across[::2]).all()                                                          # nothing moves sideways
+    with pytest.raises(ValueError):
+        fc.to_420(bytes(100), w, h)

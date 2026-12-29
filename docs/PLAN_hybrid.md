@@ -2508,3 +2508,124 @@ earlier plans fixed, get their own download list with sizes.
 speed_bag, touchdown_pass, west_wind_easy). H.264 as browsers play it is 4:2:0, so they need one conversion, with a rule that is fixed before any run.
 **Before these downloads:** that rule, a licence check of the four sets, and the user's yes.
 
+
+## Amendment 1c, part 2 (2026-12-29, proposed; needs the user's yes): the arms, the published baseline, the conversion rule and the licences
+
+Written before any video of the final test is coded or looked at. The filters and the sender's rules stay as frozen in
+`configs/hybrid_frozen.json`.
+
+### 1. Licences of the original camera and animation files (read at the source on 2026-12-29)
+
+| Set | Licence text says | Use here |
+|---|---|---|
+| UVG, 7 | CC BY-NC 3.0 | yes, cite Mercat et al. 2020 |
+| MCL-JCV, 30 | free to use, copy and distribute with the copyright notice (USC, 2016) | yes, cite Wang et al. 2016 |
+| Fresh Xiph: blue_sky, pedestrian_area, riverbed, rush_hour, station2, sunflower, tractor | "No restrictions" (TU Munich) | yes |
+| Fresh Xiph: aspen, controlled_burn, red_kayak, snow_mnt, speed_bag, touchdown_pass, west_wind_easy | research purposes only, NTIA/ITS named as owner | yes, with the acknowledgement |
+| Fresh Xiph: dinner, factory, life | benchmarking, research and testing only (HDgreetings) | yes |
+| Fresh Xiph: crowd_run, ducks_take_off, in_to_tree, old_town_cross, park_joy | only for "developing, testing and presenting technology standards" (SVT) | **no** |
+| Big Buck Bunny, Elephants Dream, Sintel trailer | Creative Commons Attribution | yes, credit the Blender Foundation |
+| Sita Sings the Blues | CC0 | yes |
+
+**The five SVT videos are left out.** Part 1 left out two Tencent clips for almost the same sentence, and one rule has to hold for all sets. The fresh Xiph
+set is therefore 17 videos, not 22. This is decided by the licence alone, before any run.
+
+dinner, factory and life come from a maker of video greeting cards and may be computer-made pictures; the owner's page is gone and nobody looks at
+the clips. They stay in the camera group, where `docs/PLAN_v2_codec.md` put them, with the camera filter. The group's mean is also given without them.
+
+### 2. One conversion, for the seven 4:2:2 videos
+
+`scale=flags=lanczos+accurate_rnd+full_chroma_int` from yuv422p to yuv420p, 8-bit, with FFmpeg 9.0 (`to_420` in
+`scripts/fetch_final_clips.py`). It is the ladder's filter from the fair plan. Tested on generated pictures: luma is unchanged to the bit, colour lands
+in the middle of the two rows it replaces, and nothing moves sideways. All seven are progressive by their headers. The converted 4:2:0 file is the source
+for every arm.
+
+### 3. The arms
+
+"With the filter" means the frozen filters and the frozen sender rules, with all side bytes counted, against the same H.264 stream without them.
+
+| Arm | Rate points | With the filter | Role |
+|---|---|---|---|
+| x264 medium default, `-tune psnr` | CRF 8 to 46, step 2 | yes | headline, R1 |
+| x264 medium low-delay, `-tune psnr` | CRF 8 to 46, step 2 | yes | headline, R1 |
+| x264 veryfast low-delay, `-tune psnr` | CRF 20 to 44, step 2 | yes | reported |
+| NVENC low-latency | QP 20 to 44, step 2 | yes | reported (the live sender's encoder) |
+| Quick Sync low-delay | QP 20 to 44, step 2 | yes | reported (an encoder never used in training) |
+| x264 medium default, own visual tuning | CRF 20 to 44, step 2 | yes | VMAF NEG, VMAF and MS-SSIM on luma (R2) |
+| x265 medium default and low-delay, `-tune psnr` | CRF 8 to 46, step 2 | no | reference |
+| Size switching, see 4 | CRF 8 to 46, step 2 | no / rebuilt network / yes | the published baseline |
+| NVENC CBR | 3, 4.5, 6, 8 Mbit/s at 30 frames/s, scaled with the frame rate | yes | R11: bitrate error, and the gain |
+
+- **Two ranges.** The wins for R1 are counted over the fair plan's whole range (CRF 8 to 46) and over the streaming band. The range of gates H4
+  and S4 (20 to 44) is given beside them, so the final numbers can be compared with the development numbers. Below CRF 18 the filters were
+  never trained; the result there is open.
+- **Too narrow a range.** If a curve does not reach both ends of the streaming band on a video, points are added in steps of 2 at that end,
+  down to 0 and up to 51. This is mechanical.
+- **Cross comparisons** in the same table: the hybrid on x264 low-delay against x264 default, and both headline hybrids against both x265 arms.
+- **Ladder:** UVG (7) and MCL-JCV SRC01 to SRC10, as check B of the fair plan fixed them, at 720p, 480p and 360p, with both headline arms, light_fix, CRF 20 to 44
+  and the bitrate windows of R3.
+- **Scene cuts, long clips:** both headline arms, CRF 20 to 44.
+- **Groups:** camera (UVG, MCL-JCV and Xiph each, and together), animation, real screen, generated screen, games. Each gets its mean, median, worst clip
+  and count of wins, and a 95% interval of the mean from 10,000 bootstrap draws over its clips (seed 0).
+
+### 4. The published baseline: Hu et al., ICIP 2024 (arXiv 2407.07395)
+
+Amendment 1a made it a required baseline. **It cannot be run as published:** no code or weights were found, its streams are 10-bit H.265 and VVC, which
+is not what we send, and it has a learned network at the sender that was trained with a stand-in for the codec. What can be compared fairly on our H.264 streams is its
+receiver side and its size switching. Base: x264 medium low-delay. Every video is coded at full size, 2/3, 1/2 and 1/4 (sides rounded to even), shrunk and
+enlarged with Lanczos; for each video the best points of all sizes together form the curve, as in the paper. Quality is always measured at full size.
+
+| Curve | Sizes | What runs after decoding |
+|---|---|---|
+| B1 plain switching | all four | nothing but the enlargement; no network |
+| B2 rebuilt network | full and 1/2 | their post-processor, rebuilt by us from their Figure 3, one set of weights per size |
+| B3 ours with switching | all four | our frozen filters (light_fix on the smaller sizes), then the same enlargement |
+
+- **The rebuild matches the paper in size:** 8,188 parameters (8.2K in the paper) and 506 multiply-adds per pixel (516 in the paper).
+- **Its training, if approved:** the pairs our camera filter learned from (DAVIS, Vimeo-90K chunks 4 and 5) and, for 1/2 size, the stored pairs of our own
+  upscaler; the pilot's loss and schedule shape; 4 hours for each of the two networks. If the last hour still adds more than 0.005 dB, that network trains 4 hours
+  more, so that it is not held back. Measured speed: 36 steps/s with 64 crops of 256×256. It is trained and frozen before amendment 2 and is always called
+  "our rebuild", never Hu et al.'s result.
+- Their published savings (22.6% against H.265 on 4K video) are quoted only with the note that codec, video size and choice of settings differ.
+- B2 is compared with our filter alone and with B3. It has no bar: if a network with 1/18 of our cost comes close, that is reported.
+- B1 to B3 need every size coded in advance, so they are for stored video, not for live. The player is not claimed to support a change of size inside a stream.
+
+**What the development videos already say (x264 low-delay, from gate H7's stored runs, full or half size):**
+
+| Development set | Plain switching alone (B1) | Our filter alone (S4) |
+|---|---|---|
+| camera, 4 videos | −5.79% (all of it from SunBath, −23.6%) | −9.04% |
+| screen, 4 clips | −1.59% | −4.42% |
+| animation, 2 clips | **−16.32%** | −10.91% |
+
+So on animation, coding at half size without any network saves more than our filter does over the whole range. In the streaming band it saved 0% and −1.7% on those two
+clips, and nothing on three of the four camera videos. The two can be combined (B3), and whatever B1 gives is printed next to our result.
+
+### 5. How it is run
+
+- **Once.** The runner is written and tried on development and generated clips first (also 1078×2220, 15 frames/s and 29.97 frames/s). It can stop and go on.
+- **Unread until complete:** its log shows progress only, no quality numbers. The result file is opened when every arm is finished.
+- Every hybrid point uses the exact integer filter and the real bytes of every message. One stream of each group is also played in the browser on both graphics
+  chips and compared frame by frame.
+- **Time, from measured speeds** (12.6 s for a filter point of 96 frames at 1080p): two headline arms about 12 h, three reported arms 12 h, visual arm 6 h, size
+  switching 7 h, x265, ladder, CBR and the rest 7 h. Together about **45 hours of computing**, one job at a time, so about five nights.
+- **Disk:** 68 GB are free. About 21 GB of downloads, about 20 GB of extracted 4:2:0 frames, about 5 GB for the smaller sizes: at most about 46 GB.
+  The coded streams would need up to about 85 GB more (estimate, mostly the points below CRF 20), so they are not kept: size and SHA-256 of each are stored.
+
+### 6. The download list (nothing is downloaded before the user's yes)
+
+| Set | What | Download |
+|---|---|---|
+| UVG, 7 | the 1080p 8-bit archives | 5.3 GB |
+| MCL-JCV, 30 | the first 96 frames | about 9 GB |
+| Fresh Xiph, 17 | the first 96 frames | 5.8 GB |
+| Four films | 96 frames after the first 240 | about 1 GB (estimate) |
+| **Total** | | **about 21 GB** |
+
+After the download all 54 camera videos and the four films get the overlap check of part 1. UVG and MCL-JCV already passed it against the Vimeo
+frames in November (`outputs/p12_audit2`: 21 candidates, all different scenes).
+
+**A limit to state in the paper:** UVG and MCL-JCV were used in October and November to score our earlier neural codec, so they are not new to
+the project. The hybrid filters were never trained, tuned or scored on them. The 17 Xiph videos, the real screen clips and the games are new to both.
+
+**Then:** the runner, the rebuild's training, amendment 2 (SHA-256 of all weights, the exact clips and commands), and the one final run.
