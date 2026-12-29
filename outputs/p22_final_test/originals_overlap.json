@@ -1,0 +1,479 @@
+{
+ "rule": "docstring of scripts/fetch_final_clips.py",
+ "test_frames": 5976,
+ "frames_here": 9152,
+ "vimeo_frames": 641907,
+ "drop": [],
+ "for_the_user": [
+  "films/sintel_trailer",
+  "mcljcv/videoSRC06",
+  "mcljcv/videoSRC08",
+  "xiph/blue_sky"
+ ],
+ "clips": {
+  "films/big_buck_bunny": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "films/elephants_dream": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "films/sintel_trailer": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 810,
+   "vimeo_frames_of_clip": 45,
+   "vimeo_nearest": 0
+  },
+  "films/sita_sings_the_blues": {
+   "nearest_bits": 10,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC01": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 14
+  },
+  "mcljcv/videoSRC02": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC03": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC04": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC05": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC06": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 1,
+   "vimeo_frames_of_clip": 1,
+   "vimeo_nearest": 6
+  },
+  "mcljcv/videoSRC07": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC08": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 18,
+   "vimeo_frames_of_clip": 18,
+   "vimeo_nearest": 6
+  },
+  "mcljcv/videoSRC09": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC10": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC11": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC12": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC13": {
+   "nearest_bits": 18,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "mcljcv/videoSRC14": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC15": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC16": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC17": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC18": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC19": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC20": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC21": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC22": {
+   "nearest_bits": 8,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC23": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC24": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC25": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC26": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC27": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC28": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "mcljcv/videoSRC29": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "mcljcv/videoSRC30": {
+   "nearest_bits": 18,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "uvg/Beauty": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "uvg/Bosphorus": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "uvg/HoneyBee": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 14
+  },
+  "uvg/Jockey": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "uvg/ReadySetGo": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "uvg/ShakeNDry": {
+   "nearest_bits": 16,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "uvg/YachtRide": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "xiph/aspen": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "xiph/blue_sky": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 3,
+   "vimeo_frames_of_clip": 1,
+   "vimeo_nearest": 6
+  },
+  "xiph/controlled_burn": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "xiph/dinner": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/factory": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/life": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "xiph/pedestrian_area": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/red_kayak": {
+   "nearest_bits": 10,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/riverbed": {
+   "nearest_bits": 10,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/rush_hour": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "xiph/snow_mnt": {
+   "nearest_bits": 18,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "xiph/speed_bag": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 12
+  },
+  "xiph/station2": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/sunflower": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 8
+  },
+  "xiph/touchdown_pass": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/tractor": {
+   "nearest_bits": 14,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  },
+  "xiph/west_wind_easy": {
+   "nearest_bits": 12,
+   "candidates_here": 0,
+   "matches": [],
+   "candidates_vimeo": 0,
+   "vimeo_frames_of_clip": 0,
+   "vimeo_nearest": 10
+  }
+ }
+}

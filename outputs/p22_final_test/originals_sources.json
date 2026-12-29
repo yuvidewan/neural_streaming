@@ -1,0 +1,357 @@
+{
+ "films/big_buck_bunny": {
+  "source": "https://media.xiph.org/video/derf/y4m/big_buck_bunny_1080p24.y4m.xz",
+  "rate": "24:1",
+  "first_frame": 240,
+  "converted_from_422": false
+ },
+ "films/elephants_dream": {
+  "source": "https://media.xiph.org/video/derf/y4m/elephants_dream_1080p24.y4m.xz",
+  "rate": "24:1",
+  "first_frame": 240,
+  "converted_from_422": false
+ },
+ "films/sintel_trailer": {
+  "source": "https://media.xiph.org/video/derf/y4m/sintel_trailer_2k_1080p24.y4m",
+  "rate": "24:1",
+  "first_frame": 240,
+  "converted_from_422": false
+ },
+ "films/sita_sings_the_blues": {
+  "source": "https://media.xiph.org/video/derf/y4m/sita_sings_the_blues_1080p24.y4m.xz",
+  "rate": "24000:1001",
+  "first_frame": 240,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC01": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-006.zip : MCL_JCV/1080P/YUV_source/videoSRC01_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC02": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-007.zip : MCL_JCV/1080P/YUV_source/videoSRC02_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC03": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-009.zip : MCL_JCV/1080P/YUV_source/videoSRC03_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC04": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-008.zip : MCL_JCV/1080P/YUV_source/videoSRC04_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC05": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-004.zip : MCL_JCV/1080P/YUV_source/videoSRC05_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC06": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-006.zip : MCL_JCV/1080P/YUV_source/videoSRC06_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC07": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-005.zip : MCL_JCV/1080P/YUV_source/videoSRC07_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC08": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-005.zip : MCL_JCV/1080P/YUV_source/videoSRC08_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC09": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-007.zip : MCL_JCV/1080P/YUV_source/videoSRC09_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC10": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-008.zip : MCL_JCV/1080P/YUV_source/videoSRC10_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC11": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-004.zip : MCL_JCV/1080P/YUV_source/videoSRC11_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC12": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-006.zip : MCL_JCV/1080P/YUV_source/videoSRC12_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC13": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-004.zip : MCL_JCV/1080P/YUV_source/videoSRC13_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC14": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-009.zip : MCL_JCV/1080P/YUV_source/videoSRC14_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC15": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-010.zip : MCL_JCV/1080P/YUV_source/videoSRC15_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC16": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-009.zip : MCL_JCV/1080P/YUV_source/videoSRC16_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC17": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-004.zip : MCL_JCV/1080P/YUV_source/videoSRC17_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC18": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-005.zip : MCL_JCV/1080P/YUV_source/videoSRC18_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC19": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-007.zip : MCL_JCV/1080P/YUV_source/videoSRC19_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC20": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-008.zip : MCL_JCV/1080P/YUV_source/videoSRC20_1920x1080_25.yuv",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC21": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-010.zip : MCL_JCV/1080P/YUV_source/videoSRC21_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC22": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-003.zip : MCL_JCV/1080P/YUV_source/videoSRC22_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC23": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-009.zip : MCL_JCV/1080P/YUV_source/videoSRC23_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC24": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-004.zip : MCL_JCV/1080P/YUV_source/videoSRC24_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC25": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-006.zip : MCL_JCV/1080P/YUV_source/videoSRC25_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC26": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-005.zip : MCL_JCV/1080P/YUV_source/videoSRC26_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC27": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-007.zip : MCL_JCV/1080P/YUV_source/videoSRC27_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC28": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-008.zip : MCL_JCV/1080P/YUV_source/videoSRC28_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC29": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-006.zip : MCL_JCV/1080P/YUV_source/videoSRC29_1920x1080_24.yuv",
+  "rate": "24:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "mcljcv/videoSRC30": {
+  "source": "https://huggingface.co/datasets/uscmcl/MCL-JCV_Dataset/resolve/main/MCL_JCV-20250507T045226Z-005.zip : MCL_JCV/1080P/YUV_source/videoSRC30_1920x1080_30.yuv",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "uvg/Beauty": {
+  "source": "https://ultravideo.fi/video/Beauty_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 925430047
+ },
+ "uvg/Bosphorus": {
+  "source": "https://ultravideo.fi/video/Bosphorus_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 680772328
+ },
+ "uvg/HoneyBee": {
+  "source": "https://ultravideo.fi/video/HoneyBee_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 906770507
+ },
+ "uvg/Jockey": {
+  "source": "https://ultravideo.fi/video/Jockey_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 770631599
+ },
+ "uvg/ReadySetGo": {
+  "source": "https://ultravideo.fi/video/ReadySetGo_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 832143797
+ },
+ "uvg/ShakeNDry": {
+  "source": "https://ultravideo.fi/video/ShakeNDry_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 460046003
+ },
+ "uvg/YachtRide": {
+  "source": "https://ultravideo.fi/video/YachtRide_1920x1080_120fps_420_8bit_YUV_RAW.7z",
+  "rate": "120:1",
+  "first_frame": 0,
+  "converted_from_422": false,
+  "archive_bytes": 724220168
+ },
+ "xiph/aspen": {
+  "source": "https://media.xiph.org/video/derf/y4m/aspen_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ },
+ "xiph/blue_sky": {
+  "source": "https://media.xiph.org/video/derf/y4m/blue_sky_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/controlled_burn": {
+  "source": "https://media.xiph.org/video/derf/y4m/controlled_burn_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ },
+ "xiph/dinner": {
+  "source": "https://media.xiph.org/video/derf/y4m/dinner_1080p30.y4m",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/factory": {
+  "source": "https://media.xiph.org/video/derf/y4m/factory_1080p30.y4m",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/life": {
+  "source": "https://media.xiph.org/video/derf/y4m/life_1080p30.y4m",
+  "rate": "30:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/pedestrian_area": {
+  "source": "https://media.xiph.org/video/derf/y4m/pedestrian_area_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/red_kayak": {
+  "source": "https://media.xiph.org/video/derf/y4m/red_kayak_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ },
+ "xiph/riverbed": {
+  "source": "https://media.xiph.org/video/derf/y4m/riverbed_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/rush_hour": {
+  "source": "https://media.xiph.org/video/derf/y4m/rush_hour_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/snow_mnt": {
+  "source": "https://media.xiph.org/video/derf/y4m/snow_mnt_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ },
+ "xiph/speed_bag": {
+  "source": "https://media.xiph.org/video/derf/y4m/speed_bag_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ },
+ "xiph/station2": {
+  "source": "https://media.xiph.org/video/derf/y4m/station2_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/sunflower": {
+  "source": "https://media.xiph.org/video/derf/y4m/sunflower_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/touchdown_pass": {
+  "source": "https://media.xiph.org/video/derf/y4m/touchdown_pass_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ },
+ "xiph/tractor": {
+  "source": "https://media.xiph.org/video/derf/y4m/tractor_1080p25.y4m",
+  "rate": "25:1",
+  "first_frame": 0,
+  "converted_from_422": false
+ },
+ "xiph/west_wind_easy": {
+  "source": "https://media.xiph.org/video/derf/y4m/west_wind_easy_1080p.y4m",
+  "rate": "30000:1001",
+  "first_frame": 0,
+  "converted_from_422": true
+ }
+}

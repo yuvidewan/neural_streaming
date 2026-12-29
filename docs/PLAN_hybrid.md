@@ -2646,3 +2646,17 @@ The user approved the plan above, the download and the training. While building 
 - **The 4 extra hours,** if the last hour still added more than 0.005 dB on held-out crops: the same learning-rate shape once more (5e-4, a tenth of it in the last
   hour). At most 8 hours per network. The best held-out checkpoint counts, scored every 15 minutes on total squared error with 8-bit output.
 - **Our own guesses,** because the paper does not say: ReLU after each 1x1 layer except the last, and a start at "no change".
+
+### Result of the second download (2026-12-29, 13:41): all 58 files are as listed, none overlaps with the training data
+
+- **Files:** 18.6 GB in `C:/hybrid_scratch/final_test` ({uvg,mcljcv,xiph,films}), all 8-bit 4:2:0, 1920×1080, real frame rate, 96 frames (300 for Bosphorus and
+  Jockey). SHA-256 and sources are in `outputs/p22_final_test/originals.json`. The sources publish no checksums, so these are the only fingerprints. The
+  UVG archives (5 GB) are kept in `_archives`.
+- **Overlap:** 5,976 frames against 641,907 Vimeo hashes, all 6,208 DAVIS frames and 2,944 generated screen frames. On the frames stored here nothing
+  is within 6 bits. Four clips have Vimeo candidates: sintel_trailer (45 frames), videoSRC08 (18), videoSRC06 (1) and blue_sky (1).
+- **The four, compared with the pictures themselves** (`outputs/p22_final_test/check_candidates.py`): the hybrid filters learned from Vimeo chunks 4 and 5 only,
+  and those frames are stored here. videoSRC06, videoSRC08 and blue_sky have no candidate in them. sintel_trailer has some in 15 clips there, with a correlation of at most
+  0.21 where a match needs 0.90. **No clip is dropped.**
+- **A limit found on the way:** by their brightness, about 45 of the 96 Sintel frames are a small title on black, or black. The rule "96 frames after the first 240"
+  was fixed in the fair plan and stays; the animation group's mean is also given without this clip.
+- 45 GB of disk space are left.

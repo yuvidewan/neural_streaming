@@ -1,0 +1,8 @@
+Read at the source on 2026-12-29:
+UVG (7 videos)            CC BY-NC 3.0, https://ultravideo.fi/dataset.html ; cite Mercat, Viitanen, Vanne, MMSys 2020
+MCL-JCV (30 videos)       Copyright (c) 2016, University of Southern California; free use, copying and distribution with the notice,
+                          https://mcl.usc.edu/mcl-jcv-dataset/ ; cite Wang et al., ICIP 2016
+Big Buck Bunny            CC BY 3.0, Blender Foundation, https://peach.blender.org/about/
+Elephants Dream           CC BY, Blender Foundation, http://orange.blender.org/blog/creative-commons-license-2/
+Sintel trailer            CC BY 3.0, Blender Foundation, https://durian.blender.org/sharing/
+Sita Sings the Blues      CC0, Nina Paley, http://www.sitasingstheblues.com/

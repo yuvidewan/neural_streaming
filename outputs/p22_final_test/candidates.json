@@ -1,0 +1,46 @@
+{
+ "training_clips": 19706,
+ "rule": "6 bits, then correlation 0.9",
+ "clips": {
+  "sintel_trailer": {
+   "candidates": 576,
+   "best_correlation": 0.2059,
+   "matches": 0,
+   "clips": [
+    "vimeo4/00031/0138",
+    "vimeo4/00036/0974",
+    "vimeo4/00040/0483",
+    "vimeo4/00040/0484",
+    "vimeo4/00038/0896",
+    "vimeo5/00046/0113",
+    "vimeo5/00046/0957",
+    "vimeo5/00047/0865",
+    "vimeo5/00048/0137",
+    "vimeo5/00048/0321",
+    "vimeo5/00045/0694",
+    "vimeo5/00047/0866",
+    "vimeo5/00048/0034",
+    "vimeo5/00048/0322",
+    "vimeo5/00048/0063"
+   ]
+  },
+  "videoSRC06": {
+   "candidates": 0,
+   "best_correlation": 0.0,
+   "matches": 0,
+   "clips": []
+  },
+  "videoSRC08": {
+   "candidates": 0,
+   "best_correlation": 0.0,
+   "matches": 0,
+   "clips": []
+  },
+  "blue_sky": {
+   "candidates": 0,
+   "best_correlation": 0.0,
+   "matches": 0,
+   "clips": []
+  }
+ }
+}
